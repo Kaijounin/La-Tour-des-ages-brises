@@ -30,6 +30,7 @@ src/
     items.ts       équipement, rangs ★, fusion
     progression.ts XP, niveaux, choix et reconstruction d'un héros
     rooms.ts       portes à embranchements du donjon
+    battle.ts      déroulement d'un combat : tours, effets des sorts, morts, IA, intentions
   data/      contenu du jeu
     *.generated.ts extrait automatiquement du prototype (ne pas modifier à la main)
     progression.ts, events.ts, modtext.ts : contenu qui contient du comportement
@@ -45,7 +46,8 @@ reference/   prototype HTML d'origine
 - [x] Données extraites et typées (sorts, combattants, objets, donjons, salles, monde, compagnons, histoire)
 - [x] Règles de base : hasard, grille, chemins, ligne de vue, ciblage, dégâts, soins, équipement, progression, portes
 - [x] Tests : chaque règle portée donne exactement les mêmes résultats que le prototype
-- [ ] Effets des sorts (poussée, attraction, invocation, statuts…) et déroulement des tours
-- [ ] IA des monstres et des compagnons (intentions, postures)
+- [x] Effets des sorts (poussée, attraction, invocation, statuts…) et déroulement des tours
+- [x] IA des monstres et des compagnons (intentions, postures), combats simulables de bout en bout
+- [ ] IA : achever les têtes d'Hydre au feu (sinon elles repoussent indéfiniment)
 - [ ] Affichage Phaser : plateau isométrique, puis sprites
 - [ ] Monde extérieur, sauvegarde, réseau

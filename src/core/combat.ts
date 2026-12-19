@@ -8,7 +8,7 @@ export type CombatEvent =
   | { type: 'guard'; tgt: Entity; guard: Entity; amount: number }
   | { type: 'shield'; tgt: Entity; absorbed: number; broke: boolean }
   | { type: 'hit'; src: Entity; tgt: Entity; dmg: number; crit: boolean }
-  | { type: 'energy'; e: Entity; amount: number; reason: 'crit' | 'surcadence' }
+  | { type: 'energy'; e: Entity; amount: number; reason: 'crit' | 'surcadence' | 'refund' }
   | { type: 'heal'; e: Entity; amount: number; quiet: boolean }
   | { type: 'tenace'; e: Entity }
   | { type: 'riposte'; src: Entity; tgt: Entity };

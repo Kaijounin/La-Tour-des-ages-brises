@@ -7,3 +7,4 @@ export * from './items';
 export * from './progression';
 export * from './combat';
 export * from './rooms';
+export * from './battle';

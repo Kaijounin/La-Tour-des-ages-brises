@@ -6,7 +6,10 @@ import type { ItemInstance, SlotId, Team } from '../data/types';
 export type Terrain = 'g' | 'm' | 'p' | 'd' | 'w' | 'r' | 't' | 'v';
 export interface Cell { t: Terrain; obj?: number | null; [extra: string]: unknown }
 
-export interface Dot { n: number; t: number; src?: number; fire?: boolean }
+/** Dégâts sur la durée (poison, saignement). */
+export interface Dot { dmg: number; turns: number; src: number }
+/** Soin sur la durée. */
+export interface Hot { heal: number; turns: number; src: number }
 
 export interface Entity {
   id: number; kind: string; name: string; emoji: string; team: Team;
@@ -20,7 +23,7 @@ export interface Entity {
   dmgMul: number; healMul: number; crit: number; range: number; regen: number; steal: number;
   shield: number; shieldBy: number; taunt: number; rooted: number; mark: number;
   guardBy: number; guardSrc: number; riposte: number; buff: number; buffBy: number;
-  dots: Dot[]; hots: Dot[];
+  dots: Dot[]; hots: Hot[];
   anchored: boolean; regrow: number; boss: boolean; size: number;
   lvl: number; xp: number; pend: number; lvEn: number; picks?: string[];
   equip: Record<SlotId, ItemInstance | null>;
@@ -28,7 +31,18 @@ export interface Entity {
   /** Champs optionnels : bonus d'équipement, traits, postures. */
   mudproof?: number; dr?: number; flatRed?: number; critMul?: number; critEn?: number; critHeal?: number;
   trait?: string | null; tenaceUsed?: boolean; stance?: string; rid?: string; elite?: boolean;
+  ward?: number; mudEn?: number; bleedChance?: number; shieldOnHeal?: number; carry?: number;
+  intent?: Intent | null;
   [extra: string]: unknown;
+}
+
+/** Ce qu'un monstre annonce pour son prochain tour. */
+export interface Intent {
+  kind: 'attack' | 'heal' | 'summon' | 'move' | 'wait';
+  sid?: string; path: [number, number][]; dest?: [number, number];
+  tx?: number; ty?: number; cells?: [number, number][]; n?: number;
+  victims?: Entity[]; hitsHero?: number; min?: number; max?: number;
+  healT?: Entity | null; after?: [number, number][]; final?: [number, number];
 }
 
 /** Plateau de combat : grille + combattants. */

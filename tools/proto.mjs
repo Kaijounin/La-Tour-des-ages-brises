@@ -51,11 +51,13 @@ export function declText(name) {
 /** Texte complet d'une fonction `function NAME(...) {...}`. */
 export function fnText(name) {
   const src = protoScript();
-  const m = new RegExp(`^function ${name}\\(`, 'm').exec(src);
+  const m = new RegExp(`^(?:async )?function ${name}\\(`, 'm').exec(src);
   if (!m) throw new Error(`Fonction introuvable dans le prototype : ${name}`);
   let i = src.indexOf('){', m.index) + 1, depth = 0;   // après les paramètres (qui peuvent contenir « {} »)
   for (; i < src.length; i++) {
     const ch = src[i];
+    if (ch === '/' && src[i + 1] === '/') { while (src[i] !== '\n') i++; continue; }
+    if (ch === '/' && src[i + 1] === '*') { i = src.indexOf('*/', i) + 1; continue; }
     if (ch === '"' || ch === "'" || ch === '`') { const q = ch; i++; while (src[i] !== q) { if (src[i] === '\\') i++; i++; } continue; }
     if (ch === '{') depth++;
     else if (ch === '}' && --depth === 0) return src.slice(m.index, i + 1);

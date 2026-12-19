@@ -97,6 +97,7 @@ describe('dégâts', () => {
   it('mêmes PV, boucliers et tirages que le prototype sur 3 000 coups variés', () => {
     const traits = [null, 'opportun', 'rempart', 'tenace', 'blindage', 'surcadence'];
     const seen = { kill: 0, crit: 0, shield: 0, guard: 0, riposte: 0, tenace: 0 };
+    const realKill = P.kill; P.kill = (e: Entity) => { e.alive = false; };   // la mort complète est testée à part
     for (let s = 1; s <= 3000; s++) {
       const r = new C.Rng(s);
       const mk = () => {
@@ -124,6 +125,7 @@ describe('dégâts', () => {
       expect(A.b.ents.map(view)).toEqual(A2.b.ents.map(view));
       expect(rngMine.state).toBe(P.gState);
     }
+    P.kill = realKill;
     // le scénario aléatoire couvre bien chaque mécanique
     for (const [k, n] of Object.entries(seen)) expect(n, k).toBeGreaterThan(0);
   });
