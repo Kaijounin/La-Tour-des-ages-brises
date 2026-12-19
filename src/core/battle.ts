@@ -435,7 +435,13 @@ export class Battle {
             const avg = (sp.dmg[0] + sp.dmg[1]) / 2; let hitT = false;
             for (const [ax, ay] of areaCells(b, sp, tx, ty)) {
               const o = ax === e.x && ay === e.y ? null : entAt(b, ax, ay);
-              if (o && o.team !== e.team) { val += avg + (1 - o.hp / o.maxHp) * 3 - Math.min(o.shield, avg) * 0.5; if (o === tauntBy) hitT = true; }
+              if (o && o.team !== e.team) {
+                let v = avg + (1 - o.hp / o.maxHp) * 3 - Math.min(o.shield, avg) * 0.5;
+                // une tête d'Hydre se cautérise au feu : sinon, l'achever ne sert à rien (elle repousse)
+                if (e.team === 'hero' && o.kind === 'hydra') { if (sp.fx === 'fire') v *= 1.6; else if (o.hp <= avg * e.dmgMul) v *= 0.15; }
+                val += v;
+                if (o === tauntBy) hitT = true;
+              }
             }
             if (tauntBy && !hitT) val = 0;
           }

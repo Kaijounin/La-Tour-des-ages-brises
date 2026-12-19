@@ -131,6 +131,19 @@ describe('dégâts', () => {
   });
 });
 
+describe('salles', () => {
+  it('même carte et mêmes monstres que le prototype, Forêt et Marais', () => {
+    for (const dungeon of ['foret', 'marais']) for (let s = 1; s <= 150; s++) {
+      P.dungeon = dungeon; P.COLS = 12; P.ROWS = 12; P.ents = [];
+      const r = new C.Rng(s); P.gseed(s);
+      const mine = C.genMap(r, dungeon); P.genMap();
+      expect(mine).toEqual(P.grid);
+      for (const w of [1, 2, 4, 5, 7, 10]) expect(C.waveComp(r, dungeon, w)).toEqual(P.waveComp(w));
+      expect(r.state).toBe(P.gState);
+    }
+  });
+});
+
 describe('données', () => {
   it('chaque sort référencé par un combattant existe', () => {
     for (const k of Object.values(KINDS)) for (const sp of k.spells) expect(SPELLS[sp], sp).toBeDefined();

@@ -31,11 +31,13 @@ src/
     progression.ts XP, niveaux, choix et reconstruction d'un héros
     rooms.ts       portes à embranchements du donjon
     battle.ts      déroulement d'un combat : tours, effets des sorts, morts, IA, intentions
+    room.ts        génération d'une salle : carte, placement, monstres
   data/      contenu du jeu
     *.generated.ts extrait automatiquement du prototype (ne pas modifier à la main)
     progression.ts, events.ts, modtext.ts : contenu qui contient du comportement
     types.ts       forme de chaque donnée
-  game/      affichage Phaser (scènes)
+  game/      affichage Phaser
+    scenes/Battle.ts  combat jouable : rejoue les événements du moteur
 tests/       tests de parité avec le prototype et tests des règles
 tools/       lecture du prototype et extraction des données
 reference/   prototype HTML d'origine
@@ -48,6 +50,8 @@ reference/   prototype HTML d'origine
 - [x] Tests : chaque règle portée donne exactement les mêmes résultats que le prototype
 - [x] Effets des sorts (poussée, attraction, invocation, statuts…) et déroulement des tours
 - [x] IA des monstres et des compagnons (intentions, postures), combats simulables de bout en bout
-- [ ] IA : achever les têtes d'Hydre au feu (sinon elles repoussent indéfiniment)
-- [ ] Affichage Phaser : plateau isométrique, puis sprites
+- [x] IA : achever les têtes d'Hydre au feu (corrigé aussi dans le prototype)
+- [x] Première scène Phaser : combat jouable salle après salle (formes simples, en attendant les sprites)
+- [ ] Écrans : atelier, portes, niveaux ; caméra (zoom, rotation) ; sons et effets
+- [ ] Sprites
 - [ ] Monde extérieur, sauvegarde, réseau

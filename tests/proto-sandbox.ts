@@ -12,7 +12,7 @@ const FNS = ['gseed', 'grng', 'cell', 'walkable', 'blocksLos', 'entAt', 'free', 
   'areaCells', 'damage', 'healEnt', 'pickRoomType', 'spend', 'walkCells', 'makeEnt', 'castSpell', 'knock', 'hook',
   'swapPlaces', 'recallAlly', 'kill', 'explode', 'dropLoot', 'grantXP', 'levelUpFX', 'wardenMorph', 'wardenScale',
   'gainRes', 'poisonHit', 'newRound', 'nearestFoe', 'weakestAlly', 'aiPlan', 'aiApproach', 'aiTurn', 'predictIntent',
-  'moveAlong', 'traitTurnStart'];
+  'moveAlong', 'traitTurnStart', 'genMap', 'genMapTuto', 'waveComp', 'waveCompMarais'];
 const CONSTS = ['grand', 'gri', 'gchoice', 'gshuffle', 'DIRS', 'key', 'roundMod', 'instName', 'apOf', 'mpOf', 'clamp',
   'heroes', 'mobs', 'xpNeed', 'ENV'];
 
@@ -27,7 +27,7 @@ export function loadProto() {
     KINDS: D.KINDS, ITEMS: D.ITEMS, SPELLS, RULES: D.RULES, ROOMS: D.ROOMS, LOOT: D.LOOT, RES: D.RES,
     INT_MODS: D.INT_MODS, RANK_MUL: D.RANK_MUL, FUSE_RATE: D.FUSE_RATE, STAT_CHOICES: D.STAT_CHOICES,
     COLS: 12, ROWS: 12, grid: [], ents: [], order: [], party: [], bag: {}, bagOwn: {}, inv: {}, waveLoot: {},
-    instUid: 0, gState: 1, uid: 0, wave: 1, state: 'play', gameId: 0, kills: 0, tuto: null, hero: null,
+    instUid: 0, gState: 1, dungeon: 'foret', endless: false, roomsOf: () => 10, uid: 0, wave: 1, state: 'play', gameId: 0, kills: 0, tuto: null, hero: null,
     TW: 64, TH: 32, H: 600, fx: [], rec: null, recTurn: null,
     chest: () => ({ x: 0, y: 0 }), iso: () => ({ x: 0, y: 0 }), rand: () => 0, choice: (a: unknown[]) => a[0],
     sfx: new Proxy({}, { get: () => noop }),

@@ -8,3 +8,4 @@ export * from './progression';
 export * from './combat';
 export * from './rooms';
 export * from './battle';
+export * from './room';

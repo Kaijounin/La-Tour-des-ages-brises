@@ -104,8 +104,8 @@ describe('combat complet', () => {
     }
     expect(outcomes.won).toBeGreaterThan(20);
     expect(outcomes.lost).toBeGreaterThan(20);
-    // combats sans fin : l'IA des héros achève les têtes d'Hydre sans feu, elles repoussent (à corriger)
-    expect(outcomes.play).toBeLessThan(40);
+    // combats sans fin restants : surtout une Hydre face à une équipe sans sort de feu
+    expect(outcomes.play).toBeLessThan(20);
   }, 120000);
 
   it("un humain peut jouer : déplacement, sort, fin de tour", () => {

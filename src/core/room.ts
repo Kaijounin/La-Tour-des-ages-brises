@@ -1,0 +1,144 @@
+// Génération d'une salle de donjon : carte, placement de l'équipe, monstres et ordre de jeu.
+// Même enchaînement de tirages que le prototype (genMap puis startWave).
+import { KINDS } from '../data';
+import { makeEntity, type EntityFactory } from './entity';
+import { bfs, cell, DIRS, free, manh, walkable } from './grid';
+import type { Rng } from './rng';
+import type { Board, Cell, Entity } from './types';
+
+export const ROOM_SIZE = 12;
+
+/** Carte d'une salle : obstacles, plan d'eau, et dans le Marais boue et poison. Toujours d'un seul tenant. */
+export function genMap(rng: Rng, dungeon: string, n = ROOM_SIZE): Cell[][] {
+  const b: Board = { cols: n, rows: n, grid: [], ents: [] };
+  for (let tries = 0; tries < 80; tries++) {
+    b.grid = [];
+    for (let y = 0; y < n; y++) {
+      const row: Cell[] = [];
+      for (let x = 0; x < n; x++) {
+        const v = rng.next(), deco = rng.next() < 0.22 ? rng.int(0, 2) : -1;
+        row.push({ t: 'g', v, deco, ox: rng.range(-0.25, 0.25), oy: rng.range(-0.2, 0.2) });
+      }
+      b.grid.push(row);
+    }
+    const nObs = rng.int(9, 14);
+    for (let i = 0; i < nObs; i++) {
+      const x = rng.int(1, n - 2), y = rng.int(0, n - 1), t = rng.next() < 0.5 ? 'r' : 't';
+      b.grid[y][x].t = t;
+      if (rng.next() < 0.35) { const [dx, dy] = rng.choice(DIRS); const c = cell(b, x + dx, y + dy); if (c) c.t = t; }
+    }
+    if (rng.next() < 0.75) {
+      const cx = rng.int(3, n - 4), cy = rng.int(2, n - 3), r = rng.int(1, 2);
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (manh(x, y, cx, cy) <= r && rng.next() < 0.85) b.grid[y][x].t = 'w';
+    }
+    if (dungeon === 'marais') {
+      const blob = (t: 'm' | 'p', count: number, rmax: number) => {
+        for (let i = 0; i < count; i++) {
+          const cx = rng.int(1, n - 2), cy = rng.int(0, n - 1), r = rng.int(0, rmax);
+          for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
+            const c = cell(b, x, y);
+            if (c && c.t === 'g' && manh(x, y, cx, cy) <= r && rng.next() < 0.8) c.t = t;
+          }
+        }
+      };
+      blob('m', rng.int(3, 4), 2); blob('p', rng.int(3, 5), 1);
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const c = b.grid[y][x]; if (c.t === 'p' && (x <= 1 || x >= n - 2)) c.t = 'm'; }
+    }
+    const cells: [number, number][] = [];
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (walkable(b, x, y)) cells.push([x, y]);
+    const spawnOk = ([x, y]: [number, number]) => b.grid[y][x].t !== 'p';
+    const left = cells.filter(c => c[0] <= 2 && spawnOk(c)), right = cells.filter(c => c[0] >= n - 4 && spawnOk(c));
+    if (left.length < 4 || right.length < 10) continue;
+    const r = bfs(b, cells[0][0], cells[0][1], 999, (x, y) => walkable(b, x, y));
+    if (r.dist.size === cells.length) return b.grid;
+  }
+  return b.grid;
+}
+
+/** Monstres de la salle `w` (boss en salle 5 et en dernière salle). */
+export function waveComp(rng: Rng, dungeon: string, w: number, rooms = 10, endless = false): string[] {
+  if (dungeon === 'marais') {
+    const fixed: Record<number, string[]> = {
+      1: ['toad', 'leech'], 2: ['toad', 'toad', 'leech'], 3: ['toad', 'leech', 'witch'], 4: ['toad', 'leech', 'leech', 'witch'],
+      5: ['toadking', 'tadpole', 'tadpole'], 6: ['toad', 'toad', 'leech', 'witch'], 7: ['toad', 'leech', 'leech', 'witch', 'toad'],
+      8: ['toad', 'toad', 'leech', 'leech', 'witch', 'witch'], 9: ['toad', 'toad', 'toad', 'leech', 'leech', 'witch', 'witch'],
+      10: ['hydra', 'hydra', 'hydra', 'leech', 'leech']
+    };
+    if (fixed[w] && !(endless && w > rooms)) return fixed[w].slice();
+    if (w % 5 === 0) return w % 10 === 0 ? ['hydra', 'hydra', 'hydra', 'leech', 'witch'] : ['toadking', 'tadpole', 'tadpole', 'leech'];
+    return Array.from({ length: Math.min(8, 4 + Math.floor(w / 4)) }, () => rng.choice(['toad', 'toad', 'leech', 'leech', 'witch']));
+  }
+  if (w === rooms && !endless) return ['golem2', 'bouf', 'arch', 'sham'];
+  if (w % 5 === 0) { const extra = Math.min(4, 1 + ((w / 5) | 0)); return ['golem', ...Array.from({ length: extra }, () => rng.choice(['bouf', 'arch', 'sham']))]; }
+  const n = Math.min(7, 2 + Math.floor((w - 1) * 0.75));
+  const pool = w < 2 ? ['bouf', 'bouf', 'arch'] : w < 4 ? ['bouf', 'bouf', 'arch', 'arch', 'sham'] : ['bouf', 'bouf', 'arch', 'arch', 'sham', 'sham'];
+  const out = Array.from({ length: n }, () => rng.choice(pool));
+  if (w === 1) return ['bouf', 'arch'];
+  return out;
+}
+
+export interface RoomOptions {
+  rng: Rng; factory: EntityFactory; dungeon: string; wave: number; party: Entity[];
+  rooms?: number; endless?: boolean;
+  /** Bonus de niveau des monstres face à une équipe en avance. */ levelBonus?: number;
+  /** Multiplicateur de PV (faille temporelle). */ hpMul?: number;
+  elite?: boolean;
+}
+
+/** Prépare une salle : carte, héros à gauche, monstres à droite, ordre de jeu. */
+export function createRoom(o: RoomOptions): { board: Board; order: Entity[] } {
+  const { rng, factory, dungeon, wave, party } = o;
+  const rooms = o.rooms ?? 10, n = ROOM_SIZE;
+  const board: Board = { cols: n, rows: n, grid: genMap(rng, dungeon, n), ents: [] };
+  const walkCells = (f: (x: number, y: number) => boolean) => {
+    const out: { x: number; y: number }[] = [];
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (free(board, x, y) && f(x, y)) out.push({ x, y });
+    return out;
+  };
+  for (const h of party) {
+    const hc = rng.choice(walkCells((x, y) => x <= 2 && board.grid[y][x].t !== 'p'));
+    h.x = hc.x; h.y = hc.y; h.cd = {}; h.en = 0; h.shield = 0; h.shieldBy = 0; h.dots = []; h.hots = [];
+    h.guardBy = 0; h.riposte = 0; h.buff = 0; h.buffBy = 0;
+    if (!h.alive) { h.alive = true; h.hp = Math.round(h.maxHp * 0.35); }      // les héros tombés reviennent
+    else if (wave > 1) h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp * 0.35));
+    board.ents.push(h);
+  }
+  const spots = rng.shuffle(walkCells((x, y) => x >= n - 4 && board.grid[y][x].t !== 'p'));
+  let comp = dungeon === 'gardien' ? ['w_golem', 'bouf', 'arch'] : waveComp(rng, dungeon, wave, rooms, o.endless);
+  if (party.length > 1 && dungeon !== 'gardien') {
+    const extra = waveComp(rng, dungeon, wave, rooms, o.endless).filter(k => !KINDS[k].boss);
+    comp = comp.concat(extra.slice(0, Math.ceil(extra.length * (party.length >= 3 ? 0.8 : 0.45)))).slice(0, 10);
+  }
+  // l'Hydre : 3 têtes côte à côte, ancrées
+  const heads = comp.filter(k => k === 'hydra').length;
+  if (heads) {
+    comp = comp.filter(k => k !== 'hydra');
+    let base: [number, number] | null = null;
+    for (let x = n - 2; x >= n - 4 && !base; x--) for (let y = 1; y < n - heads && !base; y++) {
+      let ok = true;
+      for (let i = 0; i < heads; i++) if (!free(board, x, y + i) || board.grid[y + i][x].t === 'p') ok = false;
+      if (ok) base = [x, y];
+    }
+    for (let i = 0; i < heads; i++) {
+      let x: number, y: number;
+      if (base) [x, y] = [base[0], base[1] + i]; else { ({ x, y } = spots[0]); spots.shift(); }
+      board.ents.push(makeEntity(factory, 'hydra', x, y, 'mob', wave));
+    }
+  }
+  const sp2 = spots.filter(s => free(board, s.x, s.y));
+  const scale = 1 + 0.5 * ((party.length || 1) - 1);
+  comp.forEach((k, i) => {
+    const s = sp2[i];
+    if (!s) return;
+    const m = makeEntity(factory, k, s.x, s.y, 'mob', wave + (o.levelBonus || 0));
+    if ((o.hpMul || 1) > 1) m.hp = m.maxHp = Math.round(m.maxHp * o.hpMul!);
+    if (KINDS[k].next) m.hp = m.maxHp = Math.round(KINDS[k].hp * scale);
+    board.ents.push(m);
+  });
+  const order = [...party, ...rng.shuffle(board.ents.filter(e => e.team === 'mob'))];
+  if (o.elite) {
+    const el = board.ents.filter(e => e.team === 'mob' && !e.boss).sort((a, b) => b.maxHp - a.maxHp)[0];
+    if (el) { el.elite = true; el.maxHp = el.hp = Math.round(el.maxHp * 1.8); el.dmgMul *= 1.3; el.size *= 1.18; el.name = `★ ${el.name} (élite)`; }
+  }
+  return { board, order };
+}
