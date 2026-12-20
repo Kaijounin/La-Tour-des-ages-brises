@@ -4,7 +4,7 @@ import { Scene, type GameObjects } from 'phaser';
 import * as C from '../../core';
 import { DUNGEONS, KINDS, NODES, RECRUITS, RES, SPELLS, STANCES, DEFAULT_STANCE, STASH_MAX, TRAITS, WCONS, WRES, BAG_MAX } from '../../data';
 import type { Entity, World, WorldObj } from '../../core';
-import { drawObstacle, drawTile, diamondPath } from '../draw';
+import { drawObstacle, drawSkirt, drawTile, diamondPath } from '../draw';
 import { ForgeUI, type ForgeView } from '../forgeUi';
 import { depthOf, TH, toCell, toScreen, type IsoView } from '../iso';
 import { profile, saveProfile } from '../save';
@@ -67,12 +67,15 @@ export class WorldScene extends Scene {
     this.props = []; this.labels.clear();
     const b = this.world.board, g = this.ground;
     g.clear();
-    for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) drawTile(g, this.view, b.grid[y][x], x, y);
+    const th = DUNGEONS.foret.theme, marsh = DUNGEONS.marais.theme;
+    this.cameras.main.setBackgroundColor(th.bg[1]);
+    drawSkirt(g, this.view, b.cols, th, (x, y) => !!C.cell(b, x, y));
+    for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) { const c = b.grid[y][x]; drawTile(g, this.view, c, x, y, c.dead || (c.t === 'm') ? marsh : th, !!c.dead); }
     for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) {
       const c = b.grid[y][x];
       if (c.t === 't' || c.t === 'r') {
         const og = this.add.graphics().setDepth(10 + depthOf(this.view, x, y) * 10);
-        drawObstacle(og, this.view, x, y, c.t, !!c.dead);
+        drawObstacle(og, this.view, x, y, c.t, c.dead ? 'dead' : 'oak', (c.v as number) ?? 0.5);
         this.props.push(og);
       }
     }

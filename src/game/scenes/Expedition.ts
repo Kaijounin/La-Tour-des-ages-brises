@@ -3,16 +3,20 @@
 // puis affiche l'écran de la phase en cours (niveau, portes, feu de camp, événement, forge…).
 import { Scene, type GameObjects } from 'phaser';
 import * as C from '../../core';
-import { DUNGEONS, RES, ROOMS, SPELLS, STANCES } from '../../data';
+import { DUNGEONS, RES, ROOMS, RULES, SPELLS, STANCES } from '../../data';
+const RULES_LIMITS = RULES.limits;
 import type { Battle, BattleEvent, Entity } from '../../core';
 import { depthOf, TH, TW, toCell, toScreen, type IsoView } from '../iso';
 import { esc, hideScreen, screenOpen, showScreen } from '../ui';
 import { profile, saveProfile, settings } from '../save';
-import { diamond, diamondPath, drawObstacle, drawTile } from '../draw';
+import { diamond, diamondPath, drawObstacle, drawSkirt, drawTile } from '../draw';
+import { cellHtml, cellTitle, entityHtml, statusIcons, tipHtml, type InfoCtx } from '../combatInfo';
 import { ForgeUI, type ForgeView } from '../forgeUi';
 
 /** État affiché d'un combattant (peut être en retard sur le moteur pendant les animations). */
-interface Disp { x: number; y: number; hp: number; alive: boolean; alpha: number; emoji: GameObjects.Text; intent: GameObjects.Text }
+interface Disp { x: number; y: number; hp: number; alive: boolean; alpha: number; emoji: GameObjects.Text; intent: GameObjects.Text; st: GameObjects.Text }
+/** Fenêtre d'information (clic droit), déplaçable, 4 au plus. */
+interface InfoWin { el: HTMLDivElement; kind: 'ent' | 'cell'; id?: number; x?: number; y?: number }
 
 const INTENT_ICON: Record<string, string> = { attack: '⚔️', heal: '💚', summon: '🐣', move: '👣', wait: '💤' };
 const STATUS_TXT: Record<string, string> = {
@@ -36,9 +40,10 @@ export class ExpeditionScene extends Scene {
   private gGround!: GameObjects.Graphics;
   private gFx!: GameObjects.Graphics;
   private gEnts!: GameObjects.Graphics;
-  private hud!: GameObjects.Text;
-  private info!: GameObjects.Text;
-  private bar: GameObjects.Text[] = [];
+  private infoWins: InfoWin[] = [];
+  private infoZ = 100;
+  /** Coût en ⚡ prévisualisé (chemin survolé ou sort choisi). */
+  private preview = 0;
   /** Écran secondaire ouvert par-dessus la phase (équipement depuis les portes). */
   private sub: 'equip' | null = null;
   private forgeUi = new ForgeUI();
@@ -57,7 +62,7 @@ export class ExpeditionScene extends Scene {
     this.persistent = !!data.persistent;
     this.startBag = data.bag ?? null;
     this.autoHero = settings.autoHero; this.fast = settings.fast;
-    this.queue = []; this.playing = false; this.disp.clear(); this.bar = []; this.battle = null;
+    this.queue = []; this.playing = false; this.disp.clear(); this.battle = null; this.infoWins = [];
     this.selected = null; this.hover = null; this.sub = null; this.view.rot = 0; this.view.z = 1;
   }
 
@@ -65,18 +70,19 @@ export class ExpeditionScene extends Scene {
     this.gGround = this.add.graphics();
     this.gFx = this.add.graphics().setDepth(1);
     this.gEnts = this.add.graphics().setDepth(2);
-    this.hud = this.add.text(16, 12, '', { fontFamily: 'system-ui, sans-serif', fontSize: '17px', color: '#ffe9a8', fontStyle: 'bold' }).setDepth(5000);
-    this.info = this.add.text(512, 640, '', { fontFamily: 'system-ui, sans-serif', fontSize: '15px', color: '#e8f0f0', align: 'center', wordWrap: { width: 940 } }).setOrigin(0.5, 0).setDepth(5000);
-    this.add.text(1008, 12, 'Molette / + − : zoom · R / T : rotation · P : IA joue le héros · V : vitesse', { fontFamily: 'system-ui, sans-serif', fontSize: '12px', color: '#9fb4b8' }).setOrigin(1, 0).setDepth(5000);
-    this.input.on('pointermove', (p: { x: number; y: number }) => { this.hover = toCell(this.view, p.x, p.y + (TH / 2) * this.view.z); });
-    this.input.on('pointerdown', (p: { x: number; y: number; rightButtonDown(): boolean }) => {
-      if (p.rightButtonDown()) { this.selectSpell(null); return; }
+    const hud = document.getElementById('hud')!;
+    hud.innerHTML = `<div class="chips" id="xTop"></div><div id="xTl" class="tl"></div><div id="xKeys">Clic droit : fiche · Molette / + − : zoom · R / T : rotation · P : IA · V : vitesse · Échap : pause</div><div id="xTip"></div><div id="xBot"><div id="xLine"></div><div id="xBar"></div></div>`;
+    hud.classList.add('combat');
+    this.input.on('pointermove', (p: { x: number; y: number }) => { this.hover = toCell(this.view, p.x, p.y + (TH / 2) * this.view.z); this.refreshTip(); });
+    this.input.on('pointerdown', (p: { x: number; y: number; rightButtonDown(): boolean; event: MouseEvent }) => {
       const c = toCell(this.view, p.x, p.y + (TH / 2) * this.view.z);
+      if (p.rightButtonDown()) { if (this.selected) this.selectSpell(null); else if (c) this.openInfo(c.x, c.y, p.event.clientX, p.event.clientY); return; }
       if (c) this.act(c.x, c.y);
     });
     this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => this.zoom(dy > 0 ? -0.1 : 0.1));
     this.input.mouse?.disableContextMenu();
     this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => this.onKey(ev.key));
+    this.events.once('shutdown', () => { hud.innerHTML = ''; hud.classList.remove('combat'); for (const w of this.infoWins) w.el.remove(); this.infoWins = []; });
     this.setFast(this.fast, true);
     if (import.meta.env.DEV) (window as unknown as { scene: unknown }).scene = this;
     this.newExpedition();
@@ -144,9 +150,11 @@ export class ExpeditionScene extends Scene {
 
   /** Nouvelle salle : affichage des combattants à leur position de départ. */
   private setupRoom(b: Battle) {
-    for (const d of this.disp.values()) { d.emoji.destroy(); d.intent.destroy(); }
+    for (const d of this.disp.values()) { d.emoji.destroy(); d.intent.destroy(); d.st.destroy(); }
     this.disp.clear();
     this.battle = b;
+    this.view.n = b.board.cols;
+    this.cameras.main.setBackgroundColor(DUNGEONS[this.exp.dungeon].theme.bg[1]);
     this.selectSpell(null);
     for (const e of b.ents) this.addDisp(e);
     this.drawGround();
@@ -157,7 +165,8 @@ export class ExpeditionScene extends Scene {
     const d: Disp = {
       x: e.x, y: e.y, hp: e.hp, alive: e.alive, alpha: 1,
       emoji: this.add.text(0, 0, e.emoji, style).setOrigin(0.5, 1),
-      intent: this.add.text(0, 0, '', { fontFamily: style.fontFamily, fontSize: '15px', color: '#ffd0c0', backgroundColor: '#00000088', padding: { x: 3, y: 1 } }).setOrigin(0.5, 1)
+      intent: this.add.text(0, 0, '', { fontFamily: style.fontFamily, fontSize: '15px', color: '#ffd0c0', backgroundColor: '#00000088', padding: { x: 3, y: 1 } }).setOrigin(0.5, 1),
+      st: this.add.text(0, 0, '', { fontFamily: style.fontFamily, fontSize: '13px' }).setOrigin(0.5, 1)
     };
     this.disp.set(e.id, d);
     return d;
@@ -178,6 +187,7 @@ export class ExpeditionScene extends Scene {
   private afterAnimations() {
     this.refreshHud();
     this.refreshBar();
+    this.refreshInfos();
     if (this.exp.phase === 'battle') { hideScreen(); return; }
     this.renderPhase();
   }
@@ -192,13 +202,8 @@ export class ExpeditionScene extends Scene {
         stepTo();
         return ev.path.length * dur + 30;
       }
-      case 'cast': {
-        const sp = SPELLS[ev.sid], { sx, sy } = toScreen(this.view, ev.tx, ev.ty);
-        this.float(sx, sy - 40, `${sp.icon ?? '✦'} ${sp.name}`, '#ffffff', 15);
-        this.flash(sx, sy, sp.heal || sp.shield ? 0x9bffb0 : sp.fx === 'fire' ? 0xff8a1f : 0xffe9a8);
-        return 260;
-      }
-      case 'hit': { const d = D(ev.tgt); d.hp = Math.max(0, d.hp - ev.dmg); this.floatOn(ev.tgt, `-${ev.dmg}`, ev.crit ? '#ffe040' : '#ff6a5a', ev.crit ? 26 : 20); this.cameras.main.shake(ev.crit ? 160 : 80, ev.crit ? 0.006 : 0.003); return 200; }
+      case 'cast': return this.castFx(ev.c, ev.sid, ev.tx, ev.ty);
+      case 'hit': { const d = D(ev.tgt); d.hp = Math.max(0, d.hp - ev.dmg); { const q = toScreen(this.view, d.x, d.y); this.burst(q.sx, q.sy - 16 * this.view.z, ev.crit ? 14 : 7, ev.crit ? [0xffe040, 0xffffff] : [0xff6a5a, 0xffd0c0], 120); } this.floatOn(ev.tgt, `-${ev.dmg}`, ev.crit ? '#ffe040' : '#ff6a5a', ev.crit ? 26 : 20); this.cameras.main.shake(ev.crit ? 160 : 80, ev.crit ? 0.006 : 0.003); return 200; }
       case 'heal': { if (ev.amount <= 0) return 0; const d = D(ev.e); d.hp = Math.min(ev.e.maxHp, d.hp + ev.amount); this.floatOn(ev.e, `+${ev.amount}`, '#6bff7a', 17); return 140; }
       case 'shield': this.floatOn(ev.tgt, `🛡️ -${ev.absorbed}`, '#8fd8ff', 15); return 120;
       case 'guard': this.floatOn(ev.tgt, `🤝 ${ev.amount}`, '#8fd8ff', 14); return 80;
@@ -207,8 +212,8 @@ export class ExpeditionScene extends Scene {
       case 'riposte': this.floatOn(ev.src, 'RIPOSTE !', '#ffd85a', 16); return 150;
       case 'status': this.floatOn(ev.e, STATUS_TXT[ev.what] ?? '', '#ffcf70', 14); return STATUS_TXT[ev.what] ? 90 : 0;
       case 'poison': this.floatOn(ev.e, '☠️ Poison', '#9be36a', 14); return 120;
-      case 'explode': { const { sx, sy } = toScreen(this.view, ev.e.x, ev.e.y); this.flash(sx, sy, 0x9be36a, 2); this.cameras.main.shake(200, 0.01); return 200; }
-      case 'kill': { const d = D(ev.e); d.alive = false; this.tweens.add({ targets: d, alpha: 0, duration: 260 }); return 280; }
+      case 'explode': { const { sx, sy } = toScreen(this.view, ev.e.x, ev.e.y); this.flash(sx, sy, 0x9be36a, 2); this.burst(sx, sy - 14, 24, [0x9be36a, 0x5f8f3a, 0xd6ff9a], 160); this.cameras.main.shake(200, 0.01); return 200; }
+      case 'kill': { const d = D(ev.e), { sx, sy } = toScreen(this.view, d.x, d.y); d.alive = false; this.tweens.add({ targets: d, alpha: 0, duration: 260 }); this.burst(sx, sy - 14, 14, ev.e.team === 'hero' ? [0x8fd8ff, 0xffffff] : [0xff6a5a, 0x5a2a2a, 0xffd0c0], 130); return 280; }
       case 'summon': case 'regrow': {
         const e = ev.e, d = D(e); d.x = e.x; d.y = e.y; d.alive = true; d.alpha = 1; d.hp = ev.type === 'regrow' ? Math.round(e.maxHp * 0.6) : e.maxHp;
         this.floatOn(e, ev.type === 'regrow' ? '🐍 Repousse !' : '🐣', '#9be36a', 15); return 220;
@@ -244,6 +249,48 @@ export class ExpeditionScene extends Scene {
     this.tweens.add({ targets: c, radius: TW * 0.7 * r * this.view.z, alpha: 0, duration: 350, onComplete: () => c.destroy() });
   }
 
+  /** Éclats qui s'envolent et retombent. */
+  private burst(x: number, y: number, n: number, colors: number[], speed = 150) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, v = speed * (0.3 + Math.random() * 0.7), life = 350 + Math.random() * 400;
+      const c = this.add.circle(x, y, 1.5 + Math.random() * 2.5, colors[i % colors.length], 1).setDepth(3500);
+      this.tweens.add({ targets: c, x: x + Math.cos(a) * v * life / 1000, y: y + Math.sin(a) * v * life / 1000 + 60 * (life / 1000) ** 2 * 3, alpha: 0, duration: life, ease: 'Quad.easeOut', onComplete: () => c.destroy() });
+    }
+  }
+
+  /** Animation d'un sort : projectile ou entaille, puis impact. Renvoie sa durée (ms). */
+  private castFx(c: Entity, sid: string, tx: number, ty: number): number {
+    const sp = SPELLS[sid], dc = this.disp.get(c.id), z = this.view.z;
+    const from = toScreen(this.view, dc?.x ?? c.x, dc?.y ?? c.y), to = toScreen(this.view, tx, ty);
+    const fx = from.sx, fy = from.sy - 18 * z, ex = to.sx, ey = to.sy - 16 * z;
+    this.float(fx, fy - 30 * z, `${sp.icon ?? '✦'} ${sp.name}`, '#ffffff', 14);
+    const impact = () => {
+      if (sp.fx === 'fire') { this.burst(ex, ey, 22, [0xffdd55, 0xff8a1f, 0xff4d1f, 0xfff2b0], 200); this.flash(to.sx, to.sy, 0xffb347, 1.1); this.cameras.main.shake(120, 0.005); }
+      else if (sp.fx === 'venom') this.burst(ex, ey, 14, [0x9be36a, 0x5f8f3a, 0xd6ff9a], 130);
+      else if (sp.heal || sp.shield) { this.burst(ex, ey, 12, sp.heal ? [0x9bffb0, 0xffffff] : [0x8fd8ff, 0xffffff], 90); this.flash(to.sx, to.sy, sp.heal ? 0x9bffb0 : 0x8fd8ff); }
+      else this.flash(to.sx, to.sy, 0xffe9a8, sp.area ? 1 + sp.area.r * 0.6 : 0.8);
+    };
+    if (sp.fx === 'fire' || sp.fx === 'arrow' || sp.fx === 'venom') {
+      const d = Math.hypot(ex - fx, ey - fy), dur = Math.max(160, Math.min(520, d / (sp.fx === 'fire' ? 0.75 : 1.1)));
+      const col = sp.fx === 'fire' ? 0xff8a1f : sp.fx === 'venom' ? 0x9be36a : 0xe8d8b0;
+      const p = this.add.circle(fx, fy, sp.fx === 'fire' ? 7 : 4, col, 1).setDepth(3600);
+      if (sp.fx === 'fire') p.setStrokeStyle(3, 0xffdd55, 0.7);
+      this.tweens.add({ targets: p, x: ex, y: ey, duration: dur, ease: 'Sine.easeIn', onComplete: () => { p.destroy(); impact(); } });
+      return dur + 180;
+    }
+    if (sp.fx === 'slash') {
+      const g = this.add.graphics().setDepth(3600), ang = Math.atan2(ey - fy, ex - fx);
+      g.lineStyle(4, c.team === 'hero' ? 0xe8f6ff : 0xffd0c0, 1);
+      g.beginPath(); g.arc(ex, ey, 18 * z, ang - 1.1, ang + 1.1); g.strokePath();
+      this.tweens.add({ targets: g, alpha: 0, duration: 280, onComplete: () => g.destroy() });
+      if (dc) this.tweens.add({ targets: dc, x: dc.x + (tx - dc.x) * 0.25, y: dc.y + (ty - dc.y) * 0.25, duration: 90, yoyo: true });
+      impact();
+      return 260;
+    }
+    impact();
+    return 240;
+  }
+
   // ------------------------------------------------------------ combat : actions du joueur
 
   private humanTurn() { return this.exp.phase === 'battle' && !!this.battle?.waitingHuman() && !this.playing && this.queue.length === 0; }
@@ -266,7 +313,7 @@ export class ExpeditionScene extends Scene {
     this.play();
   }
 
-  private selectSpell(sid: string | null) { this.selected = sid && this.selected !== sid ? sid : null; this.refreshBar(); }
+  private selectSpell(sid: string | null) { this.selected = sid && this.selected !== sid ? sid : null; this.preview = this.selected ? SPELLS[this.selected].cost : 0; this.refreshBar(); }
 
   private zoom(d: number) { this.view.z = Math.max(0.6, Math.min(1.6, +(this.view.z + d).toFixed(2))); this.drawGround(); }
   private rotate(d: number) { this.view.rot = (this.view.rot + d + 4) & 3; this.drawGround(); }
@@ -286,46 +333,148 @@ export class ExpeditionScene extends Scene {
       else if (k === 'Escape') document.querySelector<HTMLElement>('#ui [data-back]')?.click();
       return;
     }
-    if (k === 'Escape') { this.selectSpell(null); return; }
+    if (k === 'Escape') { if (this.selected) this.selectSpell(null); else this.pause(); return; }
     if (k === 'e' || k === 'E' || k === ' ') { this.endTurn(); return; }
     const n = parseInt(k, 10), h = this.battle?.cur;
     if (n >= 1 && h && this.humanTurn() && h.spells[n - 1]) this.selectSpell(h.spells[n - 1]);
   }
 
-  private refreshHud(cur?: Entity) {
-    const x = this.exp, inv = Object.entries(x.inv).filter(([, n]) => n > 0).map(([k, n]) => `${resIcon(k)}${n}`).join(' ');
-    const who = cur ?? this.battle?.cur;
-    this.hud.setText(`${DUNGEONS[x.dungeon].icon} ${DUNGEONS[x.dungeon].name} · salle ${x.wave}/${x.rooms}` +
-      (x.phase === 'battle' && who ? ` — tour de ${who.emoji} ${who.name}` : '') + (inv ? `\n${inv}` : ''));
+  private infoCtx(): InfoCtx {
+    const me = this.exp.party.find(h => h.controller === 'human' && h.alive) ?? this.exp.party[0];
+    return { battle: this.battle!, hero: me, wave: this.exp.wave, marsh: this.exp.dungeon === 'marais', multi: this.exp.party.length > 1 };
   }
 
-  /** Barre de sorts du héros dont c'est le tour. */
+  private refreshHud(cur?: Entity) {
+    const x = this.exp, top = document.getElementById('xTop'), tl = document.getElementById('xTl');
+    if (!top || !tl) return;
+    const inv = Object.entries(x.inv).filter(([, n]) => n > 0).map(([k, n]) => `<i>${resIcon(k)} ${n}</i>`).join('');
+    const bag = Object.entries(x.bag).filter(([, n]) => n > 0).map(([k, n]) => `<i>${SPELLS[k]?.icon ?? k} ${n}</i>`).join('');
+    top.innerHTML = `<i>${DUNGEONS[x.dungeon].icon} ${esc(DUNGEONS[x.dungeon].name)} · salle ${x.wave}/${x.rooms}</i>${inv}${bag ? `<i style="opacity:.5">🎒</i>${bag}` : ''}`;
+    const b = this.battle, who = cur ?? b?.cur;
+    if (!b || x.phase !== 'battle') { tl.innerHTML = ''; return; }
+    tl.innerHTML = b.order.filter(e => e.alive).map(e => `<div class="tli ${e.team}${e === who ? ' cur' : ''}" title="${esc(e.name)}">${e.emoji}<i><b style="width:${Math.max(0, e.hp / e.maxHp * 100)}%"></b></i></div>`).join('');
+  }
+
+  /** Barre du héros dont c'est le tour : énergie, sorts, fin du tour. */
   private refreshBar() {
-    for (const t of this.bar) t.destroy();
-    this.bar = [];
+    const line = document.getElementById('xLine'), bar = document.getElementById('xBar');
+    if (!line || !bar) return;
     const b = this.battle, h = b?.cur;
-    if (!b || !h || !this.humanTurn()) { this.info.setText(this.exp.phase === 'battle' && b?.result === 'play' ? 'Les autres jouent…' : ''); return; }
-    const style = { fontFamily: 'system-ui, sans-serif', fontSize: '15px', padding: { x: 8, y: 6 } };
-    let x = 24;
-    h.spells.forEach((sid, i) => {
-      const sp = SPELLS[sid];
-      const ok = C.apOf(h) >= sp.cost && !((h.cd[sid] || 0) > 0) && !(sp.perTurn && (h.casts[sid] || 0) >= sp.perTurn);
-      const t = this.add.text(x, 712, `${i + 1} ${sp.icon ?? ''} ${sp.name} · ${sp.cost}⚡`, { ...style, backgroundColor: this.selected === sid ? '#a07a20' : ok ? '#1f3a40' : '#2a2a2a', color: ok ? '#ffffff' : '#888888' })
-        .setDepth(5000).setInteractive({ useHandCursor: true });
-      t.on('pointerdown', (_p: unknown, _x: number, _y: number, e: { stopPropagation(): void }) => { e.stopPropagation(); if (ok) this.selectSpell(sid); });
-      this.bar.push(t); x += t.width + 8;
+    if (!b || !h || !this.humanTurn()) {
+      bar.innerHTML = this.exp.phase === 'battle' ? `<button class="cb ai" data-ai>${this.autoHero ? '🤖 IA : oui' : '🤖 IA : non'}</button>` : '';
+      line.textContent = this.exp.phase === 'battle' && b?.result === 'play' ? 'Les autres jouent…' : '';
+      bar.querySelector('[data-ai]')?.addEventListener('click', () => this.toggleAuto());
+      return;
+    }
+    const tot = Math.max(h.maxEn + (h.carry || 0), h.en);
+    let pips = '';
+    for (let i = 0; i < tot; i++) { const on = i < h.en, use = on && i >= h.en - this.preview, res = on && i >= h.maxEn; pips += `<i class="${on ? (res ? 'res' : 'on') : ''}${use ? ' use' : ''}"></i>`; }
+    const spells = h.spells.map((sid, i) => {
+      const sp = SPELLS[sid], cd = h.cd[sid] || 0, item = !!b.bag && sid in b.bag;
+      const ok = C.apOf(h) >= sp.cost && !cd && !(sp.perTurn && RULES_LIMITS && (h.casts[sid] || 0) >= sp.perTurn) && (!item || (b.bag[sid] || 0) > 0);
+      return `<button class="cb${this.selected === sid ? ' sel' : ''}" data-sid="${sid}" ${ok ? '' : 'disabled'} title="${esc(sp.desc ?? '')}"><small>${i + 1}</small>${sp.icon ?? '✦'}<span>${esc(sp.name)}</span><em>${sp.cost}⚡${cd ? ` · ⏳${cd}` : ''}${item ? ` · ×${b.bag[sid] || 0}` : ''}</em></button>`;
+    }).join('');
+    bar.innerHTML = `<div class="pips" title="Énergie ⚡ : jaune = ce tour, bleu = réserve">${pips}<b>${h.en}</b></div>${spells}<button class="cb ai" data-ai>${this.autoHero ? '🤖 IA : oui' : '🤖 IA'}</button><button class="cb end" data-end>Fin du tour<small>E</small></button>`;
+    bar.querySelectorAll<HTMLElement>('[data-sid]').forEach(el => el.addEventListener('click', () => this.selectSpell(el.dataset.sid!)));
+    bar.querySelector('[data-end]')!.addEventListener('click', () => this.endTurn());
+    bar.querySelector('[data-ai]')!.addEventListener('click', () => this.toggleAuto());
+    const sp = this.selected ? SPELLS[this.selected] : null, th = b.threatBy[h.id];
+    line.innerHTML = `${h.emoji} <b>${esc(h.name)}</b> · ❤️ ${h.hp}/${h.maxHp}${h.shield ? ` · 🛡️ ${h.shield}` : ''}${th && th.max > 0 ? ` · <span style="color:#ff8a7a">⚠️ menace ${th.min}–${th.max}</span>` : ''} — ` +
+      (sp ? `${esc(sp.desc ?? '')} <span style="opacity:.6">(clic droit ou Échap pour annuler)</span>` : 'cliquez une case éclairée pour vous déplacer, ou choisissez un sort (1–9).');
+  }
+
+  private refreshTip() {
+    const tip = document.getElementById('xTip'); if (!tip) return;
+    const b = this.battle, e = b && this.hover && this.exp.phase === 'battle' && !screenOpen() ? C.entAt(b.board, this.hover.x, this.hover.y) : null;
+    if (!e) { tip.style.display = 'none'; }
+    else { tip.style.display = 'block'; tip.innerHTML = tipHtml(e, this.infoCtx()); }
+    // coût du chemin survolé
+    const h = b?.cur, prev = this.preview;
+    this.preview = 0;
+    if (b && h && this.humanTurn()) {
+      if (this.selected) this.preview = SPELLS[this.selected].cost;
+      else if (this.hover) { const p = C.pathTo(b.board, C.reachOf(b.board, h), this.hover.x, this.hover.y); if (p) this.preview = C.pathCost(b.board, h, p); }
+    }
+    if (prev !== this.preview) this.refreshBar();
+  }
+
+  // ------------------------------------------------------------ fiches (clic droit)
+
+  private openInfo(x: number, y: number, px: number, py: number) {
+    const b = this.battle; if (!b || screenOpen()) return;
+    const e = C.entAt(b.board, x, y) ?? b.ents.find(o => !o.alive && o.regrow > 0 && o.x === x && o.y === y) ?? null;
+    const same = this.infoWins.find(w => (e ? w.kind === 'ent' && w.id === e.id : w.kind === 'cell' && w.x === x && w.y === y));
+    if (same) { same.el.style.zIndex = String(++this.infoZ); same.el.animate([{ transform: 'scale(1.04)' }, { transform: 'none' }], 200); return; }
+    if (this.infoWins.length >= 4) { this.infoWins[0].el.remove(); this.infoWins.shift(); }
+    const el = document.createElement('div');
+    el.className = 'infowin';
+    el.innerHTML = `<div class="ihead"><span class="ititle"></span><button class="iclose" title="Fermer">✕</button></div><div class="ibody"></div>`;
+    document.body.appendChild(el);
+    const w: InfoWin = e ? { el, kind: 'ent', id: e.id } : { el, kind: 'cell', x, y };
+    this.infoWins.push(w);
+    el.style.setProperty('--ih', String([48, 200, 280, 140][this.infoWins.length % 4]));
+    const W = window.innerWidth, H = window.innerHeight, ww = Math.min(300, W - 16);
+    el.style.width = `${ww}px`;
+    el.style.left = `${Math.max(8, Math.min(W - ww - 8, px + 24))}px`;
+    el.style.top = `${Math.max(60, Math.min(H - 360, py - 120))}px`;
+    el.style.zIndex = String(++this.infoZ);
+    el.addEventListener('pointerdown', () => { el.style.zIndex = String(++this.infoZ); });
+    el.querySelector('.iclose')!.addEventListener('click', () => { el.remove(); this.infoWins = this.infoWins.filter(o => o !== w); });
+    const head = el.querySelector<HTMLElement>('.ihead')!;
+    head.addEventListener('pointerdown', ev => {
+      if ((ev.target as HTMLElement).closest('.iclose')) return;
+      ev.preventDefault(); head.setPointerCapture(ev.pointerId);
+      const ox = ev.clientX - el.offsetLeft, oy = ev.clientY - el.offsetTop;
+      const mv = (e2: PointerEvent) => { el.style.left = `${Math.max(0, Math.min(window.innerWidth - 60, e2.clientX - ox))}px`; el.style.top = `${Math.max(0, Math.min(window.innerHeight - 40, e2.clientY - oy))}px`; };
+      const up = () => { head.removeEventListener('pointermove', mv); head.removeEventListener('pointerup', up); };
+      head.addEventListener('pointermove', mv); head.addEventListener('pointerup', up);
     });
-    const end = this.add.text(1000, 712, 'Fin du tour (E)', { ...style, color: '#ffffff', backgroundColor: '#8a5a1a' }).setOrigin(1, 0).setDepth(5000).setInteractive({ useHandCursor: true });
-    end.on('pointerdown', (_p: unknown, _x: number, _y: number, e: { stopPropagation(): void }) => { e.stopPropagation(); this.endTurn(); });
-    this.bar.push(end);
-    const sp = this.selected ? SPELLS[this.selected] : null;
-    this.info.setText(`${h.emoji} ${h.name} · ❤️ ${h.hp}/${h.maxHp} · ⚡ ${h.en}` + (sp ? ` — ${sp.desc ?? ''} (clic droit ou Échap pour annuler)` : ' — cliquez une case éclairée pour vous déplacer, ou choisissez un sort (1–9).'));
+    el.addEventListener('click', ev => {
+      const a = (ev.target as HTMLElement).closest<HTMLElement>('[data-open]'); if (!a) return;
+      ev.preventDefault(); const o = b.ents.find(z => z.id === +a.dataset.open!); if (o) this.openInfo(o.x, o.y, px + 30, py + 20);
+    });
+    this.refreshInfo(w);
+  }
+
+  private refreshInfo(w: InfoWin) {
+    const b = this.battle; if (!b) return;
+    const ctx = this.infoCtx(), t = w.el.querySelector('.ititle')!, body = w.el.querySelector('.ibody')!;
+    if (w.kind === 'ent') {
+      const e = b.ents.find(o => o.id === w.id);
+      t.textContent = e ? `${e.emoji} ${e.name}` : 'Combattant';
+      body.innerHTML = e ? entityHtml(e, ctx) : '<p>Ce combattant n\'est plus là.</p>';
+    } else { t.textContent = cellTitle(w.x!, w.y!, ctx); body.innerHTML = cellHtml(w.x!, w.y!, ctx); }
+  }
+  private refreshInfos() { for (const w of this.infoWins) this.refreshInfo(w); }
+  private closeInfos() { for (const w of this.infoWins) w.el.remove(); this.infoWins = []; }
+
+  // ------------------------------------------------------------ pause
+
+  private pause(again = false) {
+    if ((screenOpen() && !again) || this.exp.phase !== 'battle') return;
+    const x = this.exp;
+    showScreen(`<h1>⏸️ Pause</h1><p class="sub">${DUNGEONS[x.dungeon].icon} ${esc(DUNGEONS[x.dungeon].name)} · salle ${x.wave} sur ${x.rooms}</p>
+      <div class="menu"><button class="btn" data-default data-back data-act="resume">▶ Reprendre</button>
+      <button class="btn alt" data-act="auto">${this.autoHero ? '🎮 Reprendre la main' : '🤖 Laisser l\'IA jouer le héros'}</button>
+      <button class="btn alt" data-act="fast">${this.fast ? '▶ Vitesse normale' : '⏩ Vitesse ×2,5'}</button>
+      <button class="btn alt" data-act="quit">${this.persistent ? '🏳️ Abandonner (la progression est gardée)' : '↩ Quitter vers l\'accueil'}</button></div>`,
+    act => {
+      if (act === 'resume') { hideScreen(); this.refreshBar(); return; }
+      if (act === 'auto') { hideScreen(); this.toggleAuto(); return; }
+      if (act === 'fast') { this.setFast(!this.fast); this.pause(true); return; }
+      if (act === 'quit') {
+        if (!this.persistent) { hideScreen(); this.scene.start('Title'); return; }
+        this.queue = []; this.exp.phase = 'lost'; this.closeInfos(); this.renderPhase();
+      }
+    });
+    this.refreshTip();
   }
 
   // ------------------------------------------------------------ écrans entre les combats
 
   private renderPhase() {
     this.renderPhaseScreen();
+    this.refreshTip();
     // Mode test : quand l'IA joue toute l'équipe, elle choisit aussi entre les salles.
     const ph = this.exp.phase;
     if (settings.autoRooms && !this.sub && this.exp.party.every(h => h.controller === 'ai') && ['doors', 'fire', 'event', 'smith'].includes(ph)) {
@@ -437,8 +586,9 @@ export class ExpeditionScene extends Scene {
     const g = this.gGround, b = this.battle?.board;
     g.clear();
     if (!b) return;
-    const marsh = this.exp.dungeon === 'marais';
-    for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) drawTile(g, this.view, b.grid[y][x], x, y, marsh);
+    const marsh = this.exp.dungeon === 'marais', th = DUNGEONS[this.exp.dungeon].theme;
+    drawSkirt(g, this.view, b.cols, th, (x, y) => !!C.cell(b, x, y) && C.cell(b, x, y)!.t !== 'v');
+    for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) drawTile(g, this.view, b.grid[y][x], x, y, th, marsh);
   }
 
   update() {
@@ -473,13 +623,20 @@ export class ExpeditionScene extends Scene {
     items.sort((a, z) => a.d - z.d).forEach(i => i.draw());
   }
 
-  private drawObstacle(g: GameObjects.Graphics, x: number, y: number, t: string) { drawObstacle(g, this.view, x, y, t, this.exp.dungeon === 'marais'); }
+  private drawObstacle(g: GameObjects.Graphics, x: number, y: number, t: string) { drawObstacle(g, this.view, x, y, t, DUNGEONS[this.exp.dungeon].theme.tree, (this.battle!.board.grid[y][x].v as number) ?? 0.5); }
 
   private drawEnt(g: GameObjects.Graphics, e: Entity, d: Disp) {
     const { sx, sy } = toScreen(this.view, d.x, d.y), s = e.size * this.view.z;
     const show = d.alive || d.alpha > 0.01;
-    d.emoji.setVisible(show); d.intent.setVisible(false);
-    if (!show) return;
+    d.emoji.setVisible(show); d.intent.setVisible(false); d.st.setVisible(false);
+    if (!show) {
+      if (!e.alive && e.regrow > 0) {           // moignon d'Hydre
+        g.fillStyle(0x3f7a4a, 1); g.fillEllipse(sx, sy - 8 * s, 18 * s, 20 * s);
+        g.fillStyle(0xb0303a, 1); g.fillEllipse(sx, sy - 17 * s, 12 * s, 5 * s);
+        d.st.setText(`🐍 ${e.regrow}`).setOrigin(0.5, 1).setPosition(sx, sy - 26 * s).setVisible(true).setDepth(2000);
+      }
+      return;
+    }
     const a = d.alive ? 1 : d.alpha, depth = depthOf(this.view, d.x, d.y);
     if (this.battle?.cur === e && d.alive) { g.lineStyle(3, 0xffe27a, 0.9); g.strokeEllipse(sx, sy, 44 * s, 22 * s); }
     g.fillStyle(0x000000, 0.3 * a); g.fillEllipse(sx, sy + 2, 36 * s, 16 * s);
@@ -490,6 +647,10 @@ export class ExpeditionScene extends Scene {
     g.fillStyle(0x000000, 0.6); g.fillRect(sx - w / 2 - 1, by - 1, w + 2, 6);
     g.fillStyle(e.team === 'hero' ? 0x5fe36a : 0xff5a4a, 1); g.fillRect(sx - w / 2, by, w * pct, 4);
     if (e.shield > 0) { g.fillStyle(0x8fd8ff, 1); g.fillRect(sx - w / 2, by + 5, Math.min(w, e.shield * 2), 2); }
+    const th = this.battle!.threatBy[e.id];
+    if (e.team === 'hero' && th && th.max > 0 && !this.playing) { const m = Math.min(d.hp, th.max) / e.maxHp; g.fillStyle(0xffe040, 0.8); g.fillRect(sx - w / 2 + w * (pct - m), by, w * m, 4); }
+    const icons = this.battle ? statusIcons(e, this.infoCtx()) : '';
+    if (icons) d.st.setText(icons).setPosition(sx + w / 2 + 2, by + 6).setOrigin(0, 1).setVisible(true).setDepth(2000 + depth * 10);
     if (e.team === 'mob' && e.intent && !this.playing) {
       const it = e.intent, dmg = it.kind === 'attack' && it.min != null ? ` ${it.min}–${it.max}${(it.n ?? 1) > 1 ? ` ×${it.n}` : ''}` : '';
       d.intent.setText(`${INTENT_ICON[it.kind] ?? ''}${dmg}`).setPosition(sx, by - 4).setVisible(true).setDepth(2000 + depth * 10);

@@ -60,3 +60,41 @@ body {
 #hud .chips i { font-style: normal; font-weight: 700; padding: 4px 8px; border-radius: 8px; background: #0b141899; }
 #hud .chips i.z { opacity: .45; }
 #hud .hint { max-width: 520px; font-size: 13px; opacity: .85; background: #0b141899; padding: 6px 10px; border-radius: 8px; }
+
+/* ---------- combat ---------- */
+#hud.combat { inset: 0; display: block; }
+#hud.combat #xTop { position: absolute; left: 12px; top: 10px; max-width: 46%; }
+#hud.combat #xKeys { position: absolute; right: 12px; top: 10px; font-size: 12px; opacity: .7; text-align: right; max-width: 34%; }
+.tl { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); display: flex; gap: 4px; max-width: 92vw; flex-wrap: wrap; justify-content: center; }
+.tli { width: 34px; padding: 3px 0 4px; border-radius: 9px; text-align: center; font-size: 19px; background: #0b1418cc; border: 2px solid transparent; }
+.tli.hero { background: #12304acc; } .tli.mob { background: #3a1818cc; }
+.tli.cur { border-color: #ffd85a; transform: translateY(2px); }
+.tli i { display: block; height: 3px; margin: 2px 4px 0; background: #0008; border-radius: 2px; overflow: hidden; }
+.tli i b { display: block; height: 100%; background: #5fe36a; } .tli.mob i b { background: #ff5a4a; }
+#xTip { position: absolute; right: 12px; bottom: 120px; max-width: 300px; display: none; padding: 9px 12px; border-radius: 12px; background: #0b1418ee; border: 1px solid #ffffff22; font-size: 14px; line-height: 1.4; }
+#xTip .tsub { font-size: 12px; margin-top: 4px; color: #d6ffb0; }
+#xBot { position: absolute; left: 0; right: 0; bottom: 8px; display: grid; gap: 6px; justify-items: center; }
+#xLine { font-size: 14px; text-align: center; max-width: 94vw; text-shadow: 0 1px 2px #000; }
+#xBar { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; align-items: stretch; pointer-events: auto; max-width: 98vw; }
+.cb { position: relative; display: grid; justify-items: center; gap: 1px; min-width: 64px; padding: 5px 8px 4px; border-radius: 12px; border: 2px solid #ffffff22; background: #1b2a30; color: #f1ece0; font: inherit; font-size: 20px; cursor: pointer; }
+.cb span { font-size: 11px; font-weight: 700; } .cb em { font-size: 11px; font-style: normal; color: #ffe27a; }
+.cb small { position: absolute; left: 5px; top: 2px; font-size: 10px; opacity: .6; }
+.cb:hover:not(:disabled) { border-color: #ffd85a; } .cb.sel { border-color: #ffd85a; background: #4a3a14; }
+.cb:disabled { opacity: .4; cursor: default; }
+.cb.end { background: #8a5a1a; font-size: 14px; font-weight: 800; align-content: center; } .cb.end small { position: static; opacity: .7; }
+.cb.ai { font-size: 12px; font-weight: 700; align-content: center; }
+.pips { display: flex; align-items: center; gap: 3px; padding: 0 10px; border-radius: 12px; background: #0b1418cc; }
+.pips i { width: 9px; height: 18px; border-radius: 3px; background: #ffffff22; }
+.pips i.on { background: #ffd85a; } .pips i.res { background: #6ac8ff; } .pips i.use { outline: 2px solid #ff6a5a; opacity: .55; }
+.pips b { margin-left: 6px; color: #ffe27a; font-size: 18px; }
+.infowin { position: fixed; z-index: 100; background: #0f1c20f5; border: 2px solid hsl(var(--ih, 48), 70%, 60%); border-radius: 14px; color: #f1ece0; font: 14px/1.4 system-ui, sans-serif; box-shadow: 0 10px 30px #000a; max-height: 70vh; display: flex; flex-direction: column; }
+.infowin .ihead { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; cursor: move; background: hsla(var(--ih, 48), 60%, 40%, .35); border-radius: 12px 12px 0 0; font-weight: 800; touch-action: none; }
+.infowin .iclose { border: none; background: #ffffff22; color: #fff; border-radius: 8px; width: 26px; height: 26px; cursor: pointer; }
+.infowin .ibody { padding: 8px 12px 12px; overflow-y: auto; }
+.infowin h4 { margin: 10px 0 4px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
+.infowin ul { margin: 0; padding-left: 18px; } .infowin li { margin: 3px 0; } .infowin p { margin: 4px 0; }
+.infowin .itag { font-size: 12px; opacity: .8; margin-bottom: 6px; }
+.infowin .istats { font-size: 12px; opacity: .85; margin-top: 6px; }
+.infowin .ihp { position: relative; height: 18px; border-radius: 9px; background: #0008; overflow: hidden; }
+.infowin .ihp b { position: absolute; inset: 0 auto 0 0; } .infowin .ihp span { position: relative; display: block; text-align: center; font-size: 12px; font-weight: 800; line-height: 18px; text-shadow: 0 1px 2px #000; }
+.infowin a { color: #ffd85a; }
