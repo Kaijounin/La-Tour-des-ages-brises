@@ -24,12 +24,17 @@ export interface ExpeditionOptions {
   emit?: (ev: BattleEvent) => void;
   /** Appelé quand une salle de combat est prête, avant le premier tour (pour l'affichage). */
   onRoom?: (b: Battle) => void;
+  /** Héros persistants : les monstres gagnent des niveaux face à une équipe en avance. */
+  scaleToParty?: boolean;
 }
 
 export class Expedition extends Forge {
   rng: Rng; factory: EntityFactory; dungeon: string; party: Entity[]; rooms: number;
   bag: Record<string, number>;
-  wave = 0; phase: Phase = 'doors'; roomType: RoomType = 'combat';
+  wave = 0; phase: Phase = 'doors';
+  /** Mode sans fin (après la victoire) et victoire déjà obtenue. */
+  endless = false; victory = false;
+  scaleToParty = false; roomType: RoomType = 'combat';
   doors: Door[] = []; battle: Battle | null = null;
   flags = { revealNext: false, pendFaille: false };
   event: EventDef | null = null; roomResult: string | null = null;
@@ -48,7 +53,7 @@ export class Expedition extends Forge {
     this.rng = o.rng; this.factory = o.factory; this.dungeon = o.dungeon; this.party = o.party;
     this.rooms = o.rooms ?? DUNGEONS[o.dungeon].rooms ?? ROOMS_DEFAULT;
     this.bag = o.bag ?? {};
-    this.emit = o.emit; this.onRoom = o.onRoom;
+    this.emit = o.emit; this.onRoom = o.onRoom; this.scaleToParty = !!o.scaleToParty;
   }
 
   gain(k: string, n: number) { this.inv[k] = (this.inv[k] || 0) + n; this.lastLoot[k] = (this.lastLoot[k] || 0) + n; }
@@ -77,7 +82,8 @@ export class Expedition extends Forge {
   private startBattle() {
     const { board, order } = createRoom({
       rng: this.rng, factory: this.factory, dungeon: this.dungeon, wave: this.wave, party: this.party,
-      rooms: this.rooms, hpMul: this.flags.pendFaille ? 1.4 : 1, elite: this.roomType === 'elite'
+      rooms: this.rooms, hpMul: this.flags.pendFaille ? 1.4 : 1, elite: this.roomType === 'elite', endless: this.endless,
+      levelBonus: this.scaleToParty ? Math.floor(Math.max(0, this.party.reduce((a, h) => a + h.lvl, 0) / this.party.length - this.wave - 1) / 2) : 0
     });
     this.faille = this.flags.pendFaille; this.flags.pendFaille = false;
     this.battle = new Battle({ board, order, rng: this.rng, factory: this.factory, party: this.party, wave: this.wave, bag: this.bag, emit: this.emit });
@@ -109,10 +115,18 @@ export class Expedition extends Forge {
   /** Après une salle : niveaux en attente, puis victoire ou portes. */
   private nextStep() {
     if (this.party.some(h => h.pend > 0)) { this.phase = 'levelup'; return; }
-    if (this.wave >= this.rooms) { this.phase = 'won'; return; }
+    if (this.wave >= this.rooms && !this.endless) { this.phase = 'won'; this.victory = true; return; }
     this.doors = makeDoors(this.rng, this.wave + 1, this.flags.revealNext);
     this.flags.revealNext = false;
     this.phase = 'doors';
+  }
+
+  /** Après la victoire : on continue, salle après salle, avec des monstres de plus en plus forts. */
+  continueEndless() {
+    if (this.phase !== 'won') return false;
+    this.endless = true;
+    this.nextStep();
+    return true;
   }
 
   // ------------------------------------------------------------ niveaux

@@ -14,3 +14,4 @@ export * from './expedition';
 export * from './profile';
 export * from './world';
 export * from './ascent';
+export * from './record';

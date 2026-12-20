@@ -8,7 +8,7 @@ const RULES_LIMITS = RULES.limits;
 import type { Battle, BattleEvent, Entity } from '../../core';
 import { depthOf, TH, TW, toCell, toScreen, type IsoView } from '../iso';
 import { esc, hideScreen, playVoice, screenOpen, showScreen } from '../ui';
-import { profile, saveProfile, settings } from '../save';
+import { addRecord, profile, saveProfile, settings, submitScore } from '../save';
 import { diamond, diamondPath, drawObstacle, drawSkirt, drawTile } from '../draw';
 import { TUTO_RECAP, TUTO_STEPS, type TutoState } from '../../data/tutorial';
 import { cellHtml, cellTitle, entityHtml, statusIcons, tipHtml, type InfoCtx } from '../combatInfo';
@@ -54,6 +54,11 @@ export class ExpeditionScene extends Scene {
   private persistent = false;
   private startBag: Record<string, number> | null = null;
   private ended = false;
+  /** Partie enregistrée (statistiques), abandonnée, meilleur score. */
+  private recorded = false; private abandoned = false; private best = 0;
+  private rec: C.Recorder | null = null;
+  /** Accès direct : classe du héros seul, ou 'team' pour l'équipe de démonstration. */
+  private solo = 'team';
   /** Tutoriel en cours : étape et actions déjà faites. */
   private tuto: { i: number; f: Record<string, boolean> } | null = null;
   private tutoMark: GameObjects.Text | null = null;
@@ -61,10 +66,11 @@ export class ExpeditionScene extends Scene {
 
   constructor() { super('Expedition'); }
 
-  init(data: { dungeon?: string; persistent?: boolean; bag?: Record<string, number> }) {
+  init(data: { dungeon?: string; persistent?: boolean; bag?: Record<string, number>; solo?: string }) {
     this.dungeon = data.dungeon ?? 'foret';
     this.persistent = !!data.persistent;
     this.startBag = data.bag ?? null;
+    this.solo = data.solo ?? 'team';
     this.tuto = this.dungeon === 'tuto' ? { i: 0, f: {} } : null;
     this.autoHero = settings.autoHero; this.fast = settings.fast;
     this.tutoMark = null;
@@ -108,6 +114,13 @@ export class ExpeditionScene extends Scene {
       this.applyAuto(team[0]);
       return team;
     }
+    if (this.solo !== 'team') {
+      const h = C.makeEntity(this.factory, this.solo, 0, 0, 'hero');
+      h.trait = 'tenace';
+      if (this.dungeon === 'gardien') C.soulEcho(h);
+      this.applyAuto(h);
+      return [h];
+    }
     const mk = (kind: string, name: string, ai: boolean, stance?: string, trait?: string) => {
       const h = C.makeEntity(this.factory, kind, 0, 0, 'hero');
       h.name = name; h.trait = trait ?? null;
@@ -146,15 +159,17 @@ export class ExpeditionScene extends Scene {
   }
 
   private newExpedition() {
-    hideScreen(); this.sub = null; this.ended = false; this.endNote = '';
+    hideScreen(); this.sub = null; this.ended = false; this.endNote = ''; this.recorded = false; this.abandoned = false; this.best = 0;
     this.factory = C.newFactory();
     const p = profile();
     this.exp = new C.Expedition({
       rng: this.rng, factory: this.factory, dungeon: this.dungeon, party: this.makeParty(),
       bag: this.tuto ? { potion: 1 } : this.startBag ?? { potion: 1, bomb: 1 },
       ...(this.persistent ? { inv: { ...p.inv }, armory: structuredClone(p.armory) } : {}),
-      emit: ev => this.queue.push(ev), onRoom: b => this.setupRoom(b)
+      emit: ev => { this.rec?.on(ev, this.exp.wave); this.queue.push(ev); }, onRoom: b => this.setupRoom(b),
+      scaleToParty: this.persistent
     });
+    this.rec = this.tuto ? null : new C.Recorder(this.exp.party[0], this.dungeon, this.persistent ? 'aventure' : this.solo === 'team' ? 'équipe' : 'solo');
     this.exp.start();
     if (this.tuto) { this.tuto = { i: 0, f: {} }; this.tutoRender(); }
     this.play();
@@ -363,7 +378,7 @@ export class ExpeditionScene extends Scene {
     if (!top || !tl) return;
     const inv = Object.entries(x.inv).filter(([, n]) => n > 0).map(([k, n]) => `<i>${resIcon(k)} ${n}</i>`).join('');
     const bag = Object.entries(x.bag).filter(([, n]) => n > 0).map(([k, n]) => `<i>${SPELLS[k]?.icon ?? k} ${n}</i>`).join('');
-    top.innerHTML = `<i>${DUNGEONS[x.dungeon].icon} ${esc(DUNGEONS[x.dungeon].name)} · salle ${x.wave}/${x.rooms}</i>${inv}${bag ? `<i style="opacity:.5">🎒</i>${bag}` : ''}`;
+    top.innerHTML = `<i>${DUNGEONS[x.dungeon].icon} ${esc(DUNGEONS[x.dungeon].name)} · salle ${x.endless ? `${x.wave} ♾️` : `${x.wave}/${x.rooms}`}</i>${this.rec ? `<i>⭐ ${this.rec.score.toLocaleString('fr-FR')}</i>` : ''}${inv}${bag ? `<i style="opacity:.5">🎒</i>${bag}` : ''}`;
     const b = this.battle, who = cur ?? b?.cur;
     if (!b || (x.phase !== 'battle' && !this.playing && !this.queue.length)) { tl.innerHTML = ''; return; }
     // pendant le rejeu, on montre l'état affiché (le moteur peut avoir déjà fini le combat)
@@ -517,14 +532,14 @@ export class ExpeditionScene extends Scene {
       <div class="menu"><button class="btn" data-default data-back data-act="resume">▶ Reprendre</button>
       <button class="btn alt" data-act="auto">${this.autoHero ? '🎮 Reprendre la main' : '🤖 Laisser l\'IA jouer le héros'}</button>
       <button class="btn alt" data-act="fast">${this.fast ? '▶ Vitesse normale' : '⏩ Vitesse ×2,5'}</button>
-      <button class="btn alt" data-act="quit">${this.persistent ? '🏳️ Abandonner (la progression est gardée)' : '↩ Quitter vers l\'accueil'}</button></div>`,
+      <button class="btn alt" data-act="quit">${this.persistent ? '🏳️ Abandonner (la progression est gardée)' : '🏳️ Abandonner'}</button></div>`,
     act => {
       if (act === 'resume') { hideScreen(); this.refreshBar(); return; }
       if (act === 'auto') { hideScreen(); this.toggleAuto(); return; }
       if (act === 'fast') { this.setFast(!this.fast); this.pause(true); return; }
       if (act === 'quit') {
-        if (!this.persistent) { hideScreen(); this.scene.start('Title'); return; }
-        this.queue = []; this.exp.phase = 'lost'; this.closeInfos(); this.renderPhase();
+        if (!this.persistent) { this.queue = []; this.abandoned = true; this.exp.phase = 'lost'; this.closeInfos(); this.renderPhase(); return; }
+        this.queue = []; this.abandoned = true; this.exp.phase = 'lost'; this.closeInfos(); this.renderPhase();
       }
     });
     this.refreshTip();
@@ -585,24 +600,49 @@ export class ExpeditionScene extends Scene {
       case 'smith': this.renderForge(false); return;
       case 'won': case 'lost': {
         if (this.tuto) { this.tutoEnd(x.phase === 'won'); return; }
-        this.finish();
-        const won = x.phase === 'won';
+        const won = x.phase === 'won', boss = x.dungeon === 'gardien', d = DUNGEONS[x.dungeon];
+        const party = x.party.map(h => `${h.emoji} niv. ${h.lvl}`).join(' · ');
+        const score = this.rec ? `<br>⭐ Score : <b>${this.rec.score.toLocaleString('fr-FR')}</b> · ${this.rec.kills} monstres vaincus` : '';
+        // victoire d'un donjon : continuer sans fin, ou terminer
+        if (won && !boss && !this.ended && !this.recorded) {
+          showScreen(`<h1>🏆 ${d.icon} ${esc(d.name)} vaincu !</h1><p class="sub">Les ${x.rooms} salles sont tombées.${score}<br>${party}</p><div class="row"><button class="btn" data-default data-act="finishWin">✔ Terminer</button><button class="btn alt" data-act="endless">♾️ Continuer sans fin</button></div>`, on);
+          return;
+        }
+        this.finalize(won ? 'victoire' : this.abandoned ? 'abandon' : 'defaite');
         const loot = Object.entries(x.inv).filter(([, n]) => n > 0).map(([k, n]) => `${resIcon(k)} ${n}`).join(' · ');
-        const head = won ? `<h1>🏆 ${esc(DUNGEONS[x.dungeon].name)} vaincue !</h1><p class="sub">Les ${x.rooms} salles sont tombées.` : `<h1>💀 Votre équipe est tombée</h1><p class="sub">${esc(DUNGEONS[x.dungeon].name)}, salle ${x.wave} sur ${x.rooms}.`;
-        const boss = x.dungeon === 'gardien';
+        const best = this.best ? `<br>🏆 Meilleur score : ${this.best.toLocaleString('fr-FR')}` : '';
         if (boss && this.persistent) {
           const msg = won ? '<h1>🌀 Le Gardien des Âges est vaincu !</h1><p class="sub">Le passage vers l\'étage suivant est ouvert.' : '<h1>💀 Le Gardien des Âges vous a terrassé</h1><p class="sub">Réaffrontez-le tout de suite, ou redescendez vous équiper.';
           const b2 = won ? '<button class="btn" data-default data-act="floor2">Continuer ▶</button>' : '<button class="btn" data-default data-act="retry">🌀 Réaffronter le Gardien</button><button class="btn alt" data-act="home">🏘️ Retour au hameau</button>';
-          showScreen(`${msg}${this.endNote ? `<br>${this.endNote}` : ''}</p><div class="row">${b2}</div>`, on);
+          showScreen(`${msg}${score}${this.endNote ? `<br>${this.endNote}` : ''}</p><div class="row">${b2}</div>`, on);
           return;
         }
+        const head = won ? `<h1>🏆 ${d.icon} ${esc(d.name)} vaincu !</h1><p class="sub">${x.endless ? `Mode sans fin : salle ${x.wave}.` : `Les ${x.rooms} salles sont tombées.`}`
+          : this.abandoned ? `<h1>🏳️ Expédition abandonnée</h1><p class="sub">${esc(d.name)}, salle ${x.wave}.`
+          : `<h1>💀 ${x.victory ? 'Le mode sans fin s\'arrête ici' : 'Votre équipe est tombée'}</h1><p class="sub">${esc(d.name)}, salle ${x.wave}${x.endless ? '' : ` sur ${x.rooms}`}.`;
         const btns = this.persistent
           ? `<button class="btn" data-default data-act="home">🏘️ Retour au hameau</button>`
-          : `<button class="btn" data-default data-act="new:${x.dungeon}">🔁 Recommencer</button><button class="btn alt" data-act="new:${x.dungeon === 'foret' ? 'marais' : 'foret'}">Changer de donjon</button><button class="btn alt" data-act="title">↩ Accueil</button>`;
-        showScreen(`${head}<br>Matériaux : ${loot || 'aucun'}${this.endNote ? `<br>${this.endNote}` : ''}</p><div class="row">${btns}</div>`, on);
+          : `<button class="btn" data-default data-act="new:${x.dungeon}">🔁 Recommencer</button><button class="btn alt" data-act="title">↩ Accueil</button>`;
+        showScreen(`${head}${score}${best}<br>Matériaux : ${loot || 'aucun'}<br>${party}${this.endNote ? `<br>${this.endNote}` : ''}</p><div class="row">${btns}</div>`, on);
         return;
       }
     }
+  }
+
+  /** « Terminer » après une victoire : on enregistre puis on affiche le bilan. */
+  private renderPhaseAfterFinish() { this.finalize('victoire'); this.renderPhase(); }
+
+  /** Fin de partie : enregistrement pour les statistiques, meilleur score, et sauvegarde du profil. */
+  private finalize(result: 'victoire' | 'defaite' | 'abandon') {
+    if (this.recorded) return;
+    this.recorded = true;
+    const x = this.exp;
+    if (this.rec) {
+      const r = this.rec.finish(result, x.wave, x.party, x.victory);
+      if (r) addRecord(r);
+      this.best = submitScore(this.rec.score);
+    }
+    this.finish();
   }
 
   /** Fin d'expédition sauvegardée : niveaux, équipement, matériaux et reste du sac rejoignent le profil. */
@@ -610,7 +650,7 @@ export class ExpeditionScene extends Scene {
     if (this.ended || !this.persistent) return;
     this.ended = true;
     const x = this.exp, p = profile();
-    const { back } = C.endExpedition(p, { party: x.party, inv: x.inv, armory: x.armory, bag: x.bag, dungeon: x.dungeon, wave: x.wave, won: x.phase === 'won' });
+    const { back } = C.endExpedition(p, { party: x.party, inv: x.inv, armory: x.armory, bag: x.bag, dungeon: x.dungeon, wave: x.wave, won: x.victory });
     if (x.dungeon === 'gardien' && x.phase === 'won') C.floorComplete(p, p.cur);
     saveProfile(p);
     const h = C.heroBuild(p);
@@ -627,9 +667,17 @@ export class ExpeditionScene extends Scene {
 
   private onAct(act: string) {
     const x = this.exp, [a, b] = act.split(':');
-    if ((x.phase === 'smith' || this.sub === 'equip') && this.forgeUi.handle(this.forgeView(this.sub === 'equip'), act)) { this.renderPhase(); return; }
+    if (x.phase === 'smith' || this.sub === 'equip') {
+      const before = JSON.stringify(x.inv);
+      if (this.forgeUi.handle(this.forgeView(this.sub === 'equip'), act)) {
+        if (JSON.stringify(x.inv) !== before && (a === 'craft' || a === 'fuse')) this.rec?.craft(x.wave, a === 'craft' ? b : 'fusion');
+        this.renderPhase(); return;
+      }
+    }
     switch (a) {
-      case 'lv': x.pickLevel(+b); break;
+      case 'lv': { const c = x.levelChoice(), o = c?.list[+b]; if (c && o && x.pickLevel(+b)) this.rec?.pick(x.wave, c.hero, c.lvl, 'spell' in o ? o.spell : o.id); break; }
+      case 'endless': x.continueEndless(); break;
+      case 'finishWin': this.renderPhaseAfterFinish(); return;
       case 'door': hideScreen(); x.chooseDoor(+b); this.forgeUi.reset(); break;
       case 'fire': x.fire(+b); break;
       case 'evt': x.choose(+b); break;

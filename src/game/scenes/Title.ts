@@ -2,8 +2,9 @@
 // Première partie : la voix du prologue, puis le choix du nom et de la classe du héros.
 import { Scene } from 'phaser';
 import * as C from '../../core';
-import { DUNGEONS, KINDS, PROLOGUE } from '../../data';
-import { profile, saveProfile, settings, wipeProfile } from '../save';
+import { DUNGEONS, KINDS, PROLOGUE, RES, SPELLS } from '../../data';
+import { bestScore, profile, saveProfile, settings, wipeProfile } from '../save';
+import { showStats } from '../statsScreen';
 import { esc, hideScreen, playVoice, showScreen } from '../ui';
 
 export class TitleScene extends Scene {
@@ -20,7 +21,7 @@ export class TitleScene extends Scene {
     this.page = 'home';
     const p = profile(), h = p.started ? C.heroBuild(p) : null;
     showScreen(`<h1 class="title">La Tour<br>des Âges brisés</h1>
-      <p class="sub">${h ? `${h.emoji ?? KINDS[h.kind].emoji} ${esc(h.name)} · niveau ${h.lvl} · étage ${p.cur}` : 'Tactique au tour par tour'}</p>
+      <p class="sub">${h ? `${h.emoji ?? KINDS[h.kind].emoji} ${esc(h.name)} · niveau ${h.lvl} · étage ${p.cur}` : 'Tactique au tour par tour'}${bestScore() ? `<br>🏆 Meilleur score : ${bestScore().toLocaleString('fr-FR')}` : ''}</p>
       <div class="menu"><button class="btn" data-default data-act="play">▶ Jouer</button><button class="btn alt" data-act="settings">⚙️ Paramètres</button></div>`,
     act => { if (act === 'play') this.play(); else this.settings(); });
   }
@@ -46,6 +47,21 @@ export class TitleScene extends Scene {
     input.focus(); input.setSelectionRange(input.value.length, input.value.length);
   }
 
+  /** Accès direct : la classe du héros (ou l'équipe de démonstration), puis le donjon. */
+  private classPicker() {
+    this.page = 'class';
+    const cards = ['tank', 'prie', 'lame'].map((k, i) => { const K = KINDS[k]; return `<button class="card" data-key data-act="c:${k}" style="width:230px"><div class="ic">${K.emoji}</div><b>${i + 1}. ${esc(K.name)}</b><small>${esc(K.cls ?? '')} — ${esc(K.desc ?? '')}</small><small>${K.spells.map(x => SPELLS[x].icon).join(' ')} · ❤ ${K.hp} PV · ⚡ ${K.en} par tour</small></button>`; }).join('');
+    showScreen(`<h1>Choisissez votre héros</h1><p class="sub">Un héros seul, niveau 1. Rien n'est sauvegardé, mais la partie compte dans les statistiques.</p><div class="cards">${cards}<button class="card" data-key data-act="c:team" style="width:230px"><div class="ic">👥</div><b>4. Équipe de démonstration</b><small>Kael (vous), Brann et Sœur Ilya joués par l'IA.</small></button></div><div class="row"><button class="btn alt" data-back data-act="back">↩ Retour</button></div>`,
+      act => { if (act === 'back') this.settings(); else this.dungeonPicker(act.slice(2)); });
+  }
+  private dungeonPicker(solo: string) {
+    this.page = 'dungeon';
+    const list = Object.entries(DUNGEONS).filter(([, d]) => !d.hidden);
+    const cards = list.map(([id, d], i) => `<button class="card" data-key data-act="d:${id}" style="width:280px"><div class="ic">${d.icon}</div><b>${i + 1}. ${esc(d.name)} ${'★'.repeat(d.stars)}${'☆'.repeat(3 - d.stars)}</b><small>${esc(d.desc)}</small><small>${d.mobs.map(k => `${KINDS[k].emoji} ${esc(KINDS[k].name)}`).join(' · ')}</small><small>👑 ${esc(d.boss)}</small><small style="color:#ffcf70">${d.rule}</small><small>Ressources : ${d.res.map(r => RES[r].i).join(' ')}</small></button>`).join('');
+    showScreen(`<h1>Choisissez le donjon</h1><div class="cards">${cards}</div><div class="row"><button class="btn alt" data-back data-act="back">↩ Retour</button></div>`,
+      act => { if (act === 'back') { this.classPicker(); return; } hideScreen(); this.scene.start('Expedition', { dungeon: act.slice(2), persistent: false, solo }); });
+  }
+
   private settings() {
     this.page = 'settings';
     const row = (id: string, on: boolean, n: string, d: string) => `<div class="toggle${on ? ' on' : ''}" data-act="${id}"><span><b>${n}</b><br><small style="opacity:.75">${d}</small></span><span class="sw"></span></div>`;
@@ -56,8 +72,8 @@ export class TitleScene extends Scene {
       ${row('fast', settings.fast, '⏩ Animations ×2,5', 'Aussi en jeu avec la touche V.')}
       ${row('autoRooms', settings.autoRooms, '🚪 Choix automatiques entre les salles', 'Quand l\'IA joue toute l\'équipe : portes, feu de camp et événements choisis au hasard.')}
       <h3>Apprendre</h3><div class="row"><button class="btn alt" data-act="tuto">🎓 Tutoriel</button></div>
-      <h3>Accès direct (héros temporaire, rien n'est sauvegardé)</h3>
-      <div class="row">${['foret', 'marais'].map(d => `<button class="btn alt" data-act="direct:${d}">${DUNGEONS[d].icon} ${esc(DUNGEONS[d].name)}</button>`).join('')}</div>
+      <h3>Accès direct (héros temporaire, la progression n'est pas gardée)</h3>
+      <div class="row"><button class="btn alt" data-act="direct">⚔️ Choisir une classe et un donjon</button><button class="btn alt" data-act="stats">📊 Statistiques</button></div>
       <h3>Aventure</h3>
       <p class="sub" style="text-align:left">${p.started ? `Expéditions : ${p.stats.runs} · victoires : ${p.stats.wins}` : 'Aucune aventure commencée.'}</p>
       <button class="btn alt" data-act="wipe">${Date.now() - this.wipeArm < 3000 ? '⚠️ Cliquez encore pour confirmer' : '🗑️ Réinitialiser l\'aventure'}</button>
@@ -68,7 +84,8 @@ export class TitleScene extends Scene {
       if (act === 'fast') settings.fast = !settings.fast;
       if (act === 'autoRooms') settings.autoRooms = !settings.autoRooms;
       if (act === 'tuto') { hideScreen(); this.scene.start('Expedition', { dungeon: 'tuto' }); return; }
-      if (act.startsWith('direct:')) { hideScreen(); this.scene.start('Expedition', { dungeon: act.slice(7), persistent: false }); return; }
+      if (act === 'direct') { this.classPicker(); return; }
+      if (act === 'stats') { showStats(() => this.settings()); return; }
       if (act === 'wipe') {
         if (Date.now() - this.wipeArm < 3000) { wipeProfile(); this.wipeArm = 0; }
         else { this.wipeArm = Date.now(); this.time.delayedCall(3000, () => { if (this.page === 'settings') this.settings(); }); }

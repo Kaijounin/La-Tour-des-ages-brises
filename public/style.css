@@ -109,3 +109,10 @@ body {
 #xTuto .tt-btns { text-align: right; margin-top: 8px; } #xTuto .tt-btns button { background: #f0b23a; color: #3a2400; font-size: 14px; }
 .tuto-hl { animation: tutohl 1s ease-in-out infinite; outline: 3px solid #ffd85a; outline-offset: 2px; }
 @keyframes tutohl { 50% { outline-color: #ffd85a33; box-shadow: 0 0 18px #ffd85a; } }
+#ui .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+#ui .st-grid div { padding: 10px; border-radius: 12px; background: #1b2a30; font-size: 12px; opacity: .95; text-align: center; }
+#ui .st-grid b { display: block; font-size: 22px; color: #ffe9a8; }
+#ui .st-bar { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 4px 0; }
+#ui .st-bar span { width: 170px; text-align: left; } #ui .st-bar i { flex: 1; height: 10px; border-radius: 5px; background: #0008; overflow: hidden; }
+#ui .st-bar i b { display: block; height: 100%; background: linear-gradient(90deg, #f0b23a, #ffe08a); } #ui .st-bar em { width: 52px; text-align: right; font-style: normal; opacity: .8; }
+#ui .st-obs { text-align: left; line-height: 1.5; } #ui .st-list { width: 100%; font-size: 13px; border-collapse: collapse; } #ui .st-list td { padding: 4px 6px; border-bottom: 1px solid #ffffff14; text-align: left; }

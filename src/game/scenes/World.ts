@@ -7,7 +7,8 @@ import type { Entity, World, WorldObj } from '../../core';
 import { drawObstacle, drawSkirt, drawTile, diamondPath } from '../draw';
 import { ForgeUI, type ForgeView } from '../forgeUi';
 import { depthOf, TH, toCell, toScreen, type IsoView } from '../iso';
-import { profile, saveProfile } from '../save';
+import { bestScore, profile, saveProfile } from '../save';
+import { showStats } from '../statsScreen';
 import { esc, hideScreen, screenOpen, showScreen } from '../ui';
 
 const ICON: Record<string, string> = { alch: '⚗️', barracks: '⚔️', smith: '🔨', chest: '📦', board: '📜', rift: '🌀', dummy: '🎯', pigeon: '🕊️' };
@@ -264,7 +265,8 @@ export class WorldScene extends Scene {
     const p = profile(), s = p.stats;
     const best = Object.entries(DUNGEONS).filter(([k]) => k in s.best)
       .map(([k, d]) => `<div class="item"><span>${d.icon}</span><span class="grow"><b>${esc(d.name)}</b><small>Meilleure progression : salle ${s.best[k]} sur ${d.rooms ?? 10}</small></span></div>`).join('');
-    showScreen(`<h1>📜 Tableau des exploits</h1><p class="sub">Expéditions : ${s.runs} · victoires : ${s.wins}</p><div class="list">${best || '<p class="sub">Aucune expédition pour l\'instant.</p>'}</div><div class="row"><button class="btn" data-default data-back data-act="back">↩ Fermer</button></div>`, () => this.close());
+    showScreen(`<h1>📜 Tableau des exploits</h1><p class="sub">Expéditions : ${s.runs} · victoires : ${s.wins}${bestScore() ? ` · 🏆 meilleur score ${bestScore().toLocaleString('fr-FR')}` : ''}</p><div class="list">${best || '<p class="sub">Aucune expédition pour l\'instant.</p>'}</div><div class="row"><button class="btn" data-default data-act="stats">📊 Statistiques détaillées</button><button class="btn alt" data-back data-act="back">↩ Fermer</button></div>`,
+      act => { if (act === 'stats') showStats(() => this.board()); else this.close(); });
   }
 
   // ------------------------------------------------------------ caserne

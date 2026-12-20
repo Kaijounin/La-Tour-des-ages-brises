@@ -1,5 +1,5 @@
 // Sauvegarde locale (navigateur) du profil et des réglages.
-import { parseProfile, type Profile } from '../core';
+import { parseProfile, type GameRec, type Profile } from '../core';
 
 const KEY = 'tour_profile';
 const store = {
@@ -23,3 +23,12 @@ export const settings = {
   get autoRooms() { return store.get('tour_autorooms') === '1'; },
   set autoRooms(v: boolean) { store.set('tour_autorooms', v ? '1' : '0'); }
 };
+
+// ------------------------------------------------------------ parties enregistrées et meilleur score
+
+const REC_KEY = 'tour_records';
+export function records(): GameRec[] { try { return JSON.parse(store.get(REC_KEY) || '[]'); } catch { return []; } }
+export function addRecord(r: GameRec) { const all = records(); all.push(r); while (all.length > 40) all.shift(); store.set(REC_KEY, JSON.stringify(all)); }
+export function clearRecords() { store.set(REC_KEY, null); }
+export function bestScore() { return +(store.get('tour_best') || 0); }
+export function submitScore(n: number) { const b = Math.max(bestScore(), n); store.set('tour_best', String(b)); return b; }
