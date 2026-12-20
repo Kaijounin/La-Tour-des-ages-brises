@@ -18,3 +18,20 @@ export function showScreen(html: string, onAct: (act: string, el: HTMLElement) =
 
 export function hideScreen() { root().innerHTML = ''; }
 export const screenOpen = () => !!root().firstElementChild;
+
+/**
+ * La voix : texte ligne par ligne (clic ou Entrée pour avancer, « passer » pour tout sauter).
+ * `glitchAt` : à partir de cette ligne, l'écran se brouille (changement brutal d'époque).
+ */
+export function playVoice(lines: string[], done: () => void, opts: { glitchAt?: number } = {}) {
+  let i = 0;
+  const show = () => {
+    if (i >= lines.length) { root().classList.remove('glitch'); done(); return; }
+    const shown = lines.slice(Math.max(0, i - 2), i + 1);
+    const gl = opts.glitchAt != null && i >= opts.glitchAt;
+    showScreen(`<div class="voice${gl ? ' gl' : ''}" data-act="next" data-default>${shown.map((l, j) => `<p class="${j < shown.length - 1 ? 'old' : ''}">${esc(l)}</p>`).join('')}</div><p class="sub">Cliquez pour continuer · <span data-act="skip" style="text-decoration:underline;cursor:pointer">passer</span></p>`,
+      act => { if (act === 'skip') i = lines.length; else i++; show(); });
+    if (opts.glitchAt != null && i === opts.glitchAt) { root().classList.add('glitch'); setTimeout(() => root().classList.remove('glitch'), 1400); }
+  };
+  show();
+}

@@ -2,6 +2,7 @@
 // Héros unique et compagnons (niveaux, choix, équipement), matériaux de donjon, armurerie,
 // ressources du monde extérieur, consommables du coffre et points de récolte.
 // Données simples (JSON) : la sauvegarde se fait avec `JSON.stringify(profile)`.
+import { STAT_CHOICES } from '../data/progression';
 import { AUTO_STATS, BAG_MAX, DEFAULT_STANCE, KINDS, NODES, RECRUITS, RESPAWN, SPELL_EVERY, SPELL_POOL, STANCES, STASH_MAX, WCONS, WRES } from '../data';
 import type { ItemInstance, RecruitDef } from '../data/types';
 import { makeEntity, type EntityFactory } from './entity';
@@ -24,6 +25,8 @@ export interface Profile {
   started: boolean;
   /** Étage atteint et étage où l'on se trouve. */
   floor: number; cur: number;
+  /** Ascension franchie et Gardien vaincu, par étage. */
+  asc: Record<number, boolean>; down: Record<number, boolean>;
   roster: Build[];
   /** Héros emmenés en expédition (3 au maximum, le héros en premier). */
   team: string[];
@@ -43,7 +46,7 @@ export const TEAM_MAX = 3;
 
 export function emptyProfile(): Profile {
   return {
-    v: PROFILE_VERSION, started: false, floor: 1, cur: 1, roster: [], team: [], inv: {}, armory: newArmory(),
+    v: PROFILE_VERSION, started: false, floor: 1, cur: 1, asc: {}, down: {}, roster: [], team: [], inv: {}, armory: newArmory(),
     res: Object.fromEntries(Object.keys(WRES).map(k => [k, 0])),
     cons: Object.fromEntries(WCONS.map(c => [c.id, c.id === 'potion' ? 2 : 0])),
     nodes: {}, stats: { runs: 0, wins: 0, best: {} }
@@ -70,7 +73,7 @@ export function parseProfile(json: string | null): Profile {
     ...d, ...o,
     v: PROFILE_VERSION,
     res: { ...d.res, ...(o.res || {}) }, cons: { ...d.cons, ...(o.cons || {}) },
-    inv: { ...(o.inv || {}) }, nodes: { ...(o.nodes || {}) },
+    inv: { ...(o.inv || {}) }, nodes: { ...(o.nodes || {}) }, asc: { ...(o.asc || {}) }, down: { ...(o.down || {}) },
     armory: o.armory && Array.isArray(o.armory.chest) ? o.armory : newArmory(),
     roster: Array.isArray(o.roster) ? o.roster.filter(b => b && KINDS[b.kind]) : [],
     team: Array.isArray(o.team) ? o.team : [],
@@ -222,4 +225,18 @@ export function endExpedition(p: Profile, o: { party: Entity[]; inv: Record<stri
   if (o.won) p.stats.wins++;
   p.stats.best[o.dungeon] = Math.max(p.stats.best[o.dungeon] || 0, o.won ? o.wave : o.wave - 1);
   return { back };
+}
+
+/** Le Gardien de l'étage est vaincu : on monte. */
+export function floorComplete(p: Profile, fl: number) {
+  p.down[fl] = true; p.floor = Math.max(p.floor, fl + 1); p.cur = fl + 1;
+}
+
+/** Écho d'âme : un héros temporaire entre dans l'antre du Gardien au niveau 5 (coop, accès direct). */
+export function soulEcho(h: Entity) {
+  h.lvl = 5;
+  const hp = STAT_CHOICES[0], dmg = STAT_CHOICES[1];
+  hp.apply(h); dmg.apply(h); hp.apply(h); dmg.apply(h);
+  const sp = (SPELL_POOL[h.kind] || []).find(x => !h.spells.includes(x)); if (sp) h.spells.push(sp);
+  h.hp = h.maxHp;
 }

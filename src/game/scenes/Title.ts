@@ -4,7 +4,7 @@ import { Scene } from 'phaser';
 import * as C from '../../core';
 import { DUNGEONS, KINDS, PROLOGUE } from '../../data';
 import { profile, saveProfile, settings, wipeProfile } from '../save';
-import { esc, hideScreen, showScreen } from '../ui';
+import { esc, hideScreen, playVoice, showScreen } from '../ui';
 
 export class TitleScene extends Scene {
   private wipeArm = 0;
@@ -28,19 +28,7 @@ export class TitleScene extends Scene {
   private play() {
     if (profile().started) { hideScreen(); this.scene.start('World'); return; }
     this.page = 'prologue';
-    this.voice(PROLOGUE, () => this.heroForm());
-  }
-
-  /** Texte de la voix, ligne par ligne (clic ou Entrée pour avancer). */
-  private voice(lines: string[], done: () => void) {
-    let i = 0;
-    const show = () => {
-      if (i >= lines.length) { done(); return; }
-      const shown = lines.slice(Math.max(0, i - 2), i + 1);
-      showScreen(`<div class="voice" data-act="next" data-default>${shown.map((l, j) => `<p class="${j < shown.length - 1 ? 'old' : ''}">${esc(l)}</p>`).join('')}</div><p class="sub">Cliquez pour continuer · <span data-act="skip" style="text-decoration:underline;cursor:pointer">passer</span></p>`,
-        act => { if (act === 'skip') i = lines.length; else i++; show(); });
-    };
-    show();
+    playVoice(PROLOGUE, () => this.heroForm());
   }
 
   private heroForm(name = '', pick: string | null = null) {

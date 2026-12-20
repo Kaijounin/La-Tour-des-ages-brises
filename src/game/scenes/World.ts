@@ -33,12 +33,18 @@ export class WorldScene extends Scene {
   private smithParty: Entity[] = [];
   private bag: Record<string, number> = {};
 
+  private openPortal: string | null = null;
   constructor() { super('World'); }
+
+  init(data: { portal?: string }) { this.openPortal = data?.portal ?? null; }
+
+  private get floorName() { return profile().cur === 2 ? 'Néo-Ombre' : "Terres d'Ombrebois"; }
+  private get theme() { return profile().cur === 2 ? DUNGEONS.neo.theme : DUNGEONS.foret.theme; }
 
   create() {
     const p = profile();
     if (!p.started) { this.scene.start('Title'); return; }
-    this.world = C.genWorld();
+    this.world = C.genWorld(p.cur);
     this.me = { ...this.world.spawn };
     this.busy = false; this.props = []; this.labels.clear();
     this.ground = this.add.graphics();
@@ -58,6 +64,7 @@ export class WorldScene extends Scene {
     this.time.addEvent({ delay: 1000, loop: true, callback: () => { this.refreshNodes(); this.hint(); } });
     this.events.once('shutdown', () => { document.getElementById('hud')!.innerHTML = ''; });
     if (import.meta.env.DEV) (window as unknown as { world: unknown }).world = this;
+    if (this.openPortal) { const dg = this.openPortal; this.openPortal = null; this.bag = C.defaultBag(p); this.portal(dg); }
   }
 
   // ------------------------------------------------------------ dessin
@@ -65,9 +72,9 @@ export class WorldScene extends Scene {
   private drawAll() {
     for (const o of this.props) o.destroy();
     this.props = []; this.labels.clear();
-    const b = this.world.board, g = this.ground;
+    const b = this.world.board, g = this.ground, p2 = profile().cur === 2;
     g.clear();
-    const th = DUNGEONS.foret.theme, marsh = DUNGEONS.marais.theme;
+    const th = this.theme, marsh = p2 ? th : DUNGEONS.marais.theme;
     this.cameras.main.setBackgroundColor(th.bg[1]);
     drawSkirt(g, this.view, b.cols, th, (x, y) => !!C.cell(b, x, y));
     for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) { const c = b.grid[y][x]; drawTile(g, this.view, c, x, y, c.dead || (c.t === 'm') ? marsh : th, !!c.dead); }
@@ -75,21 +82,21 @@ export class WorldScene extends Scene {
       const c = b.grid[y][x];
       if (c.t === 't' || c.t === 'r') {
         const og = this.add.graphics().setDepth(10 + depthOf(this.view, x, y) * 10);
-        drawObstacle(og, this.view, x, y, c.t, c.dead ? 'dead' : 'oak', (c.v as number) ?? 0.5);
+        drawObstacle(og, this.view, x, y, c.t, p2 ? 'neon' : c.dead ? 'dead' : 'oak', (c.v as number) ?? 0.5);
         this.props.push(og);
       }
     }
     for (const o of this.world.objs) {
       const { sx, sy } = toScreen(this.view, o.x, o.y), d = 10 + depthOf(this.view, o.x, o.y) * 10;
       const base = this.add.graphics().setDepth(d - 1);
-      const col = o.type === 'node' ? NODE_COLOR[o.kind!] : o.type === 'portal' || o.type === 'rift' ? 0x9a6aff : 0xd9b38a;
+      const col = o.type === 'node' ? NODE_COLOR[o.kind!] : o.type === 'portal' || o.type === 'rift' ? 0x9a6aff : o.type === 'locked' ? 0x5a5a8a : 0xd9b38a;
       base.fillStyle(0x000000, 0.25); base.fillEllipse(sx, sy + 2, 40, 18);
       base.fillStyle(col, o.type === 'node' ? 0.5 : 0.85); base.fillEllipse(sx, sy - 2, 34, 15);
       this.props.push(base);
-      const icon = o.type === 'node' ? WRES[NODES[o.kind!].res].i : o.type === 'portal' ? DUNGEONS[o.dg!].icon : ICON[o.type];
+      const icon = o.type === 'node' ? WRES[NODES[o.kind!].res].i : o.type === 'portal' ? DUNGEONS[o.dg!].icon : o.type === 'locked' ? o.icon! : ICON[o.type];
       const t = this.add.text(sx, sy + 4, icon, { fontFamily: 'system-ui, "Segoe UI Emoji", "Apple Color Emoji", sans-serif', fontSize: o.type === 'node' ? '24px' : '32px' }).setOrigin(0.5, 1).setDepth(d);
       this.props.push(t); this.labels.set(o.idx, t);
-      if (o.type === 'portal') this.tweens.add({ targets: t, y: sy - 4, yoyo: true, repeat: -1, duration: 900, ease: 'Sine.easeInOut' });
+      if (o.type === 'portal' || o.type === 'rift') this.tweens.add({ targets: t, y: sy - 4, yoyo: true, repeat: -1, duration: 900, ease: 'Sine.easeInOut' });
     }
     this.refreshNodes();
     this.placeAvatar();
@@ -165,7 +172,7 @@ export class WorldScene extends Scene {
     const res = Object.entries(WRES).map(([k, r]) => `<i class="${p.res[k] ? '' : 'z'}" title="${esc(r.n)}">${r.i} ${p.res[k] || 0}</i>`).join('');
     const cons = WCONS.map(c => `<i class="${p.cons[c.id] ? '' : 'z'}" title="${esc(SPELLS[c.id].name)}">${SPELLS[c.id].icon} ${p.cons[c.id] || 0}</i>`).join('');
     const hb = C.heroBuild(p);
-    el.innerHTML = `<div class="chips"><i>🏘️ Étage ${p.cur} · Terres d'Ombrebois</i><i>${hb.emoji ?? KINDS[hb.kind].emoji} ${esc(hb.name)} · niv. ${hb.lvl}</i></div><div class="chips">${res}</div><div class="chips">${cons}</div><div class="hint" id="wHint"></div>`;
+    el.innerHTML = `<div class="chips"><i>🏘️ Étage ${p.cur} · ${this.floorName}</i><i>${hb.emoji ?? KINDS[hb.kind].emoji} ${esc(hb.name)} · niv. ${hb.lvl}</i></div><div class="chips">${res}</div><div class="chips">${cons}</div><div class="hint" id="wHint"></div>`;
     this.hint();
   }
 
@@ -179,7 +186,16 @@ export class WorldScene extends Scene {
       return;
     }
     if (o.type === 'portal') { const d = DUNGEONS[o.dg!]; el.innerHTML = `<b>${d.icon} ${esc(d.name)}</b> ${'★'.repeat(d.stars)} · ${esc(d.desc)}`; return; }
-    el.innerHTML = `<b>${ICON[o.type]} ${NAME[o.type]}</b>`;
+    if (o.type === 'locked') { el.innerHTML = `<b>${o.icon} ${esc(o.n!)}</b> · 🔒 fermé pour l'instant : ce donjon arrive dans une prochaine version.`; return; }
+    if (o.type === 'rift') {
+      const p = profile();
+      el.innerHTML = o.fl === 2 ? '<b>🌀 Faille descendante</b> · redescendre à l\'étage 1, les Terres d\'Ombrebois.'
+        : p.down[1] ? '<b>🌀 La Faille</b> · le Gardien est vaincu : elle mène à l\'étage 2.'
+        : p.asc[1] ? '<b>🌀 La Faille</b> · vous avez franchi l\'Ascension : elle mène directement devant le Gardien.'
+        : '<b>🌀 La Faille</b> · une déchirure dans le ciel. Derrière : l\'Ascension, puis le Gardien des Âges.';
+      return;
+    }
+    el.innerHTML = `<b>${ICON[o.type]} ${o.type === 'barracks' && profile().cur === 2 ? 'Le Bureau des recrues' : NAME[o.type]}</b>`;
   }
 
   private onKey(k: string) {
@@ -207,7 +223,12 @@ export class WorldScene extends Scene {
       case 'smith': this.openSmith(); return;
       case 'board': this.board(); return;
       case 'portal': this.bag = C.defaultBag(p); this.portal(o.dg!); return;
-      case 'rift': this.float(o.x, o.y, "🌀 L'Ascension arrive bientôt", '#c9a0ff'); return;
+      case 'rift':
+        if (o.fl === 2) { p.cur = 1; saveProfile(p); this.scene.restart({}); return; }
+        if (p.down[1]) { p.cur = 2; saveProfile(p); this.scene.restart({}); return; }
+        if (p.asc[1]) { this.bag = C.defaultBag(p); this.portal('gardien'); return; }
+        this.scene.start('Ascent'); return;
+      case 'locked': this.float(o.x, o.y, `🔒 ${o.n} : bientôt`, '#ffd85a'); return;
       default: this.float(o.x, o.y, '🔒 Bientôt', '#ffd85a');
     }
   }
@@ -259,7 +280,7 @@ export class WorldScene extends Scene {
     };
     const offers = C.recruitOffers(p), lv = C.recruitLevel(p);
     const off = offers.map(r => { const K = KINDS[r.kind]; return `<div class="item"><span style="font-size:28px">${r.emoji ?? K.emoji}</span><span class="grow"><b>${esc(r.name)} · arrive niv. ${lv}</b><small>${esc(r.title)} · ${esc(K.name)}</small><small style="color:#d6ffb0">✦ ${esc(TRAITS[r.trait].n)} : ${esc(TRAITS[r.trait].d)}</small><small>${wcost(r.cost, p.res)}</small></span><button class="btn" data-act="rc:${r.rid}" ${C.canAfford(p.res, r.cost) ? '' : 'disabled'}>Recruter</button></div>`; }).join('');
-    showScreen(`<h1>⚔️ La Caserne</h1><p class="sub">Choisissez votre équipe d'expédition (${C.TEAM_MAX} héros au plus). Tous gardent leurs niveaux, sorts et équipement.</p>
+    showScreen(`<h1>⚔️ ${p.cur === 2 ? 'Le Bureau des recrues' : 'La Caserne'}</h1><p class="sub">Choisissez votre équipe d'expédition (${C.TEAM_MAX} héros au plus). Tous gardent leurs niveaux, sorts et équipement.</p>
       <div class="list"><h3>Votre équipe · ${p.team.length}/${C.TEAM_MAX}</h3>${p.roster.map(card).join('')}
       <h3>Recrues de l'étage</h3><div class="res">${Object.entries(WRES).map(([k, r]) => `<span>${r.i} ${p.res[k] || 0}</span>`).join('')}</div>${off || `<p class="sub">Toutes les recrues de cet étage (${(RECRUITS[p.cur] || []).length}) vous ont rejoint.</p>`}</div>
       <div class="row"><button class="btn" data-default data-back data-act="back">↩ Sortir</button></div>`,

@@ -3,11 +3,11 @@
 // puis affiche l'écran de la phase en cours (niveau, portes, feu de camp, événement, forge…).
 import { Scene, type GameObjects } from 'phaser';
 import * as C from '../../core';
-import { DUNGEONS, RES, ROOMS, RULES, SPELLS, STANCES } from '../../data';
+import { DUNGEONS, FLOOR2_VOICE, RES, ROOMS, RULES, SPELLS, STANCES } from '../../data';
 const RULES_LIMITS = RULES.limits;
 import type { Battle, BattleEvent, Entity } from '../../core';
 import { depthOf, TH, TW, toCell, toScreen, type IsoView } from '../iso';
-import { esc, hideScreen, screenOpen, showScreen } from '../ui';
+import { esc, hideScreen, playVoice, screenOpen, showScreen } from '../ui';
 import { profile, saveProfile, settings } from '../save';
 import { diamond, diamondPath, drawObstacle, drawSkirt, drawTile } from '../draw';
 import { cellHtml, cellTitle, entityHtml, statusIcons, tipHtml, type InfoCtx } from '../combatInfo';
@@ -351,8 +351,10 @@ export class ExpeditionScene extends Scene {
     const bag = Object.entries(x.bag).filter(([, n]) => n > 0).map(([k, n]) => `<i>${SPELLS[k]?.icon ?? k} ${n}</i>`).join('');
     top.innerHTML = `<i>${DUNGEONS[x.dungeon].icon} ${esc(DUNGEONS[x.dungeon].name)} · salle ${x.wave}/${x.rooms}</i>${inv}${bag ? `<i style="opacity:.5">🎒</i>${bag}` : ''}`;
     const b = this.battle, who = cur ?? b?.cur;
-    if (!b || x.phase !== 'battle') { tl.innerHTML = ''; return; }
-    tl.innerHTML = b.order.filter(e => e.alive).map(e => `<div class="tli ${e.team}${e === who ? ' cur' : ''}" title="${esc(e.name)}">${e.emoji}<i><b style="width:${Math.max(0, e.hp / e.maxHp * 100)}%"></b></i></div>`).join('');
+    if (!b || (x.phase !== 'battle' && !this.playing && !this.queue.length)) { tl.innerHTML = ''; return; }
+    // pendant le rejeu, on montre l'état affiché (le moteur peut avoir déjà fini le combat)
+    const shown = b.order.map(e => ({ e, d: this.disp.get(e.id) })).filter(o => (o.d ? o.d.alive : o.e.alive));
+    tl.innerHTML = shown.map(({ e, d }) => `<div class="tli ${e.team}${e === who ? ' cur' : ''}" title="${esc(e.name)}">${e.emoji}<i><b style="width:${Math.max(0, (d?.hp ?? e.hp) / e.maxHp * 100)}%"></b></i></div>`).join('');
   }
 
   /** Barre du héros dont c'est le tour : énergie, sorts, fin du tour. */
@@ -528,6 +530,13 @@ export class ExpeditionScene extends Scene {
         const won = x.phase === 'won';
         const loot = Object.entries(x.inv).filter(([, n]) => n > 0).map(([k, n]) => `${resIcon(k)} ${n}`).join(' · ');
         const head = won ? `<h1>🏆 ${esc(DUNGEONS[x.dungeon].name)} vaincue !</h1><p class="sub">Les ${x.rooms} salles sont tombées.` : `<h1>💀 Votre équipe est tombée</h1><p class="sub">${esc(DUNGEONS[x.dungeon].name)}, salle ${x.wave} sur ${x.rooms}.`;
+        const boss = x.dungeon === 'gardien';
+        if (boss && this.persistent) {
+          const msg = won ? '<h1>🌀 Le Gardien des Âges est vaincu !</h1><p class="sub">Le passage vers l\'étage suivant est ouvert.' : '<h1>💀 Le Gardien des Âges vous a terrassé</h1><p class="sub">Réaffrontez-le tout de suite, ou redescendez vous équiper.';
+          const b2 = won ? '<button class="btn" data-default data-act="floor2">Continuer ▶</button>' : '<button class="btn" data-default data-act="retry">🌀 Réaffronter le Gardien</button><button class="btn alt" data-act="home">🏘️ Retour au hameau</button>';
+          showScreen(`${msg}${this.endNote ? `<br>${this.endNote}` : ''}</p><div class="row">${b2}</div>`, on);
+          return;
+        }
         const btns = this.persistent
           ? `<button class="btn" data-default data-act="home">🏘️ Retour au hameau</button>`
           : `<button class="btn" data-default data-act="new:${x.dungeon}">🔁 Recommencer</button><button class="btn alt" data-act="new:${x.dungeon === 'foret' ? 'marais' : 'foret'}">Changer de donjon</button><button class="btn alt" data-act="title">↩ Accueil</button>`;
@@ -543,6 +552,7 @@ export class ExpeditionScene extends Scene {
     this.ended = true;
     const x = this.exp, p = profile();
     const { back } = C.endExpedition(p, { party: x.party, inv: x.inv, armory: x.armory, bag: x.bag, dungeon: x.dungeon, wave: x.wave, won: x.phase === 'won' });
+    if (x.dungeon === 'gardien' && x.phase === 'won') C.floorComplete(p, p.cur);
     saveProfile(p);
     const h = C.heroBuild(p);
     this.endNote = `⭐ Progression sauvegardée : ${esc(h.name)} niveau ${h.lvl}${back ? ` · 🎒 ${back} consommable${back > 1 ? 's' : ''} rangé${back > 1 ? 's' : ''} au coffre` : ''}.`;
@@ -569,6 +579,8 @@ export class ExpeditionScene extends Scene {
       case 'back': this.sub = null; break;
       case 'new': this.dungeon = b; this.newExpedition(); return;
       case 'home': hideScreen(); this.scene.start('World'); return;
+      case 'retry': { const p = profile(); this.startBag = C.packBag(p, C.defaultBag(p)); saveProfile(p); this.newExpedition(); return; }
+      case 'floor2': playVoice(FLOOR2_VOICE, () => { hideScreen(); this.scene.start('World'); }, { glitchAt: 2 }); return;
       case 'title': hideScreen(); this.scene.start('Title'); return;
     }
     // Un combat entièrement joué par l'IA se résout d'un coup : on rejoue d'abord ses animations.

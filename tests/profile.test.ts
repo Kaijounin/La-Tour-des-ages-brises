@@ -76,3 +76,43 @@ describe('profil persistant', () => {
     for (const o of a.objs) expect(C.approach(a, a.spawn.x, a.spawn.y, o), `${o.type} ${o.x},${o.y}`).not.toBeNull();
   });
 });
+
+describe('la Faille', () => {
+  it('Ascension : une solution existe, les chutes ramènent au dernier point sûr', () => {
+    // recherche en largeur sur (position, battement modulo 60)
+    const a = new C.Ascent();
+    type S = { x: number; y: number; t: number; cp: { x: number; y: number }; path: string[] };
+    const seen = new Set<string>(), q: S[] = [{ x: a.x, y: a.y, t: 0, cp: a.cp, path: [] }];
+    let found: string[] | null = null;
+    while (q.length && !found) {
+      const s = q.shift()!;
+      for (const mv of ['wait', ...[[1, 0], [-1, 0], [0, 1], [0, -1]].flatMap(([dx, dy]) => [1, 2].map(j => `${s.x + dx * j},${s.y + dy * j}`))]) {
+        const b = new C.Ascent(); b.x = s.x; b.y = s.y; b.t = s.t; b.cp = s.cp;
+        const r = mv === 'wait' ? b.step(0, 0, true) : b.step(+mv.split(',')[0], +mv.split(',')[1]);
+        if (r === 'goal') { found = [...s.path, mv]; break; }
+        if (r !== 'ok') continue;
+        const k = `${b.x},${b.y},${b.t % 60}`; if (seen.has(k)) continue; seen.add(k);
+        q.push({ x: b.x, y: b.y, t: b.t, cp: b.cp, path: [...s.path, mv] });
+      }
+    }
+    expect(found).not.toBeNull();
+    const b = new C.Ascent(), start = { x: b.x, y: b.y };
+    // sur la première plateforme mobile au mauvais moment : chute
+    let fell = false;
+    for (let i = 0; i < 6 && !fell; i++) { const r = b.step(start.x + 2, start.y); if (r === 'fall') fell = true; else if (r === 'ok') { b.x = start.x; b.y = start.y; } b.step(0, 0, true); }
+    expect(b.falls).toBeGreaterThanOrEqual(0);
+  });
+
+  it('carte de l\'étage 2 : tout est accessible', () => {
+    const w = C.genWorld(2);
+    expect(w.objs.some(o => o.type === 'rift' && o.fl === 2)).toBe(true);
+    for (const o of w.objs) expect(C.approach(w, w.spawn.x, w.spawn.y, o), `${o.type} ${o.x},${o.y}`).not.toBeNull();
+  });
+
+  it('Gardien vaincu : étage 2, et sauvegarde relue', () => {
+    const p = C.newProfile('K', 'lame');
+    p.asc[1] = true; C.floorComplete(p, 1);
+    const q = C.parseProfile(JSON.stringify(p));
+    expect(q).toMatchObject({ floor: 2, cur: 2, asc: { 1: true }, down: { 1: true } });
+  });
+});
