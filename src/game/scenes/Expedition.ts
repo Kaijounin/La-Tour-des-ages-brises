@@ -1,6 +1,8 @@
 // Scène principale : une expédition complète dans un donjon.
 // Le moteur (src/core) calcule tout et émet des événements ; la scène les rejoue un à un,
 // puis affiche l'écran de la phase en cours (niveau, portes, feu de camp, événement, forge…).
+import { TileLayer } from '../tiles';
+import { spriteOf, UNITS } from '../sprites';
 import { kindOf, setAmbiance } from '../ambiance';
 import { Scene, type GameObjects } from 'phaser';
 import * as C from '../../core';
@@ -20,7 +22,9 @@ import { hashString, net } from '../net';
 import type { CoopStart } from '../coopScreens';
 
 /** État affiché d'un combattant (peut être en retard sur le moteur pendant les animations). */
-interface Disp { x: number; y: number; hp: number; alive: boolean; alpha: number; emoji: GameObjects.Text; intent: GameObjects.Text; st: GameObjects.Text }
+interface Disp { x: number; y: number; hp: number; alive: boolean; alpha: number; emoji: GameObjects.Text; intent: GameObjects.Text; st: GameObjects.Text;
+  /** Sprite pixel art (absent : on garde l'émoji) et dernière position dessinée (pour savoir s'il marche). */
+  spr?: GameObjects.Sprite; sk?: string; lx?: number; ly?: number; walkT?: number }
 /** Action de jeu : tout ce qu'un joueur fait passe par là (solo, coop locale, coop en ligne). */
 type GameAct = ({ t: 'move'; x: number; y: number } | { t: 'cast'; sid: string; x: number; y: number } | { t: 'end' } | { t: 'lv' | 'door' | 'fire' | 'evt'; i: number }
   | { t: 'leave' | 'endless' | 'finish' | 'abandon' } | ForgeAction) & { pid?: number };
@@ -49,6 +53,10 @@ export class ExpeditionScene extends Scene {
   private gGround!: GameObjects.Graphics;
   private gFx!: GameObjects.Graphics;
   private gEnts!: GameObjects.Graphics;
+  /** Barres de vie, au-dessus des sprites. */
+  private gBars!: GameObjects.Graphics;
+  private tilesL!: TileLayer;
+  private tileImgs = false;
   private infoWins: InfoWin[] = [];
   /** Visée automatique : cibles valables du sort choisi, la meilleure d'abord, et celle visée. */
   private aims: { x: number; y: number }[] = [];
@@ -108,6 +116,8 @@ export class ExpeditionScene extends Scene {
     this.gGround = this.add.graphics();
     this.gFx = this.add.graphics().setDepth(1);
     this.gEnts = this.add.graphics().setDepth(2);
+    this.gBars = this.add.graphics().setDepth(2900);
+    this.tilesL = new TileLayer(this);
     const hud = document.getElementById('hud')!;
     hud.innerHTML = `<div class="chips" id="xTop"></div><div id="xTl" class="tl"></div><div id="xKeys">Clic droit / appui long : fiche · Glisser : déplacer · Molette / + − : zoom · R / T : rotation · P : IA · V : vitesse · Échap : pause</div><div id="xTip"></div><div id="xBot"><div id="xLine"></div><div id="xBar"></div></div>`;
     hud.classList.add('combat');
@@ -247,7 +257,7 @@ export class ExpeditionScene extends Scene {
 
   /** Nouvelle salle : affichage des combattants à leur position de départ. */
   private setupRoom(b: Battle) {
-    for (const d of this.disp.values()) { d.emoji.destroy(); d.intent.destroy(); d.st.destroy(); }
+    for (const d of this.disp.values()) { d.emoji.destroy(); d.intent.destroy(); d.st.destroy(); d.spr?.destroy(); }
     this.disp.clear();
     this.battle = b;
     this.view.n = b.board.cols;
@@ -267,6 +277,12 @@ export class ExpeditionScene extends Scene {
       intent: this.add.text(0, 0, '', { fontFamily: style.fontFamily, fontSize: '15px', color: '#ffd0c0', backgroundColor: '#00000088', padding: { x: 3, y: 1 } }).setOrigin(0.5, 1),
       st: this.add.text(0, 0, '', { fontFamily: style.fontFamily, fontSize: '13px' }).setOrigin(0.5, 1)
     };
+    const sk = spriteOf(e.kind);
+    if (sk && this.textures.exists(`u_${sk}`)) {
+      d.sk = sk; d.spr = this.add.sprite(0, 0, `u_${sk}`, 0).setOrigin(0.5, 1);
+      if (UNITS[sk].mode === 'idle') d.spr.play({ key: `a_${sk}`, startFrame: e.id % UNITS[sk].n });
+      d.emoji.setVisible(false);
+    }
     this.disp.set(e.id, d);
     return d;
   }
@@ -1080,6 +1096,9 @@ export class ExpeditionScene extends Scene {
     g.clear();
     if (!b) return;
     const marsh = this.exp.dungeon === 'marais', th = DUNGEONS[this.exp.dungeon].theme;
+    // sol en tuiles pixel art (si les images sont chargées), sinon le dessin d'origine
+    this.tileImgs = this.tilesL.draw(this.view, b.grid, th, { marsh, deco: true });
+    if (this.tileImgs) return;
     drawSkirt(g, this.view, b.cols, th, (x, y) => !!C.cell(b, x, y) && C.cell(b, x, y)!.t !== 'v');
     for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) drawTile(g, this.view, b.grid[y][x], x, y, th, marsh);
   }
@@ -1088,7 +1107,7 @@ export class ExpeditionScene extends Scene {
     const b = this.battle;
     if (!b) return;
     const g = this.gFx, ge = this.gEnts, n = b.board.cols;
-    g.clear(); ge.clear();
+    g.clear(); ge.clear(); this.gBars.clear();
     if (this.humanTurn() && b.cur && !screenOpen()) {
       const h = b.cur;
       if (this.selected) {
@@ -1117,7 +1136,7 @@ export class ExpeditionScene extends Scene {
     const items: { d: number; draw: () => void }[] = [];
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
       const t = b.board.grid[y][x].t;
-      if (t === 'r' || t === 't') items.push({ d: depthOf(this.view, x, y), draw: () => this.drawObstacle(ge, x, y, t) });
+      if ((t === 'r' || t === 't') && !(this.tileImgs && (t === 'r' || DUNGEONS[this.exp.dungeon].theme.tree === 'oak'))) items.push({ d: depthOf(this.view, x, y), draw: () => this.drawObstacle(ge, x, y, t) });
     }
     for (const e of b.ents) {
       const d = this.disp.get(e.id); if (!d) continue;
@@ -1142,10 +1161,18 @@ export class ExpeditionScene extends Scene {
 
   private drawObstacle(g: GameObjects.Graphics, x: number, y: number, t: string) { drawObstacle(g, this.view, x, y, t, DUNGEONS[this.exp.dungeon].theme.tree, (this.battle!.board.grid[y][x].v as number) ?? 0.5); }
 
+  /** Un combattant regarde vers le camp adverse (moyenne des positions à l'écran). */
+  private facesLeft(e: Entity, sx: number) {
+    const foes = this.battle!.ents.filter(o => o.alive && o.team !== e.team);
+    if (!foes.length) return e.team === 'mob';
+    const mx = foes.reduce((t, o) => { const d = this.disp.get(o.id); return t + (d ? toScreen(this.view, d.x, d.y).sx : 0); }, 0) / foes.length;
+    return mx < sx - 2;
+  }
+
   private drawEnt(g: GameObjects.Graphics, e: Entity, d: Disp) {
     const { sx, sy } = toScreen(this.view, d.x, d.y), s = e.size * this.view.z;
     const show = d.alive || d.alpha > 0.01;
-    d.emoji.setVisible(show); d.intent.setVisible(false); d.st.setVisible(false);
+    d.emoji.setVisible(show && !d.spr); d.spr?.setVisible(show); d.intent.setVisible(false); d.st.setVisible(false);
     if (!show) {
       if (!e.alive && e.regrow > 0) {           // moignon d'Hydre
         g.fillStyle(0x3f7a4a, 1); g.fillEllipse(sx, sy - 8 * s, 18 * s, 20 * s);
@@ -1157,10 +1184,28 @@ export class ExpeditionScene extends Scene {
     const a = d.alive ? 1 : d.alpha, depth = depthOf(this.view, d.x, d.y);
     if (this.battle?.cur === e && d.alive) { g.lineStyle(3, 0xffe27a, 0.9); g.strokeEllipse(sx, sy, 44 * s, 22 * s); }
     g.fillStyle(0x000000, 0.3 * a); g.fillEllipse(sx, sy + 2, 36 * s, 16 * s);
-    g.fillStyle(e.team === 'hero' ? 0x3a7bd5 : e.boss || e.elite ? 0x9a2a2a : 0x8a4a3a, 0.85 * a); g.fillCircle(sx, sy - 14 * s, 15 * s);
-    d.emoji.setPosition(sx, sy - 6 * s).setAlpha(a).setScale(this.view.z).setDepth(1000 + depth * 10);
+    let top = 52 * s;
+    if (d.spr) {
+      // sprite pixel art : anneau de couleur d'équipe au sol, image nette agrandie ×2 (32 px → une case de 64)
+      g.lineStyle(2, e.team === 'hero' ? 0x6fb4ff : e.boss || e.elite ? 0xff4a4a : 0xff8a6a, 0.75 * a); g.strokeEllipse(sx, sy + 1, 34 * s, 15 * s);
+      const u = UNITS[d.sk!], k = 2 * s;
+      d.spr.setPosition(sx, sy + 3 * s).setScale(k).setAlpha(a).setDepth(1000 + depth * 10).setFlipX(this.facesLeft(e, sx) !== (u.mode === 'idle'));
+      // les héros marchent quand ils se déplacent, et s'arrêtent ensuite
+      if (u.mode === 'walk') {
+        const moving = d.lx !== undefined && (Math.abs(d.lx - d.x) > 0.001 || Math.abs(d.ly! - d.y) > 0.001);
+        if (moving) d.walkT = this.time.now + 120;
+        if ((d.walkT ?? 0) > this.time.now) { if (!d.spr.anims.isPlaying) d.spr.play(`a_${d.sk}`); }
+        else if (d.spr.anims.isPlaying) { d.spr.stop(); d.spr.setFrame(0); }
+      }
+      d.lx = d.x; d.ly = d.y;
+      top = u.h * k + 6;
+    } else {
+      g.fillStyle(e.team === 'hero' ? 0x3a7bd5 : e.boss || e.elite ? 0x9a2a2a : 0x8a4a3a, 0.85 * a); g.fillCircle(sx, sy - 14 * s, 15 * s);
+      d.emoji.setPosition(sx, sy - 6 * s).setAlpha(a).setScale(this.view.z).setDepth(1000 + depth * 10);
+    }
     if (!d.alive) return;
-    const w = 40 * this.view.z, pct = Math.max(0, Math.min(1, d.hp / e.maxHp)), by = sy - 52 * s;
+    g = this.gBars;
+    const w = 40 * this.view.z, pct = Math.max(0, Math.min(1, d.hp / e.maxHp)), by = sy - top;
     g.fillStyle(0x000000, 0.6); g.fillRect(sx - w / 2 - 1, by - 1, w + 2, 6);
     g.fillStyle(e.team === 'hero' ? 0x5fe36a : 0xff5a4a, 1); g.fillRect(sx - w / 2, by, w * pct, 4);
     if (e.shield > 0) { g.fillStyle(0x8fd8ff, 1); g.fillRect(sx - w / 2, by + 5, Math.min(w, e.shield * 2), 2); }

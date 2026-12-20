@@ -104,3 +104,11 @@ reference/   prototype HTML d'origine
 Coop en ligne : le serveur de mise en relation de PeerJS est utilisé par défaut. Pour un serveur à vous : `?peerhost=…&peerport=…&peerpath=/`.
 
 Les réglages du mode test (IA sur le héros, vitesse, choix automatiques entre les salles) et l'accès direct aux donjons sont dans ⚙️ Paramètres.
+
+## Images (pixel art)
+
+Les décors, héros et monstres viennent de packs libres (voir `public/assets/CREDITS.md` et l'écran
+Paramètres → Crédits). Les planches de `public/assets/` sont fabriquées par
+`python3 tools/assets/build_sprites.py` (Pillow), qui réduit, recolore et cerne les monstres Flare pour
+les accorder au style Tiny Tactics. Pour donner une image à un monstre : l'ajouter dans ce script, puis
+dans `KIND_SPRITE` (`src/game/sprites.ts`). Les monstres sans image gardent leur émoji.

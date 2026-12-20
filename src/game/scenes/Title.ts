@@ -1,5 +1,6 @@
 // Accueil : « ▶ Jouer » et « ⚙️ Paramètres ».
 // Première partie : la voix du prologue, puis le choix du nom et de la classe du héros.
+import { initSprites, preloadSprites } from '../sprites';
 import { setAmbiance } from '../ambiance';
 import { Scene } from 'phaser';
 import * as C from '../../core';
@@ -16,7 +17,10 @@ export class TitleScene extends Scene {
   private page = '';
   constructor() { super('Title'); }
 
+  preload() { preloadSprites(this); }
+
   create() {
+    initSprites(this);
     document.getElementById('hud')!.innerHTML = '';
     setAmbiance('titre');
     crumb('accueil');
@@ -39,6 +43,21 @@ export class TitleScene extends Scene {
   /** Ligne de version, avec un bouton de mise à jour si une version plus récente est en ligne. */
   private versionHtml() {
     return `<p class="ver">${versionLine()}${upToDate() ? '' : ' <button class="btn" data-act="update">🔄 Mettre à jour</button>'}</p>`;
+  }
+
+  /** Auteurs des images et des polices (obligatoire pour les licences CC-BY et CC-BY-SA). */
+  private credits() {
+    const L = (t: string, u: string) => `<a href="${u}" target="_blank" rel="noopener" style="color:var(--gold-hi)">${t}</a>`;
+    const row = (i: string, n: string, d: string) => `<div class="item"><span style="font-size:24px">${i}</span><span class="grow"><b>${n}</b><small>${d}</small></span></div>`;
+    showScreen(`<h1>📜 Crédits</h1><p class="sub">Merci aux artistes qui partagent leur travail librement.</p><div class="list">
+      ${row('🌳', 'Décor et héros', `${L('Tiny Tactics – Battle Kit I', 'https://opengameart.org/content/tiny-tactics-battle-kit-i')}, par Gabriel « tiopalada » Lima · CC0`)}
+      ${row('👹', 'Monstres', `${L('Flare', 'https://github.com/flareteam/flare-game')} : Clint Bellanger, Justin Jacobs, Stefan Beller, Vwolfdog et les artistes de Flare · CC-BY-SA 3.0`)}
+      ${row('🔮', 'Chaman gobelin', `${L('FLARE Mod – Goblin Shaman', 'https://opengameart.org/content/flare-mod-goblin-shaman')}, par Short-Ribs · CC-BY 3.0`)}
+      ${row('🟢', 'Slime et sangsue', `${L('Slime Flare sprite sheets', 'https://opengameart.org/content/slime-flare-sprite-sheets')}, par ryan.dansie · CC-BY 3.0`)}
+      ${row('🧙', 'Sorcière des marais', `${L('Isometric Hero and Creatures', 'https://opengameart.org/content/isometric-hero-and-creatures')}, par Clint Bellanger · CC-BY 3.0`)}
+      ${row('🔤', 'Polices', 'Cinzel (Natanael Gama) et Alegreya Sans (Juan Pablo del Peral) · SIL Open Font License')}
+      </div><p class="sub" style="font-size:13px">Les monstres ont été réduits, recolorés et cernés pour aller avec le décor. Ces images retouchées sont partagées sous ${L('CC-BY-SA 3.0', 'https://creativecommons.org/licenses/by-sa/3.0/deed.fr')}.</p>
+      <div class="row"><button class="btn" data-default data-back data-act="back">↩ Retour</button></div>`, () => this.settings());
   }
 
   private play() {
@@ -89,7 +108,7 @@ export class TitleScene extends Scene {
       <h3>Jouer à deux</h3><div class="row"><button class="btn alt" data-act="local">🤝 Coop locale</button><button class="btn alt" data-act="online">🌐 Coop en ligne</button></div>
       <h3>Apprendre</h3><div class="row"><button class="btn alt" data-act="tuto">🎓 Tutoriel</button></div>
       <h3>Accès direct (héros temporaire, la progression n'est pas gardée)</h3>
-      <div class="row"><button class="btn alt" data-act="direct">⚔️ Choisir une classe et un donjon</button><button class="btn alt" data-act="stats">📊 Statistiques</button></div>
+      <div class="row"><button class="btn alt" data-act="direct">⚔️ Choisir une classe et un donjon</button><button class="btn alt" data-act="stats">📊 Statistiques</button><button class="btn alt" data-act="credits">📜 Crédits</button></div>
       <h3>Aventure</h3>
       <p class="sub" style="text-align:left">${p.started ? `Expéditions : ${p.stats.runs} · victoires : ${p.stats.wins}` : 'Aucune aventure commencée.'}</p>
       <h3>Version</h3>
@@ -109,6 +128,7 @@ export class TitleScene extends Scene {
       if (act === 'tuto') { hideScreen(); this.scene.start('Expedition', { dungeon: 'tuto' }); return; }
       if (act === 'direct') { this.classPicker(); return; }
       if (act === 'stats') { showStats(() => this.settings()); return; }
+      if (act === 'credits') { this.credits(); return; }
       if (act === 'wipe') {
         if (Date.now() - this.wipeArm < 3000) { wipeProfile(); this.wipeArm = 0; }
         else { this.wipeArm = Date.now(); this.time.delayedCall(3000, () => { if (this.page === 'settings') this.settings(); }); }

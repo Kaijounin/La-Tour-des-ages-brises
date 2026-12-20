@@ -1,0 +1,129 @@
+{
+ "tiles": [
+  "grass",
+  "dirt",
+  "water",
+  "stone",
+  "tree",
+  "bush",
+  "rock",
+  "rocks",
+  "stump",
+  "flower1",
+  "flower2"
+ ],
+ "units": {
+  "fighter": {
+   "w": 19,
+   "h": 27,
+   "n": 8,
+   "fps": 8,
+   "mode": "walk"
+  },
+  "guardian": {
+   "w": 19,
+   "h": 27,
+   "n": 8,
+   "fps": 8,
+   "mode": "walk"
+  },
+  "cleric": {
+   "w": 19,
+   "h": 26,
+   "n": 8,
+   "fps": 8,
+   "mode": "walk"
+  },
+  "mage": {
+   "w": 21,
+   "h": 28,
+   "n": 8,
+   "fps": 8,
+   "mode": "walk"
+  },
+  "minotaur": {
+   "w": 30,
+   "h": 36,
+   "n": 4,
+   "fps": 4,
+   "mode": "idle"
+  },
+  "gob_archer": {
+   "w": 20,
+   "h": 30,
+   "n": 4,
+   "fps": 4,
+   "mode": "idle"
+  },
+  "gob_shaman": {
+   "w": 30,
+   "h": 32,
+   "n": 4,
+   "fps": 4,
+   "mode": "idle"
+  },
+  "slime": {
+   "w": 24,
+   "h": 20,
+   "n": 4,
+   "fps": 4,
+   "mode": "idle"
+  },
+  "leech": {
+   "w": 19,
+   "h": 16,
+   "n": 4,
+   "fps": 4,
+   "mode": "idle"
+  },
+  "witch": {
+   "w": 17,
+   "h": 32,
+   "n": 4,
+   "fps": 4,
+   "mode": "idle"
+  },
+  "wyvern": {
+   "w": 40,
+   "h": 36,
+   "n": 4,
+   "fps": 4,
+   "mode": "idle"
+  },
+  "skeleton": {
+   "w": 27,
+   "h": 32,
+   "n": 4,
+   "fps": 4,
+   "mode": "idle"
+  },
+  "skeleton_archer": {
+   "w": 23,
+   "h": 32,
+   "n": 4,
+   "fps": 4,
+   "mode": "idle"
+  },
+  "skeleton_mage": {
+   "w": 25,
+   "h": 32,
+   "n": 4,
+   "fps": 4,
+   "mode": "idle"
+  },
+  "zombie": {
+   "w": 11,
+   "h": 32,
+   "n": 4,
+   "fps": 4,
+   "mode": "idle"
+  },
+  "goblin_elite": {
+   "w": 30,
+   "h": 32,
+   "n": 4,
+   "fps": 4,
+   "mode": "idle"
+  }
+ }
+}

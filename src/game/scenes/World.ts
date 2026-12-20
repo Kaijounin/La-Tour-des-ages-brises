@@ -1,7 +1,9 @@
 // Monde extérieur (étage 1) : le hameau, la récolte, et les portails des donjons.
 // Cliquez une case pour marcher, un bâtiment ou un point de récolte pour vous en approcher et l'utiliser.
+import { spriteOf } from '../sprites';
+import { TileLayer } from '../tiles';
 import { kindOf, setAmbiance } from '../ambiance';
-import { Scene, type GameObjects } from 'phaser';
+import { GameObjects, Scene } from 'phaser';
 import * as C from '../../core';
 import { DUNGEONS, KINDS, NODES, RECRUITS, RES, SPELLS, STANCES, DEFAULT_STANCE, STASH_MAX, TRAITS, WCONS, WRES, BAG_MAX } from '../../data';
 import type { Entity, World, WorldObj } from '../../core';
@@ -27,7 +29,7 @@ export class WorldScene extends Scene {
   private world!: World;
   private rng = new C.Rng(Date.now() >>> 0);
   private me = { x: 6, y: 12 };
-  private avatar!: GameObjects.Text;
+  private avatar!: GameObjects.Text | GameObjects.Sprite;
   private ground!: GameObjects.Graphics;
   private fx!: GameObjects.Graphics;
   private props: GameObjects.GameObject[] = [];
@@ -48,7 +50,10 @@ export class WorldScene extends Scene {
   private get floorName() { return profile().cur === 2 ? 'Néo-Ombre' : "Terres d'Ombrebois"; }
   private get theme() { return profile().cur === 2 ? DUNGEONS.neo.theme : DUNGEONS.foret.theme; }
 
+  private tilesL!: TileLayer;
+
   create() {
+    this.tilesL = new TileLayer(this);
     const p = profile();
     if (!p.started) { this.scene.start('Title'); return; }
     this.world = C.genWorld(p.cur);
@@ -57,7 +62,10 @@ export class WorldScene extends Scene {
     this.ground = this.add.graphics();
     this.fx = this.add.graphics().setDepth(1);
     const hb = C.heroBuild(p);
-    this.avatar = this.add.text(0, 0, hb.emoji ?? KINDS[hb.kind].emoji, { fontFamily: 'system-ui, "Segoe UI Emoji", "Apple Color Emoji", sans-serif', fontSize: '30px' }).setOrigin(0.5, 1);
+    const sk = spriteOf(hb.kind);
+    this.avatar = sk && this.textures.exists(`u_${sk}`)
+      ? this.add.sprite(0, 0, `u_${sk}`, 0).setOrigin(0.5, 1).setScale(2 * this.view.z)
+      : this.add.text(0, 0, hb.emoji ?? KINDS[hb.kind].emoji, { fontFamily: 'system-ui, "Segoe UI Emoji", "Apple Color Emoji", sans-serif', fontSize: '30px' }).setOrigin(0.5, 1);
     this.drawAll();
     const cam = this.cameras.main;
     cam.setZoom(1.1);
@@ -101,11 +109,15 @@ export class WorldScene extends Scene {
     g.clear();
     const th = this.theme, marsh = p2 ? th : DUNGEONS.marais.theme;
     setAmbiance(kindOf(th), th);
-    drawSkirt(g, this.view, b.cols, th, (x, y) => !!C.cell(b, x, y));
-    for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) { const c = b.grid[y][x]; drawTile(g, this.view, c, x, y, c.dead || (c.t === 'm') ? marsh : th, !!c.dead); }
+    // sol en tuiles pixel art (marais teinté), sinon le dessin d'origine
+    const tiled = this.tilesL.draw(this.view, b.grid, th, { marshAt: c => !!c.dead || c.t === 'm', deco: true, depthBase: 10 });
+    if (!tiled) {
+      drawSkirt(g, this.view, b.cols, th, (x, y) => !!C.cell(b, x, y));
+      for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) { const c = b.grid[y][x]; drawTile(g, this.view, c, x, y, c.dead || (c.t === 'm') ? marsh : th, !!c.dead); }
+    }
     for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) {
       const c = b.grid[y][x];
-      if (c.t === 't' || c.t === 'r') {
+      if ((c.t === 't' || c.t === 'r') && !(tiled && (c.t === 'r' || (!p2 && !c.dead)))) {
         const og = this.add.graphics().setDepth(10 + depthOf(this.view, x, y) * 10);
         drawObstacle(og, this.view, x, y, c.t, p2 ? 'neon' : c.dead ? 'dead' : 'oak', (c.v as number) ?? 0.5);
         this.props.push(og);
@@ -168,8 +180,11 @@ export class WorldScene extends Scene {
 
   private async walk(path: [number, number][]) {
     if (path.length) this.follow = true;
+    const spr = this.avatar instanceof GameObjects.Sprite ? this.avatar : null;
+    if (spr && path.length) spr.play(`a_${spr.texture.key.slice(2)}`, true);
     for (const [x, y] of path) {
       const from = { ...this.me };
+      if (spr) { const a = toScreen(this.view, from.x, from.y), b = toScreen(this.view, x, y); if (Math.abs(b.sx - a.sx) > 1) spr.setFlipX(b.sx < a.sx); }
       await new Promise<void>(res => this.tweens.addCounter({
         from: 0, to: 1, duration: 120,
         onUpdate: tw => { const k = tw.getValue() ?? 0; const a = toScreen(this.view, from.x, from.y), b = toScreen(this.view, x, y); this.avatar.setPosition(a.sx + (b.sx - a.sx) * k, a.sy + (b.sy - a.sy) * k - 2); },
@@ -177,6 +192,7 @@ export class WorldScene extends Scene {
       }));
       this.me = { x, y }; this.placeAvatar();
     }
+    if (spr) { spr.stop(); spr.setFrame(0); }
   }
 
   private async click(x: number, y: number) {
