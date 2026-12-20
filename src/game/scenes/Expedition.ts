@@ -24,7 +24,11 @@ import type { CoopStart } from '../coopScreens';
 /** État affiché d'un combattant (peut être en retard sur le moteur pendant les animations). */
 interface Disp { x: number; y: number; hp: number; alive: boolean; alpha: number; emoji: GameObjects.Text; intent: GameObjects.Text; st: GameObjects.Text;
   /** Sprite pixel art (absent : on garde l'émoji) et dernière position dessinée (pour savoir s'il marche). */
-  spr?: GameObjects.Sprite; sk?: string; lx?: number; ly?: number; walkT?: number }
+  spr?: GameObjects.Sprite; sk?: string; lx?: number; ly?: number; walkT?: number;
+  /** En marche : progression (en cases), sens à l'écran (gauche ? de dos ?). */
+  step?: number; left?: boolean; back?: boolean;
+  /** Pose en cours (attaque, coup reçu) jusqu'à `poseT`, et petit élan vers la cible. */
+  pose?: 'attack' | 'hurt'; poseT?: number; lunge?: { x: number; y: number; t0: number; dur: number } }
 /** Action de jeu : tout ce qu'un joueur fait passe par là (solo, coop locale, coop en ligne). */
 type GameAct = ({ t: 'move'; x: number; y: number } | { t: 'cast'; sid: string; x: number; y: number } | { t: 'end' } | { t: 'lv' | 'door' | 'fire' | 'evt'; i: number }
   | { t: 'leave' | 'endless' | 'finish' | 'abandon' } | ForgeAction) & { pid?: number };
@@ -126,7 +130,8 @@ export class ExpeditionScene extends Scene {
       hover: (wx, wy) => { this.hover = cellAt(wx, wy); this.refreshTip(); },
       tap: (wx, wy, touch) => this.tapAt(wx, wy, touch),
       info: (wx, wy, cx, cy) => { const c = cellAt(wx, wy); if (this.selected) this.selectSpell(null); else if (c) this.openInfo(c.x, c.y, cx, cy); },
-      zoom: st => { this.userZoom = true; this.zoom(st * 0.1); }
+      zoom: st => { this.userZoom = true; this.zoom(st * 0.1); },
+      panned: () => { this.camGoal = null; this.camFollow = null; this.userPanned = true; }     // le joueur regarde ailleurs : la caméra le laisse faire
     });
     this.scale.on('resize', this.onResize, this);
     this.events.once('shutdown', () => this.scale.off('resize', this.onResize, this));
@@ -319,13 +324,42 @@ export class ExpeditionScene extends Scene {
     switch (ev.type) {
       case 'turn': if (this.tuto?.f.endturn && ev.e.team === 'hero') this.tuto.f.turn2 = true; this.refreshHud(ev.e); this.refreshBar(); return ev.e.controller === 'human' ? 0 : 120;
       case 'move': {
-        const d = D(ev.e), steps = ev.path.slice(), dur = ev.how === 'leap' ? 300 : ev.how === 'walk' ? 110 : 90;
-        const stepTo = () => { const s = steps.shift(); if (s) this.tweens.add({ targets: d, x: s[0], y: s[1], duration: dur, onComplete: stepTo }); };
-        stepTo();
-        return ev.path.length * dur + 30;
+        // un seul mouvement continu sur tout le chemin (plus d'arrêt à chaque case),
+        // avec la bonne orientation à chaque segment et un léger rebond des pas
+        const d = D(ev.e), pts: [number, number][] = [[d.x, d.y], ...ev.path.map(p => [p[0], p[1]] as [number, number])];
+        if (!this.userPanned) this.camFollow = d;
+        const per = ev.how === 'leap' ? 320 : ev.how === 'walk' ? 190 : 150, segs = pts.length - 1, total = per * segs;
+        if (segs <= 0) return 0;
+        let seg = -1;
+        this.tweens.addCounter({
+          from: 0, to: segs, duration: total, ease: segs > 1 ? 'Linear' : 'Sine.easeInOut',
+          onUpdate: tw => {
+            const v = tw.getValue() ?? 0, i = Math.min(segs - 1, Math.floor(v)), f = v - i, a = pts[i], b = pts[i + 1];
+            d.x = a[0] + (b[0] - a[0]) * f; d.y = a[1] + (b[1] - a[1]) * f; d.step = v; d.walkT = this.time.now + 90;
+            if (i !== seg) {
+              seg = i; const p = toScreen(this.view, a[0], a[1]), q = toScreen(this.view, b[0], b[1]);
+              if (Math.abs(q.sx - p.sx) > 0.5) d.left = q.sx < p.sx;
+              d.back = q.sy < p.sy - 0.5;
+            }
+          },
+          onComplete: () => { const e = pts[segs]; d.x = e[0]; d.y = e[1]; d.step = undefined; }
+        });
+        return total + 30;
       }
-      case 'cast': if (this.tuto && ev.c.team === 'hero') this.tuto.f[ev.sid] = true; return this.castFx(ev.c, ev.sid, ev.tx, ev.ty);
-      case 'hit': { const d = D(ev.tgt); d.hp = Math.max(0, d.hp - ev.dmg); { const q = toScreen(this.view, d.x, d.y); this.burst(q.sx, q.sy - 16 * this.view.z, ev.crit ? 14 : 7, ev.crit ? [0xffe040, 0xffffff] : [0xff6a5a, 0xffd0c0], 120); } this.floatOn(ev.tgt, `-${ev.dmg}`, ev.crit ? '#ffe040' : '#ff6a5a', ev.crit ? 26 : 20); this.cameras.main.shake(ev.crit ? 160 : 80, ev.crit ? 0.006 : 0.003); return 200; }
+      case 'cast': {
+        if (this.tuto && ev.c.team === 'hero') this.tuto.f[ev.sid] = true;
+        const d = this.disp.get(ev.c.id);
+        if (d && (ev.tx !== Math.round(d.x) || ev.ty !== Math.round(d.y))) {
+          const dx = ev.tx - d.x, dy = ev.ty - d.y, l = Math.hypot(dx, dy) || 1;
+          d.pose = 'attack'; d.poseT = this.time.now + 330;
+          d.lunge = { x: dx / l * 0.22, y: dy / l * 0.22, t0: this.time.now, dur: 260 };
+          const p = toScreen(this.view, d.x, d.y), q = toScreen(this.view, ev.tx, ev.ty);
+          if (Math.abs(q.sx - p.sx) > 0.5) d.left = q.sx < p.sx;
+          d.walkT = 0;
+        }
+        return this.castFx(ev.c, ev.sid, ev.tx, ev.ty);
+      }
+      case 'hit': { const d = D(ev.tgt); d.hp = Math.max(0, d.hp - ev.dmg); d.pose = 'hurt'; d.poseT = this.time.now + 260; { const q = toScreen(this.view, d.x, d.y); this.burst(q.sx, q.sy - 16 * this.view.z, ev.crit ? 14 : 7, ev.crit ? [0xffe040, 0xffffff] : [0xff6a5a, 0xffd0c0], 120); } this.floatOn(ev.tgt, `-${ev.dmg}`, ev.crit ? '#ffe040' : '#ff6a5a', ev.crit ? 26 : 20); this.cameras.main.shake(ev.crit ? 160 : 80, ev.crit ? 0.006 : 0.003); return 200; }
       case 'heal': { if (ev.amount <= 0) return 0; const d = D(ev.e); d.hp = Math.min(ev.e.maxHp, d.hp + ev.amount); this.floatOn(ev.e, `+${ev.amount}`, '#6bff7a', 17); return 140; }
       case 'shield': this.floatOn(ev.tgt, `🛡️ -${ev.absorbed}`, '#8fd8ff', 15); return 120;
       case 'guard': this.floatOn(ev.tgt, `🤝 ${ev.amount}`, '#8fd8ff', 14); return 80;
@@ -548,12 +582,33 @@ export class ExpeditionScene extends Scene {
   private onResize() { this.cameras.resize(this.scale.width, this.scale.height); this.layout(); this.refreshBar(); }
 
   /** Le plateau dépasse-t-il de l'écran ? Alors on centre la vue sur ce qui compte. */
+  /** Cible de la caméra : elle y glisse en douceur (voir update), sans à-coup. */
+  private camGoal: { x: number; y: number } | null = null;
+  /** Combattant que la caméra suit pendant qu'il se déplace (si le plateau ne tient pas à l'écran). */
+  private camFollow: Disp | null = null;
+  private boardFits() {
+    const a = this.playArea(), n = this.view.n;
+    return n * TW * this.view.z <= a.W - 16 && n * TH * this.view.z <= a.H - a.top - a.bot - 30;
+  }
+  private userPanned = false;
   private focusOn(x: number, y: number) {
-    const a = this.playArea(), n = this.view.n, cam = this.cameras.main;
-    const fits = n * TW * this.view.z <= a.W - 16 && n * TH * this.view.z <= a.H - a.top - a.bot - 30;
-    if (fits) { if (cam.scrollX || cam.scrollY) this.tweens.add({ targets: cam, scrollX: 0, scrollY: 0, duration: 250 }); return; }
-    const q = toScreen(this.view, x, y);
-    this.tweens.add({ targets: cam, scrollX: q.sx - a.cx, scrollY: q.sy - a.cy, duration: 280, ease: 'Sine.easeOut' });
+    this.camFollow = null; this.userPanned = false;
+    if (this.boardFits()) { this.camGoal = { x: 0, y: 0 }; return; }
+    const a = this.playArea(), q = toScreen(this.view, x, y);
+    this.camGoal = { x: q.sx - a.cx, y: q.sy - a.cy };
+  }
+  /** Glissement de la caméra vers sa cible (amorti, indépendant de la fréquence d'affichage). */
+  private moveCamera(dt: number) {
+    const cam = this.cameras.main;
+    if (this.camFollow && !this.boardFits()) {
+      const a = this.playArea(), q = toScreen(this.view, this.camFollow.x, this.camFollow.y);
+      this.camGoal = { x: q.sx - a.cx, y: q.sy - a.cy };
+    }
+    const g = this.camGoal;
+    if (!g) return;
+    const k = 1 - Math.exp(-dt / 140);
+    cam.scrollX += (g.x - cam.scrollX) * k; cam.scrollY += (g.y - cam.scrollY) * k;
+    if (Math.abs(g.x - cam.scrollX) < 0.5 && Math.abs(g.y - cam.scrollY) < 0.5) { cam.scrollX = g.x; cam.scrollY = g.y; if (!this.camFollow) this.camGoal = null; }
   }
   private rotate(d: number) { this.view.rot = (this.view.rot + d + 4) & 3; this.drawGround(); }
 
@@ -1103,9 +1158,10 @@ export class ExpeditionScene extends Scene {
     for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) drawTile(g, this.view, b.grid[y][x], x, y, th, marsh);
   }
 
-  update() {
+  update(_t: number, dt: number) {
     const b = this.battle;
     if (!b) return;
+    this.moveCamera(Math.min(dt, 50));
     const g = this.gFx, ge = this.gEnts, n = b.board.cols;
     g.clear(); ge.clear(); this.gBars.clear();
     if (this.humanTurn() && b.cur && !screenOpen()) {
@@ -1161,6 +1217,43 @@ export class ExpeditionScene extends Scene {
 
   private drawObstacle(g: GameObjects.Graphics, x: number, y: number, t: string) { drawObstacle(g, this.view, x, y, t, DUNGEONS[this.exp.dungeon].theme.tree, (this.battle!.board.grid[y][x].v as number) ?? 0.5); }
 
+  /** Sprite d'un combattant : marche (face ou dos), poses d'attaque et de coup reçu, élan, rebond. Renvoie la hauteur. */
+  private drawSprite(e: Entity, d: Disp, sx: number, sy: number, s: number, a: number, depth: number) {
+    const spr = d.spr!, base = d.sk!, u0 = UNITS[base], now = this.time.now, k = 2 * s;
+    const moving = (d.walkT ?? 0) > now, posing = !!d.pose && (d.poseT ?? 0) > now, poses = UNITS[`${base}_act`];
+    let key = base, anim: string | null = null, frame = 0;
+    if (!d.alive && poses) { key = `${base}_act`; frame = 5; }   // héros à terre
+    else if (posing && poses) {
+      key = `${base}_act`;
+      if (d.pose === 'attack') anim = `a_${key}_attack`; else frame = 4;
+    } else if (u0.mode === 'walk') {
+      key = moving && d.back ? `${base}_back` : base;
+      if (moving) anim = `a_${key}`;
+    } else anim = `a_${base}`;                                  // monstres : animation de repos permanente
+    if (!posing) d.pose = undefined;
+    if (spr.texture.key !== `u_${key}`) { spr.setTexture(`u_${key}`, 0); if (spr.anims.isPlaying) spr.stop(); }
+    if (anim) { if (spr.anims.currentAnim?.key !== anim || !spr.anims.isPlaying) spr.play(anim); }
+    else { if (spr.anims.isPlaying) spr.stop(); spr.setFrame(frame); }
+    const u = UNITS[key];
+    // orientation : sens de la marche ou de l'attaque, sinon vers les adversaires
+    const left = moving || posing ? (d.left ?? e.team === 'mob') : this.facesLeft(e, sx);
+    const native = u0.mode === 'idle' ? true : false;          // les monstres sont dessinés tournés vers la gauche
+    // élan vers la cible (aller-retour), rebond des pas, petit recul quand on est touché
+    let ox = 0, oy = 0;
+    if (d.lunge) {
+      const t = (now - d.lunge.t0) / d.lunge.dur;
+      if (t >= 1) d.lunge = undefined;
+      else { const m = Math.sin(t * Math.PI), p = toScreen(this.view, d.x + d.lunge.x * m, d.y + d.lunge.y * m); ox = p.sx - sx; oy = p.sy - sy; }
+    }
+    if (moving && d.step !== undefined) oy -= Math.abs(Math.sin(d.step * Math.PI * 2)) * 2.5 * s;
+    if (d.pose === 'hurt') ox += Math.sin(now / 22) * 1.5 * s;
+    // respiration au repos (les héros n'ont pas d'animation d'attente)
+    const breath = u0.mode === 'walk' && !moving && !posing && d.alive ? 1 + 0.03 * Math.sin(now / 420 + e.id * 1.7) : 1;
+    spr.setPosition(sx + ox, sy + oy + 3 * s).setOrigin(0.5, u.foot / u.h).setScale(k, k * breath).setAlpha(a).setDepth(1000 + depth * 10).setFlipX(left !== native);
+    if (d.pose === 'hurt') spr.setTint(0xff8a8a); else spr.clearTint();
+    return (u.foot - u.top) * k + 10;
+  }
+
   /** Un combattant regarde vers le camp adverse (moyenne des positions à l'écran). */
   private facesLeft(e: Entity, sx: number) {
     const foes = this.battle!.ents.filter(o => o.alive && o.team !== e.team);
@@ -1188,17 +1281,7 @@ export class ExpeditionScene extends Scene {
     if (d.spr) {
       // sprite pixel art : anneau de couleur d'équipe au sol, image nette agrandie ×2 (32 px → une case de 64)
       g.lineStyle(2, e.team === 'hero' ? 0x6fb4ff : e.boss || e.elite ? 0xff4a4a : 0xff8a6a, 0.75 * a); g.strokeEllipse(sx, sy + 1, 34 * s, 15 * s);
-      const u = UNITS[d.sk!], k = 2 * s;
-      d.spr.setPosition(sx, sy + 3 * s).setScale(k).setAlpha(a).setDepth(1000 + depth * 10).setFlipX(this.facesLeft(e, sx) !== (u.mode === 'idle'));
-      // les héros marchent quand ils se déplacent, et s'arrêtent ensuite
-      if (u.mode === 'walk') {
-        const moving = d.lx !== undefined && (Math.abs(d.lx - d.x) > 0.001 || Math.abs(d.ly! - d.y) > 0.001);
-        if (moving) d.walkT = this.time.now + 120;
-        if ((d.walkT ?? 0) > this.time.now) { if (!d.spr.anims.isPlaying) d.spr.play(`a_${d.sk}`); }
-        else if (d.spr.anims.isPlaying) { d.spr.stop(); d.spr.setFrame(0); }
-      }
-      d.lx = d.x; d.ly = d.y;
-      top = u.h * k + 6;
+      top = this.drawSprite(e, d, sx, sy, s, a, depth);
     } else {
       g.fillStyle(e.team === 'hero' ? 0x3a7bd5 : e.boss || e.elite ? 0x9a2a2a : 0x8a4a3a, 0.85 * a); g.fillCircle(sx, sy - 14 * s, 15 * s);
       d.emoji.setPosition(sx, sy - 6 * s).setAlpha(a).setScale(this.view.z).setDepth(1000 + depth * 10);

@@ -14,116 +14,220 @@
  ],
  "units": {
   "fighter": {
-   "w": 19,
-   "h": 27,
+   "w": 32,
+   "h": 32,
    "n": 8,
-   "fps": 8,
-   "mode": "walk"
+   "fps": 12,
+   "mode": "walk",
+   "foot": 28,
+   "top": 1
+  },
+  "fighter_back": {
+   "w": 32,
+   "h": 32,
+   "n": 8,
+   "fps": 12,
+   "mode": "walk",
+   "foot": 28,
+   "top": 1
+  },
+  "fighter_act": {
+   "w": 32,
+   "h": 32,
+   "n": 7,
+   "fps": 12,
+   "mode": "pose",
+   "foot": 28,
+   "top": 3
   },
   "guardian": {
-   "w": 19,
-   "h": 27,
+   "w": 32,
+   "h": 32,
    "n": 8,
-   "fps": 8,
-   "mode": "walk"
+   "fps": 12,
+   "mode": "walk",
+   "foot": 28,
+   "top": 1
+  },
+  "guardian_back": {
+   "w": 32,
+   "h": 32,
+   "n": 8,
+   "fps": 12,
+   "mode": "walk",
+   "foot": 28,
+   "top": 1
+  },
+  "guardian_act": {
+   "w": 32,
+   "h": 32,
+   "n": 7,
+   "fps": 12,
+   "mode": "pose",
+   "foot": 28,
+   "top": 3
   },
   "cleric": {
-   "w": 19,
-   "h": 26,
+   "w": 32,
+   "h": 32,
    "n": 8,
-   "fps": 8,
-   "mode": "walk"
+   "fps": 12,
+   "mode": "walk",
+   "foot": 28,
+   "top": 2
+  },
+  "cleric_back": {
+   "w": 32,
+   "h": 32,
+   "n": 8,
+   "fps": 12,
+   "mode": "walk",
+   "foot": 28,
+   "top": 2
+  },
+  "cleric_act": {
+   "w": 32,
+   "h": 32,
+   "n": 7,
+   "fps": 12,
+   "mode": "pose",
+   "foot": 28,
+   "top": 3
   },
   "mage": {
-   "w": 21,
-   "h": 28,
+   "w": 32,
+   "h": 32,
    "n": 8,
-   "fps": 8,
-   "mode": "walk"
+   "fps": 12,
+   "mode": "walk",
+   "foot": 28,
+   "top": 0
+  },
+  "mage_back": {
+   "w": 32,
+   "h": 32,
+   "n": 8,
+   "fps": 12,
+   "mode": "walk",
+   "foot": 28,
+   "top": 0
+  },
+  "mage_act": {
+   "w": 32,
+   "h": 32,
+   "n": 7,
+   "fps": 12,
+   "mode": "pose",
+   "foot": 28,
+   "top": 2
   },
   "minotaur": {
    "w": 30,
    "h": 36,
    "n": 4,
    "fps": 4,
-   "mode": "idle"
+   "mode": "idle",
+   "foot": 35,
+   "top": 1
   },
   "gob_archer": {
    "w": 20,
    "h": 30,
    "n": 4,
    "fps": 4,
-   "mode": "idle"
+   "mode": "idle",
+   "foot": 30,
+   "top": 1
   },
   "gob_shaman": {
    "w": 30,
    "h": 32,
    "n": 4,
    "fps": 4,
-   "mode": "idle"
+   "mode": "idle",
+   "foot": 31,
+   "top": 0
   },
   "slime": {
    "w": 24,
    "h": 20,
    "n": 4,
    "fps": 4,
-   "mode": "idle"
+   "mode": "idle",
+   "foot": 20,
+   "top": 0
   },
   "leech": {
    "w": 19,
    "h": 16,
    "n": 4,
    "fps": 4,
-   "mode": "idle"
+   "mode": "idle",
+   "foot": 16,
+   "top": 0
   },
   "witch": {
    "w": 17,
    "h": 32,
    "n": 4,
    "fps": 4,
-   "mode": "idle"
+   "mode": "idle",
+   "foot": 32,
+   "top": 0
   },
   "wyvern": {
    "w": 40,
    "h": 36,
    "n": 4,
    "fps": 4,
-   "mode": "idle"
+   "mode": "idle",
+   "foot": 36,
+   "top": 15
   },
   "skeleton": {
    "w": 27,
    "h": 32,
    "n": 4,
    "fps": 4,
-   "mode": "idle"
+   "mode": "idle",
+   "foot": 32,
+   "top": 0
   },
   "skeleton_archer": {
    "w": 23,
    "h": 32,
    "n": 4,
    "fps": 4,
-   "mode": "idle"
+   "mode": "idle",
+   "foot": 31,
+   "top": 0
   },
   "skeleton_mage": {
    "w": 25,
    "h": 32,
    "n": 4,
    "fps": 4,
-   "mode": "idle"
+   "mode": "idle",
+   "foot": 32,
+   "top": 0
   },
   "zombie": {
    "w": 11,
    "h": 32,
    "n": 4,
    "fps": 4,
-   "mode": "idle"
+   "mode": "idle",
+   "foot": 32,
+   "top": 1
   },
   "goblin_elite": {
    "w": 30,
    "h": 32,
    "n": 4,
    "fps": 4,
-   "mode": "idle"
+   "mode": "idle",
+   "foot": 30,
+   "top": 0
   }
  }
 }

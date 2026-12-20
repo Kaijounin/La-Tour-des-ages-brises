@@ -100,25 +100,31 @@ def crop_union(frames):
         if b: box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
     return [f.crop(box) for f in frames]
 
-def sheet(name, frames, manifest, fps, mode):
-    """Planche horizontale : toutes les images à la même taille, pieds en bas au centre."""
+def sheet(name, frames, manifest, fps, mode, pad=True):
+    """Planche horizontale : toutes les images à la même taille, pieds en bas au centre.
+    `foot` : ligne des pieds (bas du personnage dans la première image), pour le poser sur la case."""
     W = max(f.width for f in frames); H = max(f.height for f in frames)
     s = Image.new('RGBA', (W * len(frames), H), (0, 0, 0, 0))
-    for i, f in enumerate(frames): s.alpha_composite(f, (i * W + (W - f.width) // 2, H - f.height))
+    for i, f in enumerate(frames): s.alpha_composite(f, (i * W + (W - f.width) // 2, H - f.height) if pad else (i * W, 0))
     os.makedirs(f'{OUT}/units', exist_ok=True); s.save(f'{OUT}/units/{name}.png')
-    manifest[name] = {'w': W, 'h': H, 'n': len(frames), 'fps': fps, 'mode': mode}
+    b = frames[0].getbbox()
+    manifest[name] = {'w': W, 'h': H, 'n': len(frames), 'fps': fps, 'mode': mode, 'foot': (b[3] if b else H), 'top': (b[1] if b else 0)}
 
 def main():
     os.makedirs(OUT, exist_ok=True)
     units = {}
     # héros Tiny Tactics : marche vers le sud-est (8 images de 32×32)
-    def tt_walk(n, **h):
-        im = tt(f'{n}-walkingSE.png'); fr = [im.crop((c * 32, r * 32, c * 32 + 32, r * 32 + 32)) for r in range(2) for c in range(4)]
-        return crop_union([hue(f.copy(), **h) if h else f for f in fr])
-    sheet('fighter', tt_walk('fighter'), units, 8, 'walk')
-    sheet('guardian', tt_walk('fighter', shift=0.55, sat=0.8), units, 8, 'walk')   # le Gardien : le guerrier aux couleurs d'acier
-    sheet('cleric', tt_walk('cleric'), units, 8, 'walk')
-    sheet('mage', tt_walk('mage'), units, 8, 'walk')
+    # héros Tiny Tactics : images de 32×32 gardées telles quelles (même cadrage pour toutes les poses)
+    def tt_frames(n, anim, back=False, **h):
+        im = tt(f'{n}-{anim}{"NE" if back else "SE"}.png')
+        fr = [im.crop((c * 32, r * 32, c * 32 + 32, r * 32 + 32)) for r in range(im.height // 32) for c in range(im.width // 32)]
+        return [hue(f.copy(), **h) if h else f for f in fr]
+    heroes = {'fighter': ('fighter', {}), 'guardian': ('fighter', {'shift': 0.55, 'sat': 0.8}), 'cleric': ('cleric', {}), 'mage': ('mage', {})}
+    for key, (src, h) in heroes.items():
+        sheet(key, tt_frames(src, 'walking', **h), units, 12, 'walk', pad=False)
+        sheet(f'{key}_back', tt_frames(src, 'walking', back=True, **h), units, 12, 'walk', pad=False)
+        # poses : attaque (4 images), coup reçu, à terre, concentration
+        sheet(f'{key}_act', tt_frames(src, 'attack', **h) + tt_frames(src, 'damage', **h) + tt_frames(src, 'dead', **h) + tt_frames(src, 'charging', **h), units, 12, 'pose', pad=False)
     # monstres Flare pixelisés (posture de repos, 4 images, tournés vers le sud-ouest)
     sheet('minotaur', pixelise(flare_frames('minotaur')[:4], 34), units, 4, 'idle')
     sheet('gob_archer', pixelise(flare_frames('hobgoblin_archer'), 28), units, 4, 'idle')

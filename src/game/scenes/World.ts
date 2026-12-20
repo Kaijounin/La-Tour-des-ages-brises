@@ -1,6 +1,6 @@
 // Monde extérieur (étage 1) : le hameau, la récolte, et les portails des donjons.
 // Cliquez une case pour marcher, un bâtiment ou un point de récolte pour vous en approcher et l'utiliser.
-import { spriteOf } from '../sprites';
+import { spriteOf, UNITS } from '../sprites';
 import { TileLayer } from '../tiles';
 import { kindOf, setAmbiance } from '../ambiance';
 import { GameObjects, Scene } from 'phaser';
@@ -64,7 +64,7 @@ export class WorldScene extends Scene {
     const hb = C.heroBuild(p);
     const sk = spriteOf(hb.kind);
     this.avatar = sk && this.textures.exists(`u_${sk}`)
-      ? this.add.sprite(0, 0, `u_${sk}`, 0).setOrigin(0.5, 1).setScale(2 * this.view.z)
+      ? this.add.sprite(0, 0, `u_${sk}`, 0).setOrigin(0.5, UNITS[sk].foot / UNITS[sk].h).setScale(2 * this.view.z)
       : this.add.text(0, 0, hb.emoji ?? KINDS[hb.kind].emoji, { fontFamily: 'system-ui, "Segoe UI Emoji", "Apple Color Emoji", sans-serif', fontSize: '30px' }).setOrigin(0.5, 1);
     this.drawAll();
     const cam = this.cameras.main;
@@ -181,10 +181,15 @@ export class WorldScene extends Scene {
   private async walk(path: [number, number][]) {
     if (path.length) this.follow = true;
     const spr = this.avatar instanceof GameObjects.Sprite ? this.avatar : null;
-    if (spr && path.length) spr.play(`a_${spr.texture.key.slice(2)}`, true);
+    const base = spr ? spr.texture.key.replace(/^u_/, '').replace(/_back$/, '') : '';
     for (const [x, y] of path) {
       const from = { ...this.me };
-      if (spr) { const a = toScreen(this.view, from.x, from.y), b = toScreen(this.view, x, y); if (Math.abs(b.sx - a.sx) > 1) spr.setFlipX(b.sx < a.sx); }
+      if (spr) {
+        // de face ou de dos selon qu'on descend ou qu'on monte à l'écran, tourné dans le sens de la marche
+        const a = toScreen(this.view, from.x, from.y), b = toScreen(this.view, x, y), key = b.sy < a.sy ? `${base}_back` : base;
+        if (Math.abs(b.sx - a.sx) > 1) spr.setFlipX(b.sx < a.sx);
+        if (this.textures.exists(`u_${key}`) && spr.anims.currentAnim?.key !== `a_${key}`) { spr.setTexture(`u_${key}`); spr.play(`a_${key}`); }
+      }
       await new Promise<void>(res => this.tweens.addCounter({
         from: 0, to: 1, duration: 120,
         onUpdate: tw => { const k = tw.getValue() ?? 0; const a = toScreen(this.view, from.x, from.y), b = toScreen(this.view, x, y); this.avatar.setPosition(a.sx + (b.sx - a.sx) * k, a.sy + (b.sy - a.sy) * k - 2); },
@@ -192,7 +197,7 @@ export class WorldScene extends Scene {
       }));
       this.me = { x, y }; this.placeAvatar();
     }
-    if (spr) { spr.stop(); spr.setFrame(0); }
+    if (spr) { spr.stop(); spr.setTexture(`u_${base}`, 0); }
   }
 
   private async click(x: number, y: number) {

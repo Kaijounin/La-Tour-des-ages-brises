@@ -3,7 +3,7 @@
 import { Textures, type Scene } from 'phaser';
 import manifest from './sprites.generated.json';
 
-export interface UnitSheet { w: number; h: number; n: number; fps: number; mode: 'walk' | 'idle' }
+export interface UnitSheet { w: number; h: number; n: number; fps: number; mode: 'walk' | 'idle' | 'pose'; foot: number; top: number }
 export const UNITS = manifest.units as Record<string, UnitSheet>;
 export const TILE_KEYS = manifest.tiles as string[];
 
@@ -28,6 +28,11 @@ export function initSprites(scene: Scene) {
   tex.get('tiles').setFilter(Textures.FilterMode.NEAREST);
   for (const [k, u] of Object.entries(UNITS)) {
     tex.get(`u_${k}`).setFilter(Textures.FilterMode.NEAREST);
+    if (u.mode === 'pose') {
+      // poses des héros : 0-3 attaque, 4 coup reçu, 5 à terre, 6 concentration
+      scene.anims.create({ key: `a_${k}_attack`, frames: scene.anims.generateFrameNumbers(`u_${k}`, { start: 0, end: 3 }), frameRate: 14, repeat: 0 });
+      continue;
+    }
     scene.anims.create({ key: `a_${k}`, frames: scene.anims.generateFrameNumbers(`u_${k}`, { start: 0, end: u.n - 1 }), frameRate: u.fps, repeat: -1, yoyo: u.mode === 'idle' });
   }
 }
