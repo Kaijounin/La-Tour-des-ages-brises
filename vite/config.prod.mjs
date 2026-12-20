@@ -17,6 +17,8 @@ const phasermsg = () => {
 }   
 
 export default defineConfig({
+    // version affichée dans les rapports de bug (commit publié par GitHub)
+    define: { __BUILD__: JSON.stringify((process.env.GITHUB_SHA || 'dev').slice(0, 7)) },
     base: './',
     logLevel: 'warning',
     build: {

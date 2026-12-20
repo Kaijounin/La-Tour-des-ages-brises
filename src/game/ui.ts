@@ -9,12 +9,17 @@ const root = () => document.getElementById('ui')!;
 export function showScreen(html: string, onAct: (act: string, el: HTMLElement) => void) {
   const r = root();
   r.innerHTML = `<div class="screen"><div class="panel">${html}</div></div>`;
+  onScreen?.(r.querySelector('h1')?.textContent ?? '');
   r.querySelectorAll<HTMLElement>('[data-act]').forEach(el => el.addEventListener('click', ev => {
     ev.stopPropagation();
     if ((el as HTMLButtonElement).disabled) return;
     onAct(el.dataset.act!, el);
   }));
 }
+
+/** Écouteur des écrans ouverts (fil d'Ariane des rapports de bug). */
+let onScreen: ((title: string) => void) | null = null;
+export function setScreenListener(fn: (title: string) => void) { onScreen = fn; }
 
 export function hideScreen() { root().innerHTML = ''; }
 export const screenOpen = () => !!root().firstElementChild;

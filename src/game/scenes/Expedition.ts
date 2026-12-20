@@ -9,6 +9,7 @@ import type { Battle, BattleEvent, Entity } from '../../core';
 import { depthOf, TH, TW, toCell, toScreen, type IsoView } from '../iso';
 import { attachGestures } from '../gestures';
 import { esc, hideScreen, playVoice, screenOpen, setMenuButton, showScreen } from '../ui';
+import { crumb, setReportContext } from '../bugReport';
 import { addRecord, profile, saveProfile, settings, submitScore } from '../save';
 import { diamond, diamondPath, drawObstacle, drawSkirt, drawTile } from '../draw';
 import { TUTO_RECAP, TUTO_STEPS, type TutoState } from '../../data/tutorial';
@@ -77,6 +78,10 @@ export class ExpeditionScene extends Scene {
   /** Propriétaire de chaque consommable du sac (pour rendre à chacun ce qui reste). */
   private bagOwn: Record<string, number[]> = {};
   private seq = 0;
+  /** Pour les rapports de bug : graine, état de départ et actions jouées (de quoi rejouer la partie). */
+  private seed = 0;
+  private startSnap: unknown = null;
+  private actLog: unknown[] = [];
   /** Tutoriel en cours : étape et actions déjà faites. */
   private tuto: { i: number; f: Record<string, boolean> } | null = null;
   private tutoMark: GameObjects.Text | null = null;
@@ -115,9 +120,10 @@ export class ExpeditionScene extends Scene {
     this.scale.on('resize', this.onResize, this);
     this.events.once('shutdown', () => this.scale.off('resize', this.onResize, this));
     this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => this.onKey(ev.key));
-    this.events.once('shutdown', () => { setMenuButton(null); if (this.coop?.online) net.reset(); hud.innerHTML = ''; hud.classList.remove('combat'); for (const w of this.infoWins) w.el.remove(); this.infoWins = []; });
+    this.events.once('shutdown', () => { setMenuButton(null); setReportContext(null); if (this.coop?.online) net.reset(); hud.innerHTML = ''; hud.classList.remove('combat'); for (const w of this.infoWins) w.el.remove(); this.infoWins = []; });
     this.setFast(this.fast, true);
     setMenuButton('⏸', 'Pause et réglages', () => this.pause());
+    setReportContext(() => this.reportContext(), () => { if (this.exp.phase === 'battle') hideScreen(); else this.renderPhase(); });
     if (import.meta.env.DEV) (window as unknown as { scene: unknown }).scene = this;
     this.newExpedition();
   }
@@ -184,6 +190,7 @@ export class ExpeditionScene extends Scene {
     this.applyAuto(this.exp.party[0]);
     this.float(this.scale.width / 2, 110, this.autoHero ? '🤖 IA aux commandes' : '🎮 Vous reprenez la main', '#ffe9a8', 20);
     if (this.autoHero) this.selectSpell(null);
+    this.actLog.push({ t: 'ia-heros', on: this.autoHero, w: this.exp.wave, tour: this.battle?.cur?.name });
     this.kick();
     this.refreshBar();
     if (screenOpen() && this.exp.phase === 'levelup') this.renderPhase();
@@ -202,7 +209,9 @@ export class ExpeditionScene extends Scene {
   private newExpedition() {
     hideScreen(); this.sub = null; this.ended = false; this.endNote = ''; this.recorded = false; this.abandoned = false; this.best = 0;
     this.factory = C.newFactory();
-    if (this.coop) this.rng = new C.Rng(this.coop.seed);
+    this.seed = this.coop ? this.coop.seed : (Math.random() * 4294967296) >>> 0;
+    this.rng = new C.Rng(this.seed);
+    this.actLog = [];
     const p = profile();
     let bag = this.tuto ? { potion: 1 } : this.startBag ?? { potion: 1, bomb: 1 };
     this.bagOwn = {};
@@ -222,6 +231,14 @@ export class ExpeditionScene extends Scene {
     const mine = this.exp.party.find(h => h.owner === this.localPid) ?? this.exp.party[0];
     this.rec = this.tuto ? null : new C.Recorder(mine, this.dungeon, this.coop ? (this.coop.online ? 'coop en ligne' : 'coop locale') : this.persistent ? 'aventure' : this.solo === 'team' ? 'équipe' : 'solo');
     if (this.coop?.online) this.wireNet();
+    this.startSnap = structuredClone({
+      dungeon: this.dungeon, mode: this.tuto ? 'tuto' : this.coop ? (this.coop.online ? 'coop en ligne' : 'coop locale') : this.persistent ? 'aventure' : `accès direct (${this.solo})`,
+      autoHero: this.autoHero, bag: this.exp.bag, team: this.coop?.team,
+      party: this.exp.party.map(h => ({ kind: h.kind, name: h.name, lvl: h.lvl, xp: h.xp, pend: h.pend, picks: h.picks, trait: h.trait, controller: h.controller, stance: h.stance, ai: h.ai, owner: h.owner, equip: Object.values(h.equip).filter(Boolean) })),
+      armory: this.exp.armory, scale: this.persistent,
+      inv: this.exp.inv
+    });
+    crumb(`expédition : ${this.dungeon} (graine ${this.seed})`);
     this.exp.start();
     if (this.tuto) { this.tuto = { i: 0, f: {} }; this.tutoRender(); }
     this.play();
@@ -910,6 +927,17 @@ export class ExpeditionScene extends Scene {
     return 'action inconnue';
   }
 
+  /** Ce qui est joint à un rapport de bug : de quoi comprendre et rejouer la partie. */
+  private reportContext() {
+    const x = this.exp, b = this.battle;
+    return {
+      scene: 'expedition', seed: this.seed, start: this.startSnap, actions: this.actLog,
+      now: { wave: x.wave, phase: x.phase, rooms: x.rooms, endless: x.endless, roomType: x.roomType, playing: this.playing, queue: this.queue.length, selected: this.selected, zoom: this.view.z, rot: this.view.rot },
+      battle: b ? { result: b.result, cur: b.cur?.name, ents: b.ents.map(e => ({ id: e.id, n: e.name, k: e.kind, team: e.team, x: e.x, y: e.y, hp: e.hp, max: e.maxHp, en: e.en, alive: e.alive, ctl: e.controller, owner: e.owner })) } : null,
+      online: this.coop?.online ? { role: net.role, seq: this.seq, desync: net.desync, connected: net.connected } : undefined
+    };
+  }
+
   /** Point d'entrée de toutes les actions de joueur. */
   private dispatch(a: GameAct) {
     a.pid = this.online ? net.localPid : (this.battle?.cur?.owner ?? 0);
@@ -968,6 +996,8 @@ export class ExpeditionScene extends Scene {
   /** Applique une action validée (identique chez l'hôte et l'invité). */
   private applyGame(a: GameAct) {
     const x = this.exp, b = this.battle;
+    this.actLog.push({ ...a, w: x.wave }); if (this.actLog.length > 600) this.actLog.shift();
+    crumb(`action ${a.t}${'x' in a ? ` ${a.x},${a.y}` : ''}${'sid' in a ? ` ${a.sid}` : ''}${'i' in a ? ` #${a.i}` : ''} (salle ${x.wave})`);
     switch (a.t) {
       case 'move': case 'cast': case 'end':
         if (!b) return;

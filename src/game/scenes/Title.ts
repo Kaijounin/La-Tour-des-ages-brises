@@ -5,6 +5,7 @@ import * as C from '../../core';
 import { DUNGEONS, KINDS, PROLOGUE, RES, SPELLS } from '../../data';
 import { bestScore, profile, saveProfile, settings, wipeProfile } from '../save';
 import { showStats } from '../statsScreen';
+import { crumb, setReportContext } from '../bugReport';
 import { startCoop } from '../coopStart';
 import { esc, hideScreen, playVoice, showScreen } from '../ui';
 
@@ -15,6 +16,8 @@ export class TitleScene extends Scene {
 
   create() {
     document.getElementById('hud')!.innerHTML = '';
+    crumb('accueil');
+    setReportContext(() => ({ scene: 'accueil', page: this.page }), () => (this.page === 'settings' ? this.settings() : this.home()));
     this.home();
   }
 

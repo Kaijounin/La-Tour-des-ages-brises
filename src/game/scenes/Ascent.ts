@@ -8,6 +8,7 @@ import { TH, TW, toCell, toScreen, type IsoView } from '../iso';
 import { attachGestures } from '../gestures';
 import { profile, saveProfile } from '../save';
 import { esc, screenOpen } from '../ui';
+import { crumb, setReportContext } from '../bugReport';
 
 export class AscentScene extends Scene {
   private a!: C.Ascent;
@@ -53,7 +54,9 @@ export class AscentScene extends Scene {
       if (ev.key === ' ' || ev.key === 'w' || ev.key === 'W') this.step(0, 0, true);
       if (ev.key === 'Escape') this.scene.start('World');
     });
-    this.events.once('shutdown', () => { document.getElementById('hud')!.innerHTML = ''; });
+    crumb('ascension');
+    setReportContext(() => ({ scene: 'ascension', t: this.a.t, x: this.a.x, y: this.a.y, falls: this.a.falls }));
+    this.events.once('shutdown', () => { setReportContext(null); document.getElementById('hud')!.innerHTML = ''; });
     this.draw(); this.hud();
   }
 

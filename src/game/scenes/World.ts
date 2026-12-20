@@ -10,6 +10,7 @@ import { depthOf, toCell, toScreen, type IsoView } from '../iso';
 import { attachGestures } from '../gestures';
 import { bestScore, profile, saveProfile } from '../save';
 import { showStats } from '../statsScreen';
+import { crumb, setReportContext } from '../bugReport';
 import { startCoop } from '../coopStart';
 import { esc, hideScreen, screenOpen, setMenuButton, showScreen } from '../ui';
 
@@ -79,7 +80,12 @@ export class WorldScene extends Scene {
     this.hud();
     this.time.addEvent({ delay: 1000, loop: true, callback: () => { this.refreshNodes(); this.hint(); } });
     setMenuButton('☰', 'Menu : accueil et paramètres', () => { if (!screenOpen()) this.scene.start('Title'); });
-    this.events.once('shutdown', () => { setMenuButton(null); document.getElementById('hud')!.innerHTML = ''; });
+    crumb(`monde : étage ${p.cur}`);
+    setReportContext(() => {
+      const q = profile();
+      return { scene: 'monde', floor: q.cur, pos: this.me, asc: q.asc, down: q.down, roster: q.roster.map(b => ({ kind: b.kind, lvl: b.lvl, picks: b.picks.length, equip: b.equip.map(i => i.id) })), team: q.team, res: q.res, cons: q.cons, inv: q.inv, stats: q.stats };
+    }, () => this.close());
+    this.events.once('shutdown', () => { setMenuButton(null); setReportContext(null); document.getElementById('hud')!.innerHTML = ''; });
     if (import.meta.env.DEV) (window as unknown as { world: unknown }).world = this;
     if (this.openPortal) { const dg = this.openPortal; this.openPortal = null; this.bag = C.defaultBag(p); this.portal(dg); }
   }
