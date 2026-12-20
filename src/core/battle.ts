@@ -96,19 +96,31 @@ export class Battle {
   begin(maxTurns = TURN_LIMIT) { this.turnIdx = 0; this.startTurn(this.order[0]); this.advance(maxTurns); }
 
   /** Faut-il attendre une décision humaine ? */
+  /** Tours joués d'affilée sans humain (limite des combats sans issue). */
+  aiStreak = 0;
+  /** advance() s'est arrêté avant le tour d'un héros suivi. */
+  held = false;
   waitingHuman() { return this.result === 'play' && !!this.cur && this.cur.alive && this.cur.controller === 'human'; }
 
   /** Joue les tours de l'IA jusqu'à ce qu'un humain doive jouer ou que le combat finisse. */
   advance(maxTurns = TURN_LIMIT) {
-    let n = 0;
+    // reprise après un arrêt sur un héros « suivi » : le compteur de tours sans humain continue
+    if (!(this.held && this.cur?.watch && this.cur.controller !== 'human')) this.aiStreak = 0;
+    this.held = false;
     this.exhausted = false;
-    while (this.result === 'play' && this.cur && !(this.cur.alive && this.cur.controller === 'human') && n++ < maxTurns) {
+    let first = true;
+    while (this.result === 'play' && this.cur && !(this.cur.alive && this.cur.controller === 'human')) {
+      // héros joué par l'IA mais suivi par le joueur : on s'arrête avant son tour suivant,
+      // pour que l'écran rattrape le combat et que le joueur puisse reprendre la main à temps
+      if (!first && this.cur.alive && this.cur.watch) { this.held = true; return; }
+      if (this.aiStreak++ >= maxTurns) break;
+      first = false;
       const e = this.cur;
       if (e.alive) { this.aiTurn(e); if (this.result !== 'play') return; this.endAiTurn(e); if (this.result !== 'play') return; }
       this.nextTurn();
     }
     // arrêt sur la limite de tours alors que seule l'IA joue : combat sans issue
-    if (this.result === 'play' && n > maxTurns) this.exhausted = true;
+    if (this.result === 'play' && this.aiStreak > maxTurns) this.exhausted = true;
   }
 
   checkEnd() {

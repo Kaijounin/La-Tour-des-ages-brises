@@ -14,6 +14,8 @@ export interface Hot { heal: number; turns: number; src: number }
 export interface Entity {
   id: number; kind: string; name: string; emoji: string; team: Team;
   controller: 'human' | 'ai'; ai?: 'melee' | 'ranged' | 'support';
+  /** Joué par l'IA à la place du joueur : le combat s'arrête avant chacun de ses tours (voir Battle.advance). */
+  watch?: boolean;
   x: number; y: number;
   hp: number; maxHp: number;
   /** Énergie ⚡ : réserve unique (déplacement + sorts). */

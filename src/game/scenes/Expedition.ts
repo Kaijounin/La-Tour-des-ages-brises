@@ -99,7 +99,7 @@ export class ExpeditionScene extends Scene {
     this.tuto = this.dungeon === 'tuto' ? { i: 0, f: {} } : null;
     this.autoHero = settings.autoHero; this.fast = settings.fast;
     this.tutoMark = null;
-    this.queue = []; this.playing = false; this.disp.clear(); this.battle = null; this.infoWins = [];
+    this.queue = []; this.playing = false; this.paused = false; this.disp.clear(); this.battle = null; this.infoWins = [];
     this.selected = null; this.hover = null; this.sub = null; this.view.rot = 0; this.view.z = 1;
   }
 
@@ -178,8 +178,8 @@ export class ExpeditionScene extends Scene {
   }
 
   private applyAuto(h: Entity) {
-    if (this.autoHero) { h.controller = 'ai'; h.stance = 'agressif'; h.ai = STANCES.agressif.ai; }
-    else { h.controller = 'human'; h.stance = undefined; }
+    if (this.autoHero) { h.controller = 'ai'; h.stance = 'agressif'; h.ai = STANCES.agressif.ai; h.watch = true; }
+    else { h.controller = 'human'; h.stance = undefined; h.watch = undefined; }
   }
 
   /** Active ou coupe l'IA sur votre héros ; elle reprend la main tout de suite si c'est son tour. */
@@ -289,9 +289,13 @@ export class ExpeditionScene extends Scene {
     this.tutoCheck();
     this.kick();
     if (this.humanTurn() && this.battle?.cur) { this.pendingTap = null; this.focusOn(this.battle.cur.x, this.battle.cur.y); }
+    if (this.paused) return;               // la pause reste ouverte ; « Reprendre » affichera la suite
     if (this.exp.phase === 'battle') { hideScreen(); return; }
     this.renderPhase();
   }
+  /** Animations encore en cours : l'écran ne doit pas montrer la suite avant qu'elles finissent. */
+  private get animating() { return this.playing || this.queue.length > 0; }
+  private paused = false;
 
   private apply(ev: BattleEvent): number {
     const D = (e: Entity) => this.disp.get(e.id) ?? this.addDisp(e);
@@ -723,6 +727,7 @@ export class ExpeditionScene extends Scene {
   private pause(again = false) {
     const x = this.exp;
     if ((screenOpen() && !again && x.phase === 'battle') || x.phase === 'won' || x.phase === 'lost') return;
+    this.paused = true;
     const row = (id: string, on: boolean, n: string, d: string) => `<div class="toggle${on ? ' on' : ''}" data-act="${id}"><span><b>${n}</b><br><small style="opacity:.75">${d}</small></span><span class="sw"></span></div>`;
     showScreen(`<h1>⏸️ Pause</h1><p class="sub">${DUNGEONS[x.dungeon].icon} ${esc(DUNGEONS[x.dungeon].name)} · salle ${x.wave} sur ${x.rooms}</p>
       <div class="list">
@@ -736,7 +741,11 @@ export class ExpeditionScene extends Scene {
     act => {
       const again = () => this.pause(true);
       switch (act) {
-        case 'resume': if (x.phase === 'battle') { hideScreen(); this.refreshBar(); } else this.renderPhase(); return;
+        case 'resume':
+          this.paused = false;
+          if (x.phase === 'battle' || this.animating) { hideScreen(); this.refreshBar(); if (!this.animating) this.kick(); }
+          else this.renderPhase();
+          return;
         case 'auto': this.toggleAuto(); again(); return;
         case 'fast': this.setFast(!this.fast, true); again(); return;
         case 'rooms': settings.autoRooms = !settings.autoRooms; again(); return;
@@ -745,7 +754,7 @@ export class ExpeditionScene extends Scene {
         case 'zfit': this.userZoom = false; this.cameras.main.setScroll(0, 0); this.layout(); return;
         case 'rl': this.rotate(-1); return;
         case 'rr': this.rotate(1); return;
-        case 'quit': this.dispatch({ t: 'abandon' }); return;
+        case 'quit': this.paused = false; this.dispatch({ t: 'abandon' }); return;
       }
     });
     this.refreshTip();
@@ -754,6 +763,9 @@ export class ExpeditionScene extends Scene {
   // ------------------------------------------------------------ écrans entre les combats
 
   private renderPhase() {
+    // jamais d'écran entre deux salles pendant que le combat précédent s'anime encore :
+    // afterAnimations() l'affichera à la fin
+    if (this.animating && this.exp.phase !== 'won' && this.exp.phase !== 'lost') { if (!this.paused) hideScreen(); if (!this.playing) this.play(); return; }
     this.renderPhaseScreen();
     this.refreshTip();
     // Mode test : quand l'IA joue toute l'équipe, elle choisit aussi entre les salles.
