@@ -195,6 +195,7 @@ export class WorldScene extends Scene {
         : '<b>🌀 La Faille</b> · une déchirure dans le ciel. Derrière : l\'Ascension, puis le Gardien des Âges.';
       return;
     }
+    if (o.type === 'dummy') { el.innerHTML = '<b>🎯 Mannequin d\'entraînement</b> · lance le tutoriel : un combat guidé pour apprendre les bases.'; return; }
     el.innerHTML = `<b>${ICON[o.type]} ${o.type === 'barracks' && profile().cur === 2 ? 'Le Bureau des recrues' : NAME[o.type]}</b>`;
   }
 
@@ -229,6 +230,7 @@ export class WorldScene extends Scene {
         if (p.asc[1]) { this.bag = C.defaultBag(p); this.portal('gardien'); return; }
         this.scene.start('Ascent'); return;
       case 'locked': this.float(o.x, o.y, `🔒 ${o.n} : bientôt`, '#ffd85a'); return;
+      case 'dummy': this.scene.start('Expedition', { dungeon: 'tuto' }); return;
       default: this.float(o.x, o.y, '🔒 Bientôt', '#ffd85a');
     }
   }

@@ -102,3 +102,10 @@ body {
 #ui .voice.gl { color: #ff7ad9; text-shadow: 2px 0 #00e5ff, -2px 0 #ff2a6d; font-family: ui-monospace, monospace; }
 @keyframes glitch { 0% { transform: translate(0); filter: hue-rotate(0); } 50% { transform: translate(-6px, 3px) skewX(4deg); filter: hue-rotate(120deg); } 100% { transform: translate(5px, -2px); filter: hue-rotate(260deg); } }
 #hud .chips button { pointer-events: auto; font: inherit; font-weight: 700; padding: 4px 10px; border-radius: 8px; border: none; background: #f0b23a; color: #3a2400; cursor: pointer; }
+.cb.cons { background: #1f3a24; border-color: #5fe36a55; }
+#xTuto { position: absolute; left: 12px; top: 96px; width: min(380px, 92vw); padding: 12px 14px; border-radius: 14px; background: #1a2a1ef2; border: 2px solid #ffd85a; pointer-events: auto; font-size: 14px; line-height: 1.45; box-shadow: 0 8px 24px #0008; }
+#xTuto .tt-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-weight: 800; color: #ffe27a; font-size: 12px; }
+#xTuto button { font: inherit; font-weight: 700; border: none; border-radius: 8px; padding: 5px 10px; cursor: pointer; background: #ffffff22; color: #fff; font-size: 12px; }
+#xTuto .tt-btns { text-align: right; margin-top: 8px; } #xTuto .tt-btns button { background: #f0b23a; color: #3a2400; font-size: 14px; }
+.tuto-hl { animation: tutohl 1s ease-in-out infinite; outline: 3px solid #ffd85a; outline-offset: 2px; }
+@keyframes tutohl { 50% { outline-color: #ffd85a33; box-shadow: 0 0 18px #ffd85a; } }

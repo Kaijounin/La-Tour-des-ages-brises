@@ -3,13 +3,14 @@
 // puis affiche l'écran de la phase en cours (niveau, portes, feu de camp, événement, forge…).
 import { Scene, type GameObjects } from 'phaser';
 import * as C from '../../core';
-import { DUNGEONS, FLOOR2_VOICE, RES, ROOMS, RULES, SPELLS, STANCES } from '../../data';
+import { CONS, DUNGEONS, FLOOR2_VOICE, RES, ROOMS, RULES, SPELLS, STANCES } from '../../data';
 const RULES_LIMITS = RULES.limits;
 import type { Battle, BattleEvent, Entity } from '../../core';
 import { depthOf, TH, TW, toCell, toScreen, type IsoView } from '../iso';
 import { esc, hideScreen, playVoice, screenOpen, showScreen } from '../ui';
 import { profile, saveProfile, settings } from '../save';
 import { diamond, diamondPath, drawObstacle, drawSkirt, drawTile } from '../draw';
+import { TUTO_RECAP, TUTO_STEPS, type TutoState } from '../../data/tutorial';
 import { cellHtml, cellTitle, entityHtml, statusIcons, tipHtml, type InfoCtx } from '../combatInfo';
 import { ForgeUI, type ForgeView } from '../forgeUi';
 
@@ -53,6 +54,9 @@ export class ExpeditionScene extends Scene {
   private persistent = false;
   private startBag: Record<string, number> | null = null;
   private ended = false;
+  /** Tutoriel en cours : étape et actions déjà faites. */
+  private tuto: { i: number; f: Record<string, boolean> } | null = null;
+  private tutoMark: GameObjects.Text | null = null;
   private endNote = '';
 
   constructor() { super('Expedition'); }
@@ -61,7 +65,9 @@ export class ExpeditionScene extends Scene {
     this.dungeon = data.dungeon ?? 'foret';
     this.persistent = !!data.persistent;
     this.startBag = data.bag ?? null;
+    this.tuto = this.dungeon === 'tuto' ? { i: 0, f: {} } : null;
     this.autoHero = settings.autoHero; this.fast = settings.fast;
+    this.tutoMark = null;
     this.queue = []; this.playing = false; this.disp.clear(); this.battle = null; this.infoWins = [];
     this.selected = null; this.hover = null; this.sub = null; this.view.rot = 0; this.view.z = 1;
   }
@@ -92,6 +98,11 @@ export class ExpeditionScene extends Scene {
 
   /** Expédition sauvegardée : l'équipe de la Caserne. Accès direct : une équipe temporaire. */
   private makeParty() {
+    if (this.tuto) {
+      const h = C.makeEntity(this.factory, 'lame', 0, 0, 'hero');
+      const p = profile(); h.name = p.started ? C.heroBuild(p).name : 'Vous';
+      return [h];
+    }
     if (this.persistent) {
       const team = C.teamOf(profile(), this.factory);
       this.applyAuto(team[0]);
@@ -140,11 +151,12 @@ export class ExpeditionScene extends Scene {
     const p = profile();
     this.exp = new C.Expedition({
       rng: this.rng, factory: this.factory, dungeon: this.dungeon, party: this.makeParty(),
-      bag: this.startBag ?? { potion: 1, bomb: 1 },
+      bag: this.tuto ? { potion: 1 } : this.startBag ?? { potion: 1, bomb: 1 },
       ...(this.persistent ? { inv: { ...p.inv }, armory: structuredClone(p.armory) } : {}),
       emit: ev => this.queue.push(ev), onRoom: b => this.setupRoom(b)
     });
     this.exp.start();
+    if (this.tuto) { this.tuto = { i: 0, f: {} }; this.tutoRender(); }
     this.play();
   }
 
@@ -188,6 +200,7 @@ export class ExpeditionScene extends Scene {
     this.refreshHud();
     this.refreshBar();
     this.refreshInfos();
+    this.tutoCheck();
     if (this.exp.phase === 'battle') { hideScreen(); return; }
     this.renderPhase();
   }
@@ -195,14 +208,14 @@ export class ExpeditionScene extends Scene {
   private apply(ev: BattleEvent): number {
     const D = (e: Entity) => this.disp.get(e.id) ?? this.addDisp(e);
     switch (ev.type) {
-      case 'turn': this.refreshHud(ev.e); this.refreshBar(); return ev.e.controller === 'human' ? 0 : 120;
+      case 'turn': if (this.tuto?.f.endturn && ev.e.team === 'hero') this.tuto.f.turn2 = true; this.refreshHud(ev.e); this.refreshBar(); return ev.e.controller === 'human' ? 0 : 120;
       case 'move': {
         const d = D(ev.e), steps = ev.path.slice(), dur = ev.how === 'leap' ? 300 : ev.how === 'walk' ? 110 : 90;
         const stepTo = () => { const s = steps.shift(); if (s) this.tweens.add({ targets: d, x: s[0], y: s[1], duration: dur, onComplete: stepTo }); };
         stepTo();
         return ev.path.length * dur + 30;
       }
-      case 'cast': return this.castFx(ev.c, ev.sid, ev.tx, ev.ty);
+      case 'cast': if (this.tuto && ev.c.team === 'hero') this.tuto.f[ev.sid] = true; return this.castFx(ev.c, ev.sid, ev.tx, ev.ty);
       case 'hit': { const d = D(ev.tgt); d.hp = Math.max(0, d.hp - ev.dmg); { const q = toScreen(this.view, d.x, d.y); this.burst(q.sx, q.sy - 16 * this.view.z, ev.crit ? 14 : 7, ev.crit ? [0xffe040, 0xffffff] : [0xff6a5a, 0xffd0c0], 120); } this.floatOn(ev.tgt, `-${ev.dmg}`, ev.crit ? '#ffe040' : '#ff6a5a', ev.crit ? 26 : 20); this.cameras.main.shake(ev.crit ? 160 : 80, ev.crit ? 0.006 : 0.003); return 200; }
       case 'heal': { if (ev.amount <= 0) return 0; const d = D(ev.e); d.hp = Math.min(ev.e.maxHp, d.hp + ev.amount); this.floatOn(ev.e, `+${ev.amount}`, '#6bff7a', 17); return 140; }
       case 'shield': this.floatOn(ev.tgt, `🛡️ -${ev.absorbed}`, '#8fd8ff', 15); return 120;
@@ -308,6 +321,7 @@ export class ExpeditionScene extends Scene {
   private endTurn() {
     if (!this.humanTurn()) return;
     this.selectSpell(null);
+    if (this.tuto) this.tuto.f.endturn = true;
     this.battle!.humanEndTurn();
     this.exp.afterBattleStep();
     this.play();
@@ -376,10 +390,15 @@ export class ExpeditionScene extends Scene {
       const ok = C.apOf(h) >= sp.cost && !cd && !(sp.perTurn && RULES_LIMITS && (h.casts[sid] || 0) >= sp.perTurn) && (!item || (b.bag[sid] || 0) > 0);
       return `<button class="cb${this.selected === sid ? ' sel' : ''}" data-sid="${sid}" ${ok ? '' : 'disabled'} title="${esc(sp.desc ?? '')}"><small>${i + 1}</small>${sp.icon ?? '✦'}<span>${esc(sp.name)}</span><em>${sp.cost}⚡${cd ? ` · ⏳${cd}` : ''}${item ? ` · ×${b.bag[sid] || 0}` : ''}</em></button>`;
     }).join('');
-    bar.innerHTML = `<div class="pips" title="Énergie ⚡ : jaune = ce tour, bleu = réserve">${pips}<b>${h.en}</b></div>${spells}<button class="cb ai" data-ai>${this.autoHero ? '🤖 IA : oui' : '🤖 IA'}</button><button class="cb end" data-end>Fin du tour<small>E</small></button>`;
+    const cons = CONS.map(c => c.id).filter(id => (b.bag[id] || 0) > 0).map(sid => {
+      const sp = SPELLS[sid], ok = C.apOf(h) >= sp.cost;
+      return `<button class="cb cons${this.selected === sid ? ' sel' : ''}" data-sid="${sid}" ${ok ? '' : 'disabled'} title="${esc(sp.desc ?? '')}">${sp.icon ?? '✦'}<span>${esc(sp.name)}</span><em>${sp.cost}⚡ · ×${b.bag[sid]}</em></button>`;
+    }).join('');
+    bar.innerHTML = `<div class="pips" title="Énergie ⚡ : jaune = ce tour, bleu = réserve">${pips}<b>${h.en}</b></div>${spells}${cons}<button class="cb ai" data-ai>${this.autoHero ? '🤖 IA : oui' : '🤖 IA'}</button><button class="cb end" data-end>Fin du tour<small>E</small></button>`;
     bar.querySelectorAll<HTMLElement>('[data-sid]').forEach(el => el.addEventListener('click', () => this.selectSpell(el.dataset.sid!)));
     bar.querySelector('[data-end]')!.addEventListener('click', () => this.endTurn());
     bar.querySelector('[data-ai]')!.addEventListener('click', () => this.toggleAuto());
+    this.tutoHl();
     const sp = this.selected ? SPELLS[this.selected] : null, th = b.threatBy[h.id];
     line.innerHTML = `${h.emoji} <b>${esc(h.name)}</b> · ❤️ ${h.hp}/${h.maxHp}${h.shield ? ` · 🛡️ ${h.shield}` : ''}${th && th.max > 0 ? ` · <span style="color:#ff8a7a">⚠️ menace ${th.min}–${th.max}</span>` : ''} — ` +
       (sp ? `${esc(sp.desc ?? '')} <span style="opacity:.6">(clic droit ou Échap pour annuler)</span>` : 'cliquez une case éclairée pour vous déplacer, ou choisissez un sort (1–9).');
@@ -388,6 +407,7 @@ export class ExpeditionScene extends Scene {
   private refreshTip() {
     const tip = document.getElementById('xTip'); if (!tip) return;
     const b = this.battle, e = b && this.hover && this.exp.phase === 'battle' && !screenOpen() ? C.entAt(b.board, this.hover.x, this.hover.y) : null;
+    if (e?.kind === 'bouf' && this.tuto && !this.tuto.f.hoverBouf) { this.tuto.f.hoverBouf = true; this.tutoCheck(); }
     if (!e) { tip.style.display = 'none'; }
     else { tip.style.display = 'block'; tip.innerHTML = tipHtml(e, this.infoCtx()); }
     // coût du chemin survolé
@@ -449,6 +469,44 @@ export class ExpeditionScene extends Scene {
   }
   private refreshInfos() { for (const w of this.infoWins) this.refreshInfo(w); }
   private closeInfos() { for (const w of this.infoWins) w.el.remove(); this.infoWins = []; }
+
+  // ------------------------------------------------------------ tutoriel
+
+  private tutoState(): TutoState {
+    const b = this.battle, h = this.exp.party[0];
+    const alive: Record<string, boolean> = {};
+    for (const e of b?.ents ?? []) if (e.team === 'mob') alive[e.kind] = alive[e.kind] || e.alive;
+    return { hero: { x: h.x, y: h.y }, alive, f: this.tuto!.f };
+  }
+
+  private tutoRender() {
+    if (!this.tuto) return;
+    const hud = document.getElementById('hud'); if (!hud) return;
+    let el = document.getElementById('xTuto');
+    if (!el) { el = document.createElement('div'); el.id = 'xTuto'; hud.appendChild(el); }
+    const st = TUTO_STEPS[this.tuto.i];
+    el.innerHTML = `<div class="tt-head"><span>🎓 Étape ${this.tuto.i + 1} / ${TUTO_STEPS.length}</span><button data-q>Quitter le tutoriel ✕</button></div><div>${st.t}</div>${st.next ? '<div class="tt-btns"><button data-n>Suivant ▶</button></div>' : ''}`;
+    el.querySelector('[data-q]')!.addEventListener('click', () => { hideScreen(); this.scene.start(profile().started ? 'World' : 'Title'); });
+    el.querySelector('[data-n]')?.addEventListener('click', () => this.tutoAdvance());
+    this.tutoHl();
+  }
+  private tutoHl() {
+    document.querySelectorAll('.tuto-hl').forEach(x => x.classList.remove('tuto-hl'));
+    const st = this.tuto ? TUTO_STEPS[this.tuto.i] : null;
+    if (st?.hl) document.querySelectorAll(st.hl).forEach(x => x.classList.add('tuto-hl'));
+  }
+  private tutoAdvance() { if (!this.tuto) return; this.tuto.i = Math.min(TUTO_STEPS.length - 1, this.tuto.i + 1); this.tutoRender(); }
+  private tutoCheck() {
+    if (!this.tuto || this.exp.phase !== 'battle') return;
+    // plusieurs étapes peuvent être accomplies d'un coup (fin du tour, puis tour des monstres)
+    while (this.tuto.i < TUTO_STEPS.length - 1 && TUTO_STEPS[this.tuto.i].done?.(this.tutoState())) this.tutoAdvance();
+  }
+  private tutoEnd(won: boolean) {
+    document.getElementById('xTuto')?.remove();
+    if (!won) { showScreen(`<h1>💀 Raté !</h1><p class="sub">Les monstres ont eu le dessus cette fois.</p><div class="row"><button class="btn" data-default data-act="tutoAgain">🔁 Recommencer le tutoriel</button><button class="btn alt" data-act="tutoOut">↩ Sortir</button></div>`, a => this.onAct(a)); return; }
+    try { localStorage.setItem('tour_tuto_done', '1'); } catch { /* stockage indisponible */ }
+    showScreen(`<h1>🎓 Tutoriel terminé !</h1><p class="sub">Vous connaissez les bases. Voici ce qui vous attend :</p><div class="list">${TUTO_RECAP.map(([t, d]) => `<div class="item"><span class="grow"><b>${t}</b><small>${d}</small></span></div>`).join('')}</div><div class="row"><button class="btn" data-default data-act="tutoOut">▶ Jouer</button></div>`, a => this.onAct(a));
+  }
 
   // ------------------------------------------------------------ pause
 
@@ -526,6 +584,7 @@ export class ExpeditionScene extends Scene {
       }
       case 'smith': this.renderForge(false); return;
       case 'won': case 'lost': {
+        if (this.tuto) { this.tutoEnd(x.phase === 'won'); return; }
         this.finish();
         const won = x.phase === 'won';
         const loot = Object.entries(x.inv).filter(([, n]) => n > 0).map(([k, n]) => `${resIcon(k)} ${n}`).join(' · ');
@@ -579,6 +638,8 @@ export class ExpeditionScene extends Scene {
       case 'back': this.sub = null; break;
       case 'new': this.dungeon = b; this.newExpedition(); return;
       case 'home': hideScreen(); this.scene.start('World'); return;
+      case 'tutoAgain': this.newExpedition(); return;
+      case 'tutoOut': hideScreen(); this.scene.start(profile().started ? 'World' : 'Title'); return;
       case 'retry': { const p = profile(); this.startBag = C.packBag(p, C.defaultBag(p)); saveProfile(p); this.newExpedition(); return; }
       case 'floor2': playVoice(FLOOR2_VOICE, () => { hideScreen(); this.scene.start('World'); }, { glitchAt: 2 }); return;
       case 'title': hideScreen(); this.scene.start('Title'); return;
@@ -623,6 +684,7 @@ export class ExpeditionScene extends Scene {
       }
     }
     if (this.hover) { g.lineStyle(2, 0xffffff, 0.6); this.diamondPath(g, this.hover.x, this.hover.y); g.strokePath(); }
+    this.drawTutoMarks(g);
     const items: { d: number; draw: () => void }[] = [];
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
       const t = b.board.grid[y][x].t;
@@ -633,6 +695,20 @@ export class ExpeditionScene extends Scene {
       items.push({ d: depthOf(this.view, d.x, d.y) + 0.1, draw: () => this.drawEnt(ge, e, d) });
     }
     items.sort((a, z) => a.d - z.d).forEach(i => i.draw());
+  }
+
+  private drawTutoMarks(g: GameObjects.Graphics) {
+    const st = this.tuto && this.exp.phase === 'battle' ? TUTO_STEPS[this.tuto.i] : null, pul = 0.5 + 0.5 * Math.sin(this.time.now / 200);
+    let label: { x: number; y: number; t: string } | null = null;
+    if (st?.cell) { g.fillStyle(0xffd85a, 0.25 + 0.25 * pul); this.diamond(g, st.cell.x, st.cell.y, 0.9); const q = toScreen(this.view, st.cell.x, st.cell.y); label = { x: q.sx, y: q.sy + 6, t: '⭐' }; }
+    if (st?.mob) {
+      const m = this.battle?.ents.find(e => e.kind === st.mob && e.alive), d = m && this.disp.get(m.id);
+      if (m && d) { const q = toScreen(this.view, d.x, d.y), r = 1 + 0.12 * Math.sin(this.time.now / 160); g.lineStyle(3, 0xffe27a, 1); g.strokeEllipse(q.sx, q.sy, 54 * r * this.view.z, 27 * r * this.view.z); label = { x: q.sx, y: q.sy - 62 * this.view.z + Math.sin(this.time.now / 200) * 4, t: '▼' }; }
+    }
+    if (label) {
+      this.tutoMark ??= this.add.text(0, 0, '', { fontSize: '20px', color: '#ffe27a', fontStyle: 'bold', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5, 1).setDepth(4500);
+      this.tutoMark.setText(label.t).setPosition(label.x, label.y).setVisible(true);
+    } else this.tutoMark?.setVisible(false);
   }
 
   private drawObstacle(g: GameObjects.Graphics, x: number, y: number, t: string) { drawObstacle(g, this.view, x, y, t, DUNGEONS[this.exp.dungeon].theme.tree, (this.battle!.board.grid[y][x].v as number) ?? 0.5); }

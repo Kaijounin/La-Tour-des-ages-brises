@@ -55,6 +55,7 @@ export class TitleScene extends Scene {
       ${row('autoHero', settings.autoHero, '🤖 L\'IA joue aussi votre héros', 'Aussi en jeu avec la touche P.')}
       ${row('fast', settings.fast, '⏩ Animations ×2,5', 'Aussi en jeu avec la touche V.')}
       ${row('autoRooms', settings.autoRooms, '🚪 Choix automatiques entre les salles', 'Quand l\'IA joue toute l\'équipe : portes, feu de camp et événements choisis au hasard.')}
+      <h3>Apprendre</h3><div class="row"><button class="btn alt" data-act="tuto">🎓 Tutoriel</button></div>
       <h3>Accès direct (héros temporaire, rien n'est sauvegardé)</h3>
       <div class="row">${['foret', 'marais'].map(d => `<button class="btn alt" data-act="direct:${d}">${DUNGEONS[d].icon} ${esc(DUNGEONS[d].name)}</button>`).join('')}</div>
       <h3>Aventure</h3>
@@ -66,6 +67,7 @@ export class TitleScene extends Scene {
       if (act === 'autoHero') settings.autoHero = !settings.autoHero;
       if (act === 'fast') settings.fast = !settings.fast;
       if (act === 'autoRooms') settings.autoRooms = !settings.autoRooms;
+      if (act === 'tuto') { hideScreen(); this.scene.start('Expedition', { dungeon: 'tuto' }); return; }
       if (act.startsWith('direct:')) { hideScreen(); this.scene.start('Expedition', { dungeon: act.slice(7), persistent: false }); return; }
       if (act === 'wipe') {
         if (Date.now() - this.wipeArm < 3000) { wipeProfile(); this.wipeArm = 0; }

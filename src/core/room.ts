@@ -88,6 +88,7 @@ export interface RoomOptions {
 /** Prépare une salle : carte, héros à gauche, monstres à droite, ordre de jeu. */
 export function createRoom(o: RoomOptions): { board: Board; order: Entity[] } {
   const { rng, factory, dungeon, wave, party } = o;
+  if (dungeon === 'tuto') return createTutoRoom(o);
   const rooms = o.rooms ?? 10, n = ROOM_SIZE;
   const board: Board = { cols: n, rows: n, grid: genMap(rng, dungeon, n), ents: [] };
   const walkCells = (f: (x: number, y: number) => boolean) => {
@@ -141,4 +142,25 @@ export function createRoom(o: RoomOptions): { board: Board; order: Entity[] } {
     if (el) { el.elite = true; el.maxHp = el.hp = Math.round(el.maxHp * 1.8); el.dmgMul *= 1.3; el.size *= 1.18; el.name = `★ ${el.name} (élite)`; }
   }
   return { board, order };
+}
+
+/** Salle du tutoriel : carte fixe, le héros en (2, 6), un Bouftor affaibli et un Gobelin archer. */
+export function createTutoRoom(o: RoomOptions): { board: Board; order: Entity[] } {
+  const n = ROOM_SIZE, grid: Cell[][] = [];
+  for (let y = 0; y < n; y++) {
+    const row: Cell[] = [];
+    for (let x = 0; x < n; x++) row.push({ t: 'g', v: ((x * 7 + y * 13) % 10) / 10, deco: (x * 5 + y * 3) % 9 === 0 ? (x + y) % 3 : -1, ox: 0.1, oy: -0.1 });
+    grid.push(row);
+  }
+  for (const [x, y, t] of [[4, 3, 'r'], [7, 9, 'r'], [8, 8, 't'], [3, 9, 't'], [10, 2, 't'], [6, 2, 'r'], [1, 1, 't'], [11, 10, 'r']] as [number, number, 'r' | 't'][]) grid[y][x].t = t;
+  for (const [x, y] of [[9, 10], [10, 10], [9, 11], [10, 11]]) grid[y][x].t = 'w';
+  const board: Board = { cols: n, rows: n, grid, ents: [] };
+  for (const h of o.party) {
+    h.x = 2; h.y = 6; h.cd = {}; h.en = 0; h.shield = 0; h.dots = []; h.hots = []; h.alive = true;
+    board.ents.push(h);
+  }
+  const b = makeEntity(o.factory, 'bouf', 8, 4, 'mob', 1); b.hp = b.maxHp = 20; b.dmgMul = 0.5;
+  const a = makeEntity(o.factory, 'arch', 10, 6, 'mob', 1); a.dmgMul = 0.5;
+  board.ents.push(b, a);
+  return { board, order: [...o.party, ...o.rng.shuffle([b, a])] };
 }

@@ -1,0 +1,48 @@
+// Étapes du tutoriel (Mannequin d'entraînement), adaptées des Arènes d'Ombrebois.
+// `done` reçoit l'état du tutoriel ; `hl` désigne un élément de l'interface à faire briller.
+
+export interface TutoState {
+  hero: { x: number; y: number };
+  /** Monstres encore vivants, par type. */
+  alive: Record<string, boolean>;
+  /** Choses faites : hoverBouf, fire, slash, potion, endturn, turn2. */
+  f: Record<string, boolean>;
+}
+
+export interface TutoStep {
+  t: string;
+  /** Bouton « Suivant » (étape d'explication). */
+  next?: boolean;
+  /** Case à atteindre, marquée ⭐. */
+  cell?: { x: number; y: number };
+  /** Monstre à désigner. */
+  mob?: string;
+  /** Élément de l'interface à faire briller (sélecteur CSS). */
+  hl?: string;
+  done?: (s: TutoState) => boolean;
+}
+
+export const TUTO_STAR = { x: 5, y: 6 };
+
+export const TUTO_STEPS: TutoStep[] = [
+  { t: 'Bienvenue ! Ce tutoriel vous apprend les bases en un seul combat contre 2 monstres. Il ne compte pas dans votre historique.', next: true },
+  { t: '<b>La caméra</b> : molette ou touches + et − pour zoomer, touches <b>R</b> et <b>T</b> pour faire pivoter la carte. Essayez, puis cliquez Suivant.', next: true },
+  { t: 'Votre <b>énergie ⚡</b> (en bas, à gauche des sorts) sert à tout : <b>1 ⚡ par case</b> parcourue, et chaque sort coûte le nombre indiqué sous son nom. Vous avez 8 ⚡ par tour, à dépenser comme vous voulez.', next: true, hl: '.pips' },
+  { t: 'Déplacez-vous sur la case marquée <b>⭐</b> : cliquez dessus. Les cases éclairées sont celles que vous pouvez atteindre, et le coût s\'affiche en rouge sur la barre d\'énergie.', cell: TUTO_STAR, done: s => s.hero.x === TUTO_STAR.x && s.hero.y === TUTO_STAR.y },
+  { t: 'Les monstres <b>annoncent leur prochain tour</b> ! Survolez le <b>Bouftor 🐑</b> : sa bulle dit où il ira et qui il frappera. Clic droit sur lui pour sa fiche complète.', mob: 'bouf', next: true, done: s => !!s.f.hoverBouf },
+  { t: '<b>Attaque à distance</b> : choisissez <b>🔥 Flèche ardente</b> (touche 2), puis cliquez sur le <b>Gobelin archer 🏹</b>. Les cases bleues montrent la portée. Il faut une <b>ligne de vue</b> dégagée (pas de rocher ni d\'arbre entre vous).', mob: 'arch', hl: '[data-sid="fire"]', done: s => !!s.f.fire },
+  { t: 'Votre énergie est presque vide. <b>Terminez votre tour</b> (bouton « Fin du tour » ou touche E). L\'énergie non dépensée, jusqu\'à 2 ⚡, est gardée pour le tour suivant.', hl: '[data-end]', done: s => !!s.f.endturn },
+  { t: 'Les monstres jouent… regardez : ils font exactement ce que leurs bulles annonçaient.', done: s => !!s.f.turn2 },
+  { t: '<b>Corps à corps</b> : <b>⚔️ Entaille</b> (touche 1) frappe une case adjacente. Approchez-vous du Bouftor si besoin, puis frappez-le.', mob: 'bouf', hl: '[data-sid="slash"]', done: s => !!s.f.slash || !s.alive.bouf },
+  { t: 'Le Bouftor est affaibli : un <b>💀</b> apparaît à côté des monstres sous 40 % de PV. <b>💀 Exécution</b> (touche 5) leur inflige ×2,5 dégâts et vous <b>rend 2 ⚡</b> si elle tue ! (Pas de 💀 ? Frappez encore avec Entaille.)', mob: 'bouf', hl: '[data-sid="exec"]', done: s => !s.alive.bouf },
+  { t: '<b>Les objets</b> : la <b>🧪 Potion de soin</b> rend 25 PV pour 1 ⚡. Buvez-la maintenant (cliquez son bouton, puis votre héros). Si vous n\'avez plus d\'énergie, finissez votre tour d\'abord.', hl: '[data-sid="potion"]', done: s => !!s.f.potion },
+  { t: 'Dernière étape : <b>achevez le Gobelin archer</b> ! Astuce : survolez-le pour voir s\'il compte reculer, et gardez de l\'énergie pour le poursuivre.', mob: 'arch', done: s => !s.alive.arch }
+];
+
+export const TUTO_RECAP: [string, string][] = [
+  ['🏰 Donjons de 10 salles', 'Un boss en salle 5, un boss final en salle 10. Entre deux salles, choisissez une porte : l\'indice derrière est vague… La Forêt est idéale pour commencer.'],
+  ['🌟 Niveaux', 'Les monstres donnent de l\'XP. À chaque niveau, choisissez une statistique ; tous les 3 niveaux, un nouveau sort propre à votre classe.'],
+  ['⚒️ Équipement', 'Le Forgeron du hameau fabrique l\'équipement avec le butin des donjons. Refabriquer un objet l\'améliore jusqu\'à ★★★, et la Fusion combine deux objets.'],
+  ['🎒 Consommables', 'Potions, bombes, élixirs : l\'Alchimiste les fabrique avec ce que vous récoltez dehors. Ils apparaissent à côté de vos sorts.'],
+  ['⚔️ Compagnons', 'Recrutez-en à la Caserne : ils gardent leurs niveaux et leur équipement, et l\'IA les joue selon leur posture.']
+];
