@@ -23,24 +23,28 @@ export interface ForgeView {
 export class ForgeUI {
   hero = 0;
   fuseSel: ItemInstance[] = [];
+  /** Emplacement affiché (filtre des modèles et de la réserve) ; null = tout. */
+  slot: 'arme' | 'armure' | 'amulette' | null = null;
 
-  reset() { this.hero = 0; this.fuseSel = []; }
+  reset() { this.hero = 0; this.fuseSel = []; this.slot = null; }
 
   html(v: ForgeView): string {
     const x = v.forge, h = v.party[this.hero] ?? v.party[0], camp = !!v.equipOnly;
     const tabs = v.party.map((p, i) => `<button class="${p === h ? 'on' : ''}" data-act="hero:${i}">${p.emoji} ${esc(p.name)} · niv. ${p.lvl}</button>`).join('');
     const slots = (['arme', 'armure', 'amulette'] as const).map(s => {
       const it = h.equip[s];
-      return `<div class="item${it && this.fuseSel.includes(it) ? ' sel' : ''}"><span>${it ? it.i : '·'}</span><span class="grow"><b>${it ? esc(C.instName(it)) : `<i>${s} vide</i>`}</b>${it ? `<small>${esc(modsText(it.mods))}</small>` : ''}</span>${!camp && it ? `<button class="btn alt" data-act="fsel:eq:${s}">Fusion</button>` : ''}</div>`;
+      return `<div class="item click${it && this.fuseSel.includes(it) ? ' sel' : ''}${this.slot === s ? ' on' : ''}" data-act="slot:${s}" title="Voir les modèles : ${s}"><span>${it ? it.i : '·'}</span><span class="grow"><b>${it ? esc(C.instName(it)) : `<i>${s} vide</i>`}</b>${it ? `<small>${esc(modsText(it.mods))}</small>` : ''}</span>${!camp && it ? `<button class="btn alt" data-act="fsel:eq:${s}">Fusion</button>` : ''}</div>`;
     }).join('');
-    const chest = x.armory.chest.map(it => `<div class="item${this.fuseSel.includes(it) ? ' sel' : ''}"><span>${it.i}</span><span class="grow"><b>${esc(C.instName(it))}</b><small>${esc(modsText(it.mods))}</small></span><button class="btn alt" data-act="eq:${it.uid}">Équiper</button>${camp ? '' : `<button class="btn alt" data-act="fsel:ch:${it.uid}">Fusion</button>`}</div>`).join('') || '<p class="sub">Aucun objet en réserve.</p>';
+    const SL = { arme: '🗡️ Armes', armure: '🛡️ Armures', amulette: '📿 Amulettes' } as const, f = this.slot;
+    const filt = `<div class="tabs" style="margin:6px 0 0"><button class="${f ? '' : 'on'}" data-act="slot:tout">Tout</button>${(Object.keys(SL) as (keyof typeof SL)[]).map(k => `<button class="${f === k ? 'on' : ''}" data-act="slot:${k}">${SL[k]}</button>`).join('')}</div>`;
+    const chest = x.armory.chest.filter(it => !f || it.slot === f).map(it => `<div class="item${this.fuseSel.includes(it) ? ' sel' : ''}"><span>${it.i}</span><span class="grow"><b>${esc(C.instName(it))}</b><small>${esc(modsText(it.mods))}</small></span><button class="btn alt" data-act="eq:${it.uid}">Équiper</button>${camp ? '' : `<button class="btn alt" data-act="fsel:ch:${it.uid}">Fusion</button>`}</div>`).join('') || '<p class="sub">Aucun objet en réserve.</p>';
     let html = `<h1>${v.title}</h1><p class="sub">${v.sub}</p>`;
     html += `<div class="res">${Object.entries(x.inv).filter(([, n]) => n > 0).map(([k, n]) => `<span>${resIcon(k)} ${n}</span>`).join('') || 'Aucun matériau de donjon'}</div>`;
-    html += `<div class="tabs" style="margin-top:12px">${tabs}</div><div class="list"><h3>Porté</h3>${slots}<h3>Réserve</h3>${chest}`;
+    html += `<div class="tabs" style="margin-top:12px">${tabs}</div><div class="list"><h3>Porté · touchez un emplacement pour ses modèles</h3>${slots}${filt}<h3>Réserve${f ? ` · ${SL[f]}` : ''}</h3>${chest}`;
     if (!camp) {
       const okFuse = this.fuseSel.length === 2 && this.fuseSel[0].slot === this.fuseSel[1].slot && x.canPay(FUSE_COST);
       html += `<h3>Fusion : ${this.fuseSel.length}/2 objets du même emplacement · coût ${costHtml(x.scaled(FUSE_COST), x.inv)}</h3><div class="row"><button class="btn" data-act="fuse" ${okFuse ? '' : 'disabled'}>✦ Fusionner</button></div>`;
-      html += `<h3>${v.offers ? 'Modèles proposés' : 'Modèles'} · refabriquer un objet possédé l'améliore</h3>` + (v.offers ?? ITEMS.map(i => i.id)).map(id => {
+      html += `<h3>${v.offers ? 'Modèles proposés' : 'Modèles'} · refabriquer un objet possédé l'améliore</h3>` + (v.offers ?? ITEMS.map(i => i.id)).filter(id => !f || ITEMS.find(i => i.id === id)!.slot === f).map(id => {
         const it = ITEMS.find(i => i.id === id)!, cost = x.craftCost(h, id);
         return `<div class="item"><span>${it.i}</span><span class="grow"><b>${esc(it.n)}</b><small>${esc(it.d)}</small><small>${cost ? costHtml(x.scaled(cost), x.inv) : 'déjà ★★★'}</small></span><button class="btn" data-act="craft:${id}" ${cost && x.canPay(cost) ? '' : 'disabled'}>${C.owned(x.armory, h, id) ? 'Améliorer' : 'Fabriquer'}</button></div>`;
       }).join('');
@@ -58,6 +62,7 @@ export class ForgeUI {
     const hi = v.party.indexOf(h);
     switch (a) {
       case 'hero': this.hero = +b; this.fuseSel = []; return true;
+      case 'slot': this.slot = b === 'tout' || this.slot === b ? null : b as 'arme'; return true;
       case 'eq': if (send) send({ t: 'eq', h: hi, uid: +b }); else x.equipFromChest(h, +b); this.fuseSel = []; return true;
       case 'craft': if (send) send({ t: 'craft', h: hi, id: b }); else x.craft(h, b); return true;
       case 'fsel': {

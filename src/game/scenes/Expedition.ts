@@ -497,16 +497,20 @@ export class ExpeditionScene extends Scene {
   /** Zone libre pour le plateau, entre le haut de l'interface et la barre du bas. */
   private playArea() {
     const W = this.scale.width, H = this.scale.height;
-    const top = window.innerWidth < 700 ? 92 : 100;
+    const top = this.portrait ? 118 : window.innerWidth < 700 ? 92 : 100;
     const bot = (document.getElementById('xBot')?.offsetHeight ?? 110) + 14;
     return { W, H, top, bot, cx: W / 2, cy: top + Math.max(80, H - top - bot) / 2 };
   }
+  private get portrait() { return this.scale.height > this.scale.width * 1.15; }
   private get coarse() { return window.matchMedia?.('(pointer: coarse)').matches ?? false; }
 
   /** Place et dimensionne le plateau selon l'écran (zoom automatique, sauf s'il a été réglé à la main). */
   private layout() {
     const a = this.playArea(), n = this.view.n;
-    const fit = Math.min((a.W - 16) / (n * TW), (a.H - a.top - a.bot - 30) / (n * TH));
+    const fitW = (a.W - 16) / (n * TW), fitH = (a.H - a.top - a.bot - 30) / (n * TH);
+    // en portrait, le plateau (deux fois plus large que haut) serait minuscule s'il tenait en largeur :
+    // on le grossit et la caméra suit le personnage actif (glisser pour regarder ailleurs, « Ajuster » pour tout voir)
+    const fit = this.portrait ? Math.min(fitH, fitW * 1.5) : Math.min(fitW, fitH);
     if (!this.userZoom) this.view.z = +Math.max(0.45, Math.min(1.5, Math.max(fit, this.coarse ? 0.72 : 0.5))).toFixed(2);
     this.view.ox = a.cx; this.view.oy = a.cy + 10 * this.view.z;
     this.drawGround();

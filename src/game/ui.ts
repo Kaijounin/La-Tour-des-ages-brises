@@ -8,7 +8,10 @@ const root = () => document.getElementById('ui')!;
 /** Affiche un écran ; `bind` reçoit l'élément pour brancher les clics (data-act). */
 export function showScreen(html: string, onAct: (act: string, el: HTMLElement) => void) {
   const r = root();
-  r.innerHTML = `<div class="screen"><div class="panel">${html}</div></div>`;
+  // un ✕ toujours accessible en haut à droite, qui fait la même chose que le bouton de sortie du bas
+  const close = /data-back/.test(html) ? '<button class="xclose" data-x aria-label="Fermer" title="Fermer (Échap)">✕</button>' : '';
+  r.innerHTML = `<div class="screen">${close}<div class="panel">${html}</div></div>`;
+  r.querySelector<HTMLElement>('[data-x]')?.addEventListener('click', ev => { ev.stopPropagation(); r.querySelector<HTMLElement>('.panel [data-back]')?.click(); });
   onScreen?.(r.querySelector('h1')?.textContent ?? '');
   r.querySelectorAll<HTMLElement>('[data-act]').forEach(el => el.addEventListener('click', ev => {
     ev.stopPropagation();
@@ -52,8 +55,7 @@ export function initFullscreenButton() {
     try {
       if (d.fullscreenElement || d.webkitFullscreenElement) { await document.exitFullscreen(); return; }
       await (el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen?.());
-      const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
-      if (window.matchMedia('(pointer: coarse)').matches) await o.lock?.('landscape').catch(() => {});
+      // pas de verrouillage d'orientation : le jeu se joue en portrait comme en paysage
     } catch { /* refusé par le navigateur */ }
   });
   document.body.appendChild(b);
