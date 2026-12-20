@@ -1,7 +1,7 @@
 // Accueil : « ▶ Jouer » et « ⚙️ Paramètres ».
 // Première partie : la voix du prologue, puis le choix du nom et de la classe du héros.
 import { initSprites, preloadSprites } from '../sprites';
-import { setAmbiance } from '../ambiance';
+import { applyFx, setAmbiance } from '../ambiance';
 import { Scene } from 'phaser';
 import * as C from '../../core';
 import { DUNGEONS, KINDS, PROLOGUE, RES, SPELLS } from '../../data';
@@ -104,6 +104,7 @@ export class TitleScene extends Scene {
       <h3>Mode test</h3>
       ${row('autoHero', settings.autoHero, '🤖 L\'IA joue aussi votre héros', 'Aussi en jeu avec la touche P.')}
       ${row('fast', settings.fast, '⏩ Animations ×2,5', 'Aussi en jeu avec la touche V.')}
+      <div class="item"><span class="grow"><b>✨ Effets d'ambiance</b><small>Brume et particules animées. « Auto » les coupe si l'appareil a du mal à suivre.</small></span><span class="tabs" style="margin:0">${(['auto', 'on', 'off'] as const).map(v => `<button class="${settings.fx === v ? 'on' : ''}" data-act="fx:${v}">${v === 'auto' ? 'Auto' : v === 'on' ? 'Oui' : 'Non'}</button>`).join('')}</span></div>
       ${row('autoRooms', settings.autoRooms, '🚪 Choix automatiques entre les salles', 'Quand l\'IA joue toute l\'équipe : portes, feu de camp et événements choisis au hasard.')}
       <h3>Jouer à deux</h3><div class="row"><button class="btn alt" data-act="local">🤝 Coop locale</button><button class="btn alt" data-act="online">🌐 Coop en ligne</button></div>
       <h3>Apprendre</h3><div class="row"><button class="btn alt" data-act="tuto">🎓 Tutoriel</button></div>
@@ -123,6 +124,7 @@ export class TitleScene extends Scene {
       if (act === 'checkver') { checkVersion().then(() => { if (this.page === 'settings') this.settings(); }); return; }
       if (act === 'autoHero') settings.autoHero = !settings.autoHero;
       if (act === 'fast') settings.fast = !settings.fast;
+      if (act.startsWith('fx:')) { settings.fx = act.slice(3) as 'auto'; applyFx(); }
       if (act === 'autoRooms') settings.autoRooms = !settings.autoRooms;
       if (act === 'local' || act === 'online') { startCoop(this, act === 'online', () => this.settings()); return; }
       if (act === 'tuto') { hideScreen(); this.scene.start('Expedition', { dungeon: 'tuto' }); return; }

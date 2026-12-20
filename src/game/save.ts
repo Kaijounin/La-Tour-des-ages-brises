@@ -19,6 +19,9 @@ export const settings = {
   set autoHero(v: boolean) { store.set('tour_autohero', v ? '1' : '0'); },
   get fast() { return store.get('tour_fast') === '1'; },
   set fast(v: boolean) { store.set('tour_fast', v ? '1' : '0'); },
+  /** Effets d'ambiance animés (brume, particules) : 'auto' les coupe si l'appareil peine. */
+  get fx(): 'auto' | 'on' | 'off' { const v = store.get('tour_fx'); return v === 'on' || v === 'off' ? v : 'auto'; },
+  set fx(v: 'auto' | 'on' | 'off') { store.set('tour_fx', v); },
   /** Choix automatiques entre les salles quand l'IA joue toute l'équipe. */
   get autoRooms() { return store.get('tour_autorooms') === '1'; },
   set autoRooms(v: boolean) { store.set('tour_autorooms', v ? '1' : '0'); }

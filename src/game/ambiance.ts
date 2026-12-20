@@ -1,6 +1,7 @@
 // Ambiance de fond, derrière le plateau : ciel en dégradé, brume qui dérive, particules (lucioles, spores, éclats)
 // et un assombrissement des bords. Tout est en HTML/CSS sous le canvas, qui est transparent.
 import type { DungeonTheme } from '../data/types';
+import { settings } from './save';
 
 export type AmbKind = 'titre' | 'foret' | 'marais' | 'neon';
 
@@ -37,12 +38,14 @@ export function setAmbiance(kind: AmbKind, th?: DungeonTheme) {
   amb.className = `amb-${kind}`;
   document.body.dataset.amb = kind;
   // particules : positions et rythmes tirés au hasard, animées en CSS
-  const n = kind === 'titre' ? 26 : kind === 'neon' ? 30 : 24;
+  const phone = window.matchMedia('(pointer: coarse)').matches;
+  const n = Math.round((kind === 'titre' ? 26 : kind === 'neon' ? 30 : 24) * (phone ? 0.6 : 1));
   let parts = '';
   for (let i = 0; i < n; i++) {
     const r = (a: number, b: number) => (a + Math.random() * (b - a)).toFixed(2);
     parts += `<i style="left:${r(0, 100)}%;top:${r(kind === 'titre' ? 30 : 0, 100)}%;--s:${r(2, kind === 'neon' ? 5 : 4.5)}px;--d:${r(7, 16)}s;--w:${r(2.5, 6)}s;--dl:-${r(0, 16)}s;--dx:${r(-40, 40)}px"></i>`;
   }
+  watchFps();
   amb.innerHTML = `<div class="sky"></div>${kind === 'titre' ? '<div class="halo"></div><div class="moon"></div>' + TOWER : ''}<div class="fog f1"></div><div class="fog f2"></div><div class="parts">${parts}</div>`;
 }
 
@@ -59,3 +62,32 @@ const TOWER = `<svg class="tower" viewBox="0 0 200 400" preserveAspectRatio="xMi
   </g>
   <g fill="#ffcf7a"><rect x="98" y="196" width="6" height="11" rx="3" class="win"/><rect x="88" y="262" width="5" height="9" rx="2.5" class="win w2"/><rect x="114" y="320" width="5" height="9" rx="2.5" class="win"/></g>
 </svg>`;
+
+// ---------- appareils lents : on coupe les animations d'ambiance ----------
+let slow = false;
+
+/** Applique le réglage « Effets d'ambiance » (Oui / Non / Auto selon la fluidité mesurée). */
+export function applyFx() {
+  const off = settings.fx === 'off' || (settings.fx === 'auto' && slow);
+  document.body.classList.toggle('lowfx', off);
+}
+
+/** Mesure la fluidité quelques secondes après chaque changement de lieu ; si elle est mauvaise, mode léger. */
+export function watchFps() {
+  if (settings.fx !== 'auto' || slow) return applyFx();
+  let n = 0, t0 = 0, bad = 0;
+  const step = (t: number) => {
+    if (!t0) t0 = t;
+    n++;
+    if (t - t0 >= 1500) {
+      const fps = (n * 1000) / (t - t0);
+      if (fps < 40) bad++;
+      if (bad >= 2) { slow = true; applyFx(); return; }
+      if (fps >= 50) return;            // assez fluide : on arrête de mesurer
+      n = 0; t0 = t;
+    }
+    if (document.visibilityState === 'visible') requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  applyFx();
+}

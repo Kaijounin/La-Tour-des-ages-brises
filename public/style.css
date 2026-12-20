@@ -233,9 +233,10 @@ body { background: #05070a; }
 #game-container { z-index: 1; }
 #vig { position: fixed; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(130% 95% at 50% 45%, transparent 58%, rgba(0, 0, 0, .55) 100%); }
 #amb .sky { position: absolute; inset: 0; background: radial-gradient(120% 85% at 50% 28%, var(--bg0) 0%, var(--bg1) 52%, var(--bg2) 100%); }
-#amb .fog { position: absolute; inset: -25%; opacity: .55; filter: blur(30px); will-change: transform; }
-#amb .f1 { background: radial-gradient(40% 18% at 30% 70%, rgba(var(--fly), .10), transparent 70%), radial-gradient(35% 16% at 75% 40%, rgba(255, 255, 255, .06), transparent 70%); animation: ambDrift 70s ease-in-out infinite alternate; }
-#amb .f2 { background: radial-gradient(45% 20% at 65% 80%, rgba(255, 255, 255, .07), transparent 70%), radial-gradient(30% 14% at 20% 30%, rgba(var(--fly), .07), transparent 70%); animation: ambDrift 95s ease-in-out infinite alternate-reverse; }
+/* brume : dégradés déjà flous, sans filtre de flou (le filtre coûtait la moitié des images par seconde sur téléphone) */
+#amb .fog { position: absolute; inset: -25%; opacity: .55; will-change: transform; contain: strict; }
+#amb .f1 { background: radial-gradient(40% 18% at 30% 70%, rgba(var(--fly), .09), transparent 100%), radial-gradient(35% 16% at 75% 40%, rgba(255, 255, 255, .05), transparent 100%); animation: ambDrift 70s ease-in-out infinite alternate; }
+#amb .f2 { background: radial-gradient(45% 20% at 65% 80%, rgba(255, 255, 255, .06), transparent 100%), radial-gradient(30% 14% at 20% 30%, rgba(var(--fly), .06), transparent 100%); animation: ambDrift 95s ease-in-out infinite alternate-reverse; }
 #amb .parts i { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: rgb(var(--fly)); box-shadow: 0 0 10px 2px rgba(var(--fly), .65); opacity: 0;
   animation: ambFloat var(--d) ease-in-out infinite alternate, ambBlink var(--w) ease-in-out infinite; animation-delay: var(--dl); }
 @keyframes ambDrift { from { transform: translate3d(-6%, 0, 0); } to { transform: translate3d(6%, -3%, 0); } }
@@ -330,3 +331,10 @@ body { background: #05070a; }
   background: radial-gradient(circle at 42% 40%, #ffe9c7 0%, #f2c98a 35%, #b9805a00 62%); opacity: .5; filter: blur(2px); }
 #amb .halo { position: absolute; left: 50%; top: 6%; width: min(90vh, 760px); aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle, #8a5ac844, transparent 65%); }
 @media (orientation: landscape) and (min-width: 700px) { #amb .tower, #amb .moon, #amb .halo { left: 80%; } #amb .moon { top: 10%; } }
+
+/* mode léger : ambiance figée (appareils lents ou réglage « Effets d'ambiance : Non ») */
+body.lowfx #amb .fog, body.lowfx #amb .parts, body.lowfx #amb .tower .frag, body.lowfx #amb .tower .win { animation: none !important; }
+body.lowfx #amb .parts { display: none; }
+/* pas de flou derrière les fenêtres : coûteux sur téléphone au-dessus du jeu animé */
+#ui .screen { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+button, .cb, .card { touch-action: manipulation; }
