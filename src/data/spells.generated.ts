@@ -520,7 +520,7 @@ export const SPELLS: Record<string, SpellDef> = {
   arrow: { perTurn: 2, name: "Tir", cost: 3, minR: 2, maxR: 5, los: true, dmg: [5, 8], fx: "arrow", target: "enemy" },
   bolt: { perTurn: 2, name: "Éclair", cost: 3, minR: 1, maxR: 4, dmg: [4, 7], fx: "bolt", target: "enemy" },
   mend: { perTurn: 1, name: "Soin", cost: 2, minR: 0, maxR: 3, cd: 2, heal: [7, 11], fx: "heal", target: "ally" },
-  smash: { perTurn: 2, name: "Écrasement", cost: 4, minR: 1, maxR: 1, dmg: [13, 17], fx: "slash", target: "enemy" },
+  smash: { perTurn: 2, name: "Écrasement", cost: 4, minR: 1, maxR: 1, dmg: [11, 15], fx: "slash", target: "enemy" },
   stomp: {
     perTurn: 1,
     name: "Onde de choc",

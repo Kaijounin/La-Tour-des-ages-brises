@@ -83,7 +83,7 @@ export class Expedition extends Forge {
     const { board, order } = createRoom({
       rng: this.rng, factory: this.factory, dungeon: this.dungeon, wave: this.wave, party: this.party,
       rooms: this.rooms, hpMul: this.flags.pendFaille ? 1.4 : 1, elite: this.roomType === 'elite', endless: this.endless,
-      levelBonus: this.scaleToParty ? Math.floor(Math.max(0, this.party.reduce((a, h) => a + h.lvl, 0) / this.party.length - this.wave - 1) / 2) : 0
+      levelBonus: this.scaleToParty ? partyLevelBonus(this.party, this.wave) : 0
     });
     this.faille = this.flags.pendFaille; this.flags.pendFaille = false;
     this.battle = new Battle({ board, order, rng: this.rng, factory: this.factory, party: this.party, wave: this.wave, bag: this.bag, emit: this.emit });
@@ -214,4 +214,13 @@ export class Expedition extends Forge {
   }
 
   // ------------------------------------------------------------ forge (itinérante ou au hameau)
+}
+
+/**
+ * Niveaux bonus des monstres face à une équipe sauvegardée en avance sur la salle.
+ * Volontairement doux : revenir plus fort doit rester payant.
+ */
+export function partyLevelBonus(party: Entity[], wave: number) {
+  const avg = party.reduce((a, h) => a + h.lvl, 0) / party.length;
+  return Math.floor(Math.max(0, avg - wave - 3) / 3);
 }

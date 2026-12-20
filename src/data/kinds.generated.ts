@@ -52,7 +52,7 @@ export const KINDS: Record<string, KindDef> = {
   golem: {
     name: "Golem ancien",
     emoji: "🗿",
-    hp: 110,
+    hp: 95,
     pa: 7,
     pm: 2,
     spells: ["stomp", "smash"],
@@ -110,7 +110,7 @@ export const KINDS: Record<string, KindDef> = {
   golem2: {
     name: "Golem primordial",
     emoji: "🗿",
-    hp: 190,
+    hp: 160,
     pa: 8,
     pm: 2,
     spells: ["stomp", "smash"],
