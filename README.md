@@ -7,6 +7,14 @@ Le prototype jouable complet se trouve dans [`reference/Arenes d Ombrebois.html`
 (un seul fichier, ouvrable dans un navigateur). Ce dépôt en est la version « projet » :
 TypeScript + [Phaser](https://phaser.io) + [Vite](https://vitejs.dev).
 
+## Mettre à jour et jouer (une seule commande)
+
+```
+npm run jouer
+```
+
+Elle se place sur `main` (la dernière version), récupère les nouveautés, installe exactement les bonnes dépendances, puis lance le jeu sur http://localhost:8080.
+
 ## Commandes
 
 | Commande | Effet |

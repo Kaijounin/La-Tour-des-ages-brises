@@ -4,6 +4,7 @@
   "version": "1.4.0",
   "license": "MIT",
   "scripts": {
+    "jouer": "git checkout -- package-lock.json && git checkout main && git pull && npm ci && vite --config vite/config.dev.mjs",
     "dev": "vite --config vite/config.dev.mjs",
     "build": "tsc --noEmit && vite build --config vite/config.prod.mjs",
     "test": "vitest run",
