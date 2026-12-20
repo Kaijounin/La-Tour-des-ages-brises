@@ -98,7 +98,7 @@ export class Expedition extends Forge {
     const b = this.battle;
     if (!b || this.phase !== 'battle') return;
     // combat sans fin entre IA (aucun humain à attendre) : l'équipe est épuisée
-    if (b.result === 'play' && !b.waitingHuman()) { b.result = 'lost'; this.emit?.({ type: 'end', result: 'lost' }); }
+    if (b.result === 'play' && b.exhausted) { b.result = 'lost'; this.emit?.({ type: 'end', result: 'lost' }); }
     if (b.result === 'play') return;
     if (b.result === 'lost') { this.phase = 'lost'; return; }
     for (const [k, n] of Object.entries(b.loot)) this.gain(k, n);

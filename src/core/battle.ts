@@ -90,6 +90,9 @@ export class Battle {
   // ------------------------------------------------------------------ tours
 
   /** Lance le combat : premier tour du premier de l'ordre, puis les tours de l'IA (au plus `maxTurns`). */
+  /** Le dernier `advance` s'est arrêté sur la limite de tours (combat d'IA sans issue). */
+  exhausted = false;
+
   begin(maxTurns = TURN_LIMIT) { this.turnIdx = 0; this.startTurn(this.order[0]); this.advance(maxTurns); }
 
   /** Faut-il attendre une décision humaine ? */
@@ -98,11 +101,14 @@ export class Battle {
   /** Joue les tours de l'IA jusqu'à ce qu'un humain doive jouer ou que le combat finisse. */
   advance(maxTurns = TURN_LIMIT) {
     let n = 0;
+    this.exhausted = false;
     while (this.result === 'play' && this.cur && !(this.cur.alive && this.cur.controller === 'human') && n++ < maxTurns) {
       const e = this.cur;
       if (e.alive) { this.aiTurn(e); if (this.result !== 'play') return; this.endAiTurn(e); if (this.result !== 'play') return; }
       this.nextTurn();
     }
+    // arrêt sur la limite de tours alors que seule l'IA joue : combat sans issue
+    if (this.result === 'play' && n > maxTurns) this.exhausted = true;
   }
 
   checkEnd() {

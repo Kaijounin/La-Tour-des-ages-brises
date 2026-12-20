@@ -11,7 +11,7 @@ import { attachGestures } from '../gestures';
 import { bestScore, profile, saveProfile } from '../save';
 import { showStats } from '../statsScreen';
 import { startCoop } from '../coopStart';
-import { esc, hideScreen, screenOpen, showScreen } from '../ui';
+import { esc, hideScreen, screenOpen, setMenuButton, showScreen } from '../ui';
 
 const ICON: Record<string, string> = { alch: '⚗️', barracks: '⚔️', smith: '🔨', chest: '📦', board: '📜', rift: '🌀', dummy: '🎯', pigeon: '🕊️' };
 const NAME: Record<string, string> = { alch: "L'Alchimiste", barracks: 'La Caserne', smith: 'Le Forgeron', chest: 'Le Coffre', board: 'Tableau des exploits', rift: 'La Faille', dummy: "Mannequin d'entraînement", pigeon: 'Le Pigeonnier' };
@@ -78,7 +78,8 @@ export class WorldScene extends Scene {
     this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => this.onKey(ev.key));
     this.hud();
     this.time.addEvent({ delay: 1000, loop: true, callback: () => { this.refreshNodes(); this.hint(); } });
-    this.events.once('shutdown', () => { document.getElementById('hud')!.innerHTML = ''; });
+    setMenuButton('☰', 'Menu : accueil et paramètres', () => { if (!screenOpen()) this.scene.start('Title'); });
+    this.events.once('shutdown', () => { setMenuButton(null); document.getElementById('hud')!.innerHTML = ''; });
     if (import.meta.env.DEV) (window as unknown as { world: unknown }).world = this;
     if (this.openPortal) { const dg = this.openPortal; this.openPortal = null; this.bag = C.defaultBag(p); this.portal(dg); }
   }
@@ -199,7 +200,7 @@ export class WorldScene extends Scene {
     const el = document.getElementById('wHint'); if (!el) return;
     const o = this.hover ? this.objAt(this.hover.x, this.hover.y) : null;
     el.style.display = !o && window.matchMedia?.('(pointer: coarse)').matches ? 'none' : '';
-    if (!o) { el.innerHTML = 'Cliquez pour marcher, glissez pour regarder ailleurs. Récoltez 🌿, fabriquez chez l\'Alchimiste ⚗️, équipez-vous au Forgeron 🔨, recrutez à la Caserne ⚔️, puis entrez dans un donjon par un portail. Molette : zoom · Échap : accueil.'; return; }
+    if (!o) { el.innerHTML = 'Cliquez pour marcher, glissez pour regarder ailleurs. Récoltez 🌿, fabriquez chez l\'Alchimiste ⚗️, équipez-vous au Forgeron 🔨, recrutez à la Caserne ⚔️, puis entrez dans un donjon par un portail. Molette : zoom · Échap ou ☰ : accueil.'; return; }
     if (o.type === 'node') {
       const N = NODES[o.kind!], r = WRES[N.res], p = profile(), now = Date.now();
       el.innerHTML = `<b>${r.i} ${esc(N.n)}</b> · donne ${N.amt[0]}–${N.amt[1]} ${esc(r.n)}. ${C.nodeReady(p, o.id!, now) ? '✅ Prêt à récolter.' : `⏳ Repousse dans ${fmtTime(p.nodes[o.id!] - now)}.`}`;

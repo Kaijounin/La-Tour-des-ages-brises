@@ -163,7 +163,7 @@ body {
   .cb span { display: none; } .cb em { font-size: 10px; }
   .cb.fire { min-width: 92px; font-size: 15px; } .cb.fire span { display: block; font-size: 10px; }
   .cb.next span { display: none; } .cb.end { min-width: 70px; font-size: 12px; }
-  .cb.ai { display: none; }
+  .cb.ai { min-width: 44px; font-size: 11px; }
   .pips { padding: 0 6px; } .pips i { width: 5px; height: 12px; } .pips b { font-size: 14px; }
   #xBar { gap: 4px; flex-wrap: nowrap; overflow-x: auto; max-width: 100vw; padding: 0 6px; justify-content: flex-start; }
   #xBot { gap: 2px; bottom: 4px; justify-items: stretch; }
@@ -178,3 +178,8 @@ body {
   #ui .panel { padding: 14px 10px; } #ui h1 { font-size: 24px; }
   #ui .item { flex-wrap: wrap; } #ui .card { width: 100%; max-width: 320px; }
 }
+#menuBtn { position: fixed; right: 58px; top: 10px; z-index: 30; width: 40px; height: 40px; border-radius: 10px; border: 1px solid #ffffff33; background: #0b1418cc; color: #fff; font-size: 18px; cursor: pointer; }
+body:not(:has(#fsBtn)) #menuBtn { right: 10px; }
+#hud.combat #xKeys { right: 106px; }
+@media (max-height: 520px) { .tl { right: 106px; } }
+#menuBtn, #fsBtn { z-index: 50; }

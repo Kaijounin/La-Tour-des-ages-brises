@@ -8,7 +8,7 @@ const RULES_LIMITS = RULES.limits;
 import type { Battle, BattleEvent, Entity } from '../../core';
 import { depthOf, TH, TW, toCell, toScreen, type IsoView } from '../iso';
 import { attachGestures } from '../gestures';
-import { esc, hideScreen, playVoice, screenOpen, showScreen } from '../ui';
+import { esc, hideScreen, playVoice, screenOpen, setMenuButton, showScreen } from '../ui';
 import { addRecord, profile, saveProfile, settings, submitScore } from '../save';
 import { diamond, diamondPath, drawObstacle, drawSkirt, drawTile } from '../draw';
 import { TUTO_RECAP, TUTO_STEPS, type TutoState } from '../../data/tutorial';
@@ -115,8 +115,9 @@ export class ExpeditionScene extends Scene {
     this.scale.on('resize', this.onResize, this);
     this.events.once('shutdown', () => this.scale.off('resize', this.onResize, this));
     this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => this.onKey(ev.key));
-    this.events.once('shutdown', () => { if (this.coop?.online) net.reset(); hud.innerHTML = ''; hud.classList.remove('combat'); for (const w of this.infoWins) w.el.remove(); this.infoWins = []; });
+    this.events.once('shutdown', () => { setMenuButton(null); if (this.coop?.online) net.reset(); hud.innerHTML = ''; hud.classList.remove('combat'); for (const w of this.infoWins) w.el.remove(); this.infoWins = []; });
     this.setFast(this.fast, true);
+    setMenuButton('⏸', 'Pause et réglages', () => this.pause());
     if (import.meta.env.DEV) (window as unknown as { scene: unknown }).scene = this;
     this.newExpedition();
   }
@@ -181,11 +182,21 @@ export class ExpeditionScene extends Scene {
     this.autoHero = !this.autoHero;
     settings.autoHero = this.autoHero;
     this.applyAuto(this.exp.party[0]);
-    this.float(512, 90, this.autoHero ? '🤖 IA aux commandes' : '🎮 Vous reprenez la main', '#ffe9a8', 20);
-    if (this.autoHero && this.battle && this.exp.phase === 'battle' && !this.playing && this.queue.length === 0 && this.battle.cur === this.exp.party[0]) {
-      this.selectSpell(null); this.battle.advance(); this.exp.afterBattleStep(); this.play();
-    }
+    this.float(this.scale.width / 2, 110, this.autoHero ? '🤖 IA aux commandes' : '🎮 Vous reprenez la main', '#ffe9a8', 20);
+    if (this.autoHero) this.selectSpell(null);
+    this.kick();
+    this.refreshBar();
     if (screenOpen() && this.exp.phase === 'levelup') this.renderPhase();
+  }
+
+  /**
+   * Relance le moteur s'il attendait un héros qui vient de passer à l'IA
+   * (le moteur ne joue lui-même que les tours de l'IA).
+   */
+  private kick() {
+    const b = this.battle;
+    if (this.online || !b || this.exp.phase !== 'battle' || b.result !== 'play' || b.waitingHuman()) return;
+    b.advance(); this.exp.afterBattleStep(); this.play();
   }
 
   private newExpedition() {
@@ -259,6 +270,7 @@ export class ExpeditionScene extends Scene {
     this.refreshBar();
     this.refreshInfos();
     this.tutoCheck();
+    this.kick();
     if (this.humanTurn() && this.battle?.cur) { this.pendingTap = null; this.focusOn(this.battle.cur.x, this.battle.cur.y); }
     if (this.exp.phase === 'battle') { hideScreen(); return; }
     this.renderPhase();
@@ -686,20 +698,33 @@ export class ExpeditionScene extends Scene {
 
   // ------------------------------------------------------------ pause
 
+  /** Pause et réglages (touche Échap ou bouton ⏸), à tout moment de l'expédition. */
   private pause(again = false) {
-    if ((screenOpen() && !again) || this.exp.phase !== 'battle') return;
     const x = this.exp;
+    if ((screenOpen() && !again && x.phase === 'battle') || x.phase === 'won' || x.phase === 'lost') return;
+    const row = (id: string, on: boolean, n: string, d: string) => `<div class="toggle${on ? ' on' : ''}" data-act="${id}"><span><b>${n}</b><br><small style="opacity:.75">${d}</small></span><span class="sw"></span></div>`;
     showScreen(`<h1>⏸️ Pause</h1><p class="sub">${DUNGEONS[x.dungeon].icon} ${esc(DUNGEONS[x.dungeon].name)} · salle ${x.wave} sur ${x.rooms}</p>
-      <div class="menu"><button class="btn" data-default data-back data-act="resume">▶ Reprendre</button>
-      <button class="btn alt" data-act="auto">${this.autoHero ? '🎮 Reprendre la main' : '🤖 Laisser l\'IA jouer le héros'}</button>
-      <button class="btn alt" data-act="fast">${this.fast ? '▶ Vitesse normale' : '⏩ Vitesse ×2,5'}</button>
-      <button class="btn alt" data-act="quit">${this.persistent ? '🏳️ Abandonner (la progression est gardée)' : '🏳️ Abandonner'}</button></div>`,
+      <div class="list">
+      ${this.coop ? '' : row('auto', this.autoHero, '🤖 L\'IA joue votre héros', 'Touche P. Reprenez la main ici à tout moment.')}
+      ${row('fast', this.fast, '⏩ Animations ×2,5', 'Touche V.')}
+      ${this.coop ? '' : row('rooms', settings.autoRooms, '🚪 Choix automatiques entre les salles', 'Quand l\'IA joue toute l\'équipe.')}
+      <h3>Vue</h3>
+      <div class="row" style="margin:0"><button class="btn alt" data-act="zin">🔍 Zoom +</button><button class="btn alt" data-act="zout">🔍 Zoom −</button><button class="btn alt" data-act="zfit">↺ Ajuster</button><button class="btn alt" data-act="rl">⟲</button><button class="btn alt" data-act="rr">⟳</button></div>
+      </div>
+      <div class="row"><button class="btn" data-default data-back data-act="resume">▶ Reprendre</button><button class="btn alt" data-act="quit">${this.persistent ? '🏳️ Abandonner (progression gardée)' : '🏳️ Abandonner'}</button></div>`,
     act => {
-      if (act === 'resume') { hideScreen(); this.refreshBar(); return; }
-      if (act === 'auto') { hideScreen(); this.toggleAuto(); return; }
-      if (act === 'fast') { this.setFast(!this.fast); this.pause(true); return; }
-      if (act === 'quit') {
-        this.dispatch({ t: 'abandon' });
+      const again = () => this.pause(true);
+      switch (act) {
+        case 'resume': if (x.phase === 'battle') { hideScreen(); this.refreshBar(); } else this.renderPhase(); return;
+        case 'auto': this.toggleAuto(); again(); return;
+        case 'fast': this.setFast(!this.fast, true); again(); return;
+        case 'rooms': settings.autoRooms = !settings.autoRooms; again(); return;
+        case 'zin': this.userZoom = true; this.zoom(0.1); return;
+        case 'zout': this.userZoom = true; this.zoom(-0.1); return;
+        case 'zfit': this.userZoom = false; this.cameras.main.setScroll(0, 0); this.layout(); return;
+        case 'rl': this.rotate(-1); return;
+        case 'rr': this.rotate(1); return;
+        case 'quit': this.dispatch({ t: 'abandon' }); return;
       }
     });
     this.refreshTip();

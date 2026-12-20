@@ -53,3 +53,12 @@ export function initFullscreenButton() {
   });
   document.body.appendChild(b);
 }
+
+/** Bouton de menu en haut à droite (⏸ en combat, ☰ dans le monde) ; null le retire. */
+export function setMenuButton(label: string | null, title = '', onClick?: () => void) {
+  let b = document.getElementById('menuBtn') as HTMLButtonElement | null;
+  if (!label) { b?.remove(); return; }
+  if (!b) { b = document.createElement('button'); b.id = 'menuBtn'; document.body.appendChild(b); }
+  b.textContent = label; b.title = title;
+  b.onclick = () => onClick?.();
+}
