@@ -13,6 +13,12 @@ TypeScript + [Phaser](https://phaser.io) + [Vite](https://vitejs.dev).
 
 Le jeu est republié automatiquement à chaque mise à jour de `main` (onglet *Actions* du dépôt : « Publier le jeu »). Les sauvegardes restent dans le navigateur de chaque joueur. Pour la coop en ligne, chacun ouvre l'adresse, l'un clique « Héberger » et donne le code à l'autre.
 
+## Rapports de bug des testeurs
+
+Le bouton 🐞 (en haut à droite) envoie un rapport dans la feuille Google « La Tour des Âges brisés : rapports de bug » via le script `tools/rapports-google-apps-script.js`. Chaque rapport contient la description, l'appareil, la version, les erreurs, les dernières actions et l'état de la partie (colonnes J et suivantes : le JSON complet, découpé en morceaux).
+
+Rejouer une partie signalée : `npx vite-node tools/replay.ts rapport.json` (même graine, mêmes actions).
+
 ## Mettre à jour et jouer (une seule commande)
 
 ```
