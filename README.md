@@ -7,6 +7,12 @@ Le prototype jouable complet se trouve dans [`reference/Arenes d Ombrebois.html`
 (un seul fichier, ouvrable dans un navigateur). Ce dépôt en est la version « projet » :
 TypeScript + [Phaser](https://phaser.io) + [Vite](https://vitejs.dev).
 
+## Jouer en ligne (sans rien installer)
+
+**https://kaijounin.github.io/La-Tour-des-ages-brises/**
+
+Le jeu est republié automatiquement à chaque mise à jour de `main` (onglet *Actions* du dépôt : « Publier le jeu »). Les sauvegardes restent dans le navigateur de chaque joueur. Pour la coop en ligne, chacun ouvre l'adresse, l'un clique « Héberger » et donne le code à l'autre.
+
 ## Mettre à jour et jouer (une seule commande)
 
 ```
