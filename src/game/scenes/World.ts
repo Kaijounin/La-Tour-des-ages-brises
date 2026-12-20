@@ -79,7 +79,7 @@ export class WorldScene extends Scene {
     this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => this.onKey(ev.key));
     this.hud();
     this.time.addEvent({ delay: 1000, loop: true, callback: () => { this.refreshNodes(); this.hint(); } });
-    setMenuButton('☰', 'Menu : accueil et paramètres', () => { if (!screenOpen()) this.scene.start('Title'); });
+    setMenuButton('☰', 'Menu : guide du hameau, accueil et paramètres', () => this.menu());
     crumb(`monde : étage ${p.cur}`);
     setReportContext(() => {
       const q = profile();
@@ -88,6 +88,7 @@ export class WorldScene extends Scene {
     this.events.once('shutdown', () => { setMenuButton(null); setReportContext(null); document.getElementById('hud')!.innerHTML = ''; });
     if (import.meta.env.DEV) (window as unknown as { world: unknown }).world = this;
     if (this.openPortal) { const dg = this.openPortal; this.openPortal = null; this.bag = C.defaultBag(p); this.portal(dg); }
+    else if (!p.seen?.guide) { p.seen = { ...(p.seen ?? {}), guide: true }; saveProfile(p); this.guide(); }
   }
 
   // ------------------------------------------------------------ dessin
@@ -119,7 +120,16 @@ export class WorldScene extends Scene {
       const icon = o.type === 'node' ? WRES[NODES[o.kind!].res].i : o.type === 'portal' ? DUNGEONS[o.dg!].icon : o.type === 'locked' ? o.icon! : ICON[o.type];
       const t = this.add.text(sx, sy + 4, icon, { fontFamily: 'system-ui, "Segoe UI Emoji", "Apple Color Emoji", sans-serif', fontSize: o.type === 'node' ? '24px' : '32px' }).setOrigin(0.5, 1).setDepth(d);
       this.props.push(t); this.labels.set(o.idx, t);
-      if (o.type === 'portal' || o.type === 'rift') this.tweens.add({ targets: t, y: sy - 4, yoyo: true, repeat: -1, duration: 900, ease: 'Sine.easeInOut' });
+      if (o.type === 'portal' || o.type === 'rift') {
+        this.tweens.add({ targets: t, y: sy - 4, yoyo: true, repeat: -1, duration: 900, ease: 'Sine.easeInOut' });
+        // panneau : ordre de la route et verrou éventuel
+        const step = o.type === 'rift' ? (o.fl === 1 ? '③ ' : '') : o.dg === 'foret' ? '① ' : o.dg === 'marais' ? '② ' : '';
+        const name = o.type === 'rift' ? (o.fl === 2 ? 'Faille descendante' : 'La Faille') : DUNGEONS[o.dg!].name;
+        const locked = !!this.lockOf(o);
+        const lab = this.add.text(sx, sy - 40, `${step}${name}${locked ? ' 🔒' : ''}`, { fontFamily: 'system-ui, sans-serif', fontSize: '13px', fontStyle: 'bold', color: locked ? '#b8b8b8' : '#ffe9a8', backgroundColor: '#0b1418cc', padding: { x: 6, y: 3 } }).setOrigin(0.5, 1).setDepth(d + 1);
+        this.props.push(lab);
+        if (locked) t.setAlpha(0.45);
+      }
     }
     this.refreshNodes();
     this.placeAvatar();
@@ -206,13 +216,13 @@ export class WorldScene extends Scene {
     const el = document.getElementById('wHint'); if (!el) return;
     const o = this.hover ? this.objAt(this.hover.x, this.hover.y) : null;
     el.style.display = !o && window.matchMedia?.('(pointer: coarse)').matches ? 'none' : '';
-    if (!o) { el.innerHTML = 'Cliquez pour marcher, glissez pour regarder ailleurs. Récoltez 🌿, fabriquez chez l\'Alchimiste ⚗️, équipez-vous au Forgeron 🔨, recrutez à la Caserne ⚔️, puis entrez dans un donjon par un portail. Molette : zoom · Échap ou ☰ : accueil.'; return; }
+    if (!o) { el.innerHTML = 'Cliquez pour marcher, glissez pour regarder ailleurs. Récoltez 🌿, fabriquez chez l\'Alchimiste ⚗️, équipez-vous au Forgeron 🔨, recrutez à la Caserne ⚔️, puis entrez dans un donjon par un portail. Molette : zoom · ☰ : menu et guide du hameau.'; return; }
     if (o.type === 'node') {
       const N = NODES[o.kind!], r = WRES[N.res], p = profile(), now = Date.now();
       el.innerHTML = `<b>${r.i} ${esc(N.n)}</b> · donne ${N.amt[0]}–${N.amt[1]} ${esc(r.n)}. ${C.nodeReady(p, o.id!, now) ? '✅ Prêt à récolter.' : `⏳ Repousse dans ${fmtTime(p.nodes[o.id!] - now)}.`}`;
       return;
     }
-    if (o.type === 'portal') { const d = DUNGEONS[o.dg!]; el.innerHTML = `<b>${d.icon} ${esc(d.name)}</b> ${'★'.repeat(d.stars)} · ${esc(d.desc)}`; return; }
+    if (o.type === 'portal') { const d = DUNGEONS[o.dg!], why = this.lockOf(o); el.innerHTML = `<b>${d.icon} ${esc(d.name)}</b> ${'★'.repeat(d.stars)} · ${why ? `🔒 ${esc(why)}` : esc(d.desc)}`; return; }
     if (o.type === 'locked') { el.innerHTML = `<b>${o.icon} ${esc(o.n!)}</b> · 🔒 fermé pour l'instant : ce donjon arrive dans une prochaine version.`; return; }
     if (o.type === 'rift') {
       const p = profile();
@@ -236,6 +246,35 @@ export class WorldScene extends Scene {
     if (k === 'Escape') this.scene.start('Title');
   }
 
+  private lockOf(o: WorldObj) { const p = profile(); return C.lockedReason(p.stats.best, p.asc, o); }
+
+  /** Guide du hameau : chaque bâtiment, ce qu'il fait et ce qu'il demande. Affiché une fois après le prologue, puis depuis le menu ☰. */
+  private guide(then: () => void = () => this.close()) {
+    const p = profile(), f2 = p.cur === 2;
+    const cons = WCONS.map(c => `${SPELLS[c.id].icon} ${SPELLS[c.id].name} (${wcost(c.cost, c.cost)})`).join(', ');
+    const rec = (RECRUITS[p.cur] || []).map(r => `${r.emoji ?? KINDS[r.kind].emoji} ${r.name} (${wcost(r.cost, r.cost)})`).join(', ');
+    const mats = [...new Set(Object.values(DUNGEONS).filter(d => !d.hidden).flatMap(d => d.res))].map(k => `${RES[k].i} ${RES[k].n}`).join(', ');
+    const row = (i: string, n: string, d: string) => `<div class="item"><span style="font-size:26px">${i}</span><span class="grow"><b>${n}</b><small>${d}</small></span></div>`;
+    showScreen(`<h1>🏘️ ${f2 ? 'Néo-Ombre' : 'Le hameau'}</h1><p class="sub">Ce que fait chaque endroit, en quelques mots.</p><div class="list">
+      ${row('🌿', 'Points de récolte', `Herbes, champignons, fleurs, eau, bois : touchez-les pour récolter. Ils repoussent en 4 à 8 minutes.`)}
+      ${row('⚗️', 'L\'Alchimiste', `Transforme vos récoltes en consommables pour les combats : ${cons}.`)}
+      ${row('⚔️', f2 ? 'Le Bureau des recrues' : 'La Caserne', `Recrutez des compagnons avec vos récoltes : ${rec || 'tous recrutés'}. Choisissez l'équipe (3 héros au plus) et leur façon de jouer.`)}
+      ${row('🔨', 'Le Forgeron', `Fabrique et améliore l'équipement avec les matériaux rapportés des donjons : ${mats}.`)}
+      ${row('📦', 'Le Coffre', 'Tout ce que vous possédez : récoltes, consommables, matériaux et équipement de réserve.')}
+      ${row('🎯', 'Le Mannequin', 'Un combat guidé pour apprendre les bases.')}
+      ${row('🕊️', 'Le Pigeonnier', 'Jouer à deux en ligne avec un ami.')}
+      ${f2 ? '' : row('🛤️', 'La route', '① Forêt d\'Ombrebois, juste après le village · ② Marais Putride, ouvert après le premier boss de la Forêt · ③ La Faille, ouverte après le premier boss du Marais.')}
+      </div><p class="sub" style="font-size:13px">Conseil : recrutez au moins un compagnon avant votre premier donjon. Ce guide reste accessible par le bouton ☰.</p>
+      <div class="row"><button class="btn" data-default data-back data-act="ok">C'est parti ▶</button></div>`, () => then());
+  }
+
+  /** Menu ☰ : guide, accueil. */
+  private menu() {
+    if (screenOpen()) return;
+    showScreen(`<h1>☰ Menu</h1><div class="menu"><button class="btn" data-act="guide">📖 Guide du hameau</button><button class="btn alt" data-act="title">🏠 Accueil et paramètres</button><button class="btn alt" data-default data-back data-act="back">↩ Fermer</button></div>`,
+      act => { if (act === 'guide') this.guide(); else if (act === 'title') this.scene.start('Title'); else this.close(); });
+  }
+
   private interact(o: WorldObj) {
     const p = profile();
     switch (o.type) {
@@ -251,8 +290,13 @@ export class WorldScene extends Scene {
       case 'barracks': this.barracks(); return;
       case 'smith': this.openSmith(); return;
       case 'board': this.board(); return;
-      case 'portal': this.bag = C.defaultBag(p); this.portal(o.dg!); return;
+      case 'portal': {
+        const why = this.lockOf(o);
+        if (why) { this.float(o.x, o.y, '🔒 Fermé', '#ffd85a'); showScreen(`<h1>🔒 ${esc(DUNGEONS[o.dg!].name)}</h1><p class="sub">${esc(why)}</p><div class="row"><button class="btn" data-default data-back data-act="ok">D'accord</button></div>`, () => this.close()); return; }
+        this.bag = C.defaultBag(p); this.portal(o.dg!); return;
+      }
       case 'rift':
+        if (this.lockOf(o)) { showScreen(`<h1>🔒 La Faille</h1><p class="sub">${esc(this.lockOf(o)!)}</p><div class="row"><button class="btn" data-default data-back data-act="ok">D'accord</button></div>`, () => this.close()); return; }
         if (o.fl === 2) { p.cur = 1; saveProfile(p); this.scene.restart({}); return; }
         if (p.down[1]) { p.cur = 2; saveProfile(p); this.scene.restart({}); return; }
         if (p.asc[1]) { this.bag = C.defaultBag(p); this.portal('gardien'); return; }
@@ -357,7 +401,7 @@ export class WorldScene extends Scene {
     const team = C.teamOf(p, C.newFactory());
     const bag = WCONS.map(c => { const n = this.bag[c.id] || 0, have = p.cons[c.id] || 0; return `<div class="bagc" title="${esc(SPELLS[c.id].name)}">${SPELLS[c.id].icon}<button data-act="bm:${c.id}" ${n <= 0 ? 'disabled' : ''}>−</button><b>${n}</b><button data-act="bp:${c.id}" ${n >= BAG_MAX || n >= have ? 'disabled' : ''}>+</button><small>/ ${have}</small></div>`; }).join(' ');
     showScreen(`<h1>${d.icon} ${esc(d.name)}</h1><p class="sub">${'★'.repeat(d.stars)}${'☆'.repeat(3 - d.stars)} · ${d.rooms ?? 10} salles<br>${esc(d.desc)}<br><span style="color:#ffcf70">${d.rule}</span><br>👑 ${esc(d.boss)}</p>
-      <div class="list"><h3>Équipe</h3><p class="sub" style="text-align:left">${team.map(h => `${h.emoji} ${esc(h.name)} niv. ${h.lvl}${h.controller === 'ai' ? ' 🤖' : ''}`).join(' · ')}${team.length < 2 ? ' — recrutez des compagnons à la Caserne ⚔️' : ''}</p>
+      <div class="list"><h3>Équipe</h3><p class="sub" style="text-align:left">${team.map(h => `${h.emoji} ${esc(h.name)} niv. ${h.lvl}${h.controller === 'ai' ? ' 🤖' : ''}`).join(' · ')}</p>${team.length < 2 ? '<p class="sub" style="color:#ffcf70">⚠️ Vous partez seul. Recrutez d\'abord un compagnon à la Caserne ⚔️ : les donjons sont pensés pour une équipe.</p>' : ''}
       <h3>Sac d'expédition · ${BAG_MAX} au plus de chaque</h3><div>${bag}</div></div>
       <div class="row"><button class="btn" data-default data-act="go">⚔️ Entrer</button>${dg === 'gardien' ? '' : '<button class="btn alt" data-act="local">🤝 À deux (même écran)</button><button class="btn alt" data-act="online">🌐 À deux (en ligne)</button>'}<button class="btn alt" data-back data-act="back">↩ Plus tard</button></div>`,
     act => {

@@ -46,10 +46,10 @@ export function genWorld(floor = 1): World {
       set(tx, ty, 'd');
     }
   };
-  path([[6, 12], [12, 12], [12, 6], [17, 6], [17, 4]]);
-  path([[12, 12], [12, 17], [16, 17], [17, 17]]);
+  // une seule route : le village, puis la Forêt (juste à côté), on descend vers le Marais, et la Faille au bout
+  path([[6, 12], [12, 12], [12, 9]]);
+  path([[12, 12], [12, 17], [19, 17], [19, 20]]);
   path([[6, 12], [6, 16], [3, 16]]);
-  path([[12, 10], [20, 10]]);
   // hameau dégagé
   for (let y = 8; y <= 15; y++) for (let x = 3; x <= 9; x++) { const c = C(x, y)!; if (c.t !== 'd') c.t = 'g'; }
   const objs: WorldObj[] = [];
@@ -60,7 +60,7 @@ export function genWorld(floor = 1): World {
   };
   place({ type: 'alch', x: 5, y: 9 }); place({ type: 'pigeon', x: 8, y: 14 }); place({ type: 'dummy', x: 3, y: 11 });
   place({ type: 'barracks', x: 7, y: 9 }); place({ type: 'smith', x: 3, y: 9 }); place({ type: 'chest', x: 8, y: 10 }); place({ type: 'board', x: 4, y: 13 });
-  place({ type: 'portal', dg: 'foret', x: 17, y: 3 }); place({ type: 'portal', dg: 'marais', x: 18, y: 17 }); place({ type: 'rift', x: 20, y: 10, fl: 1 });
+  place({ type: 'portal', dg: 'foret', x: 12, y: 8 }); place({ type: 'portal', dg: 'marais', x: 16, y: 18 }); place({ type: 'rift', x: 20, y: 20, fl: 1 });
   const spots: [string, number, number][] = [['herbe', 2, 4], ['herbe', 3, 19], ['herbe', 7, 18], ['herbe', 1, 10], ['fleur', 2, 7], ['fleur', 5, 20], ['fleur', 8, 3],
     ['bois', 14, 3], ['bois', 19, 7], ['bois', 13, 7], ['bois', 20, 1], ['champi', 15, 1], ['champi', 15, 19], ['champi', 20, 14], ['champi', 12, 20], ['eau', 11, 10], ['eau', 19, 19], ['eau', 9, 12]];
   spots.forEach(([k, x, y], i) => place({ type: 'node', kind: k, x, y, id: 'n' + i }));
@@ -96,6 +96,18 @@ function genWorld2(): World {
   ([['eau', 10, 8], ['bois', 15, 8], ['champi', 2, 18], ['fleur', 9, 19], ['herbe', 19, 13], ['eau', 1, 9]] as [string, number, number][])
     .forEach(([k, x, y], i) => { if (C(x, y)) place({ type: 'node', kind: k, x, y, id: 'f2n' + i }); });
   return { board, objs, spawn: { x: 6, y: 12 } };
+}
+
+/**
+ * Progression linéaire de l'étage 1 : la Forêt d'abord, le Marais une fois le premier boss
+ * de la Forêt vaincu (salle 5), la Faille une fois celui du Marais vaincu.
+ * Renvoie la raison du blocage, ou null si l'endroit est ouvert.
+ */
+export function lockedReason(best: Record<string, number>, asc: Record<number, boolean>, o: WorldObj): string | null {
+  if (asc[1]) return null;                       // déjà passé par la Faille : tout reste ouvert
+  if (o.type === 'portal' && o.dg === 'marais' && (best.foret ?? 0) < 5 && (best.marais ?? 0) === 0) return 'Battez d\'abord le Golem ancien (salle 5) de la Forêt d\'Ombrebois.';
+  if (o.type === 'rift' && o.fl === 1 && (best.marais ?? 0) < 5) return 'Battez d\'abord le Crapaud-roi (salle 5) du Marais Putride.';
+  return null;
 }
 
 /** Toutes les cases atteignables depuis (x, y), sans limite de distance. */

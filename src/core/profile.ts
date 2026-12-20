@@ -38,6 +38,8 @@ export interface Profile {
   cons: Record<string, number>;
   /** Heure (ms) à laquelle chaque point de récolte repousse. */
   nodes: Record<string, number>;
+  /** Écrans d'aide déjà vus (guide du hameau…). */
+  seen?: Record<string, boolean>;
   /** Historique simple pour le tableau des exploits. */
   stats: { runs: number; wins: number; best: Record<string, number> };
 }
