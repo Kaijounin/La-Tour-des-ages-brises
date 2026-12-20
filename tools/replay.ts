@@ -56,3 +56,16 @@ if (eb && g.battle) {
   const diff = (g.battle.ents as Any[]).filter(e => { const o = eb.ents.find(z => z.id === e.id); return !o || o.x !== e.x || o.y !== e.y || o.hp !== e.hp || o.alive !== e.alive; });
   console.log(diff.length ? `⚠️ ${diff.length} combattant(s) diffèrent du rapport : ${diff.map(d => d.n).join(', ')}` : '✅ Combattants identiques au rapport : bug reproduit à l\'identique.');
 }
+// état du héros qui doit jouer : énergie, points de mouvement, cases accessibles, carte autour de lui
+if (eb && eb.result === 'play' && eb.cur) {
+  const h = eb.cur, r = C.reachOf(eb.board, h);
+  console.log(`\nAu tour de ${h.name} (${h.controller}) en ${h.x},${h.y} · ⚡ ${C.apOf(h)} · mouvement ${C.mpOf(h)} · ${r.dist.size - 1} case(s) accessible(s) · états ${JSON.stringify((h as Any).status ?? {})}`);
+  for (let y = Math.max(0, h.y - 4); y <= Math.min(eb.board.rows - 1, h.y + 4); y++) {
+    let row = '';
+    for (let xx = Math.max(0, h.x - 6); xx <= Math.min(eb.board.cols - 1, h.x + 6); xx++) {
+      const e = C.entAt(eb.board, xx, y), c = C.cell(eb.board, xx, y) as Any;
+      row += e ? (e === h ? '@' : e.team === 'hero' ? 'h' : 'M') : r.dist.has(y * eb.board.cols + xx) ? '+' : c?.t === 'r' || c?.t === 't' ? '#' : c?.t === 'w' ? '~' : '.';
+    }
+    console.log('  ' + row);
+  }
+}

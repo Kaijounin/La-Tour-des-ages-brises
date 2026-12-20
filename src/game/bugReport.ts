@@ -4,8 +4,7 @@
 // ce qui permet de rejouer exactement la partie pour reproduire le bug).
 import { esc, hideScreen, showScreen } from './ui';
 
-declare const __BUILD__: string;
-const BUILD = typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev';
+import { BUILD, latest } from './version';
 const REPO = 'Kaijounin/La-Tour-des-ages-brises';
 
 const errors: string[] = [];
@@ -39,7 +38,7 @@ export function initBugCapture() {
 }
 
 export interface BugReport {
-  v: 1; date: string; build: string; category: string; text: string;
+  v: 1; date: string; build: string; latest?: string; category: string; text: string;
   device: { ua: string; screen: string; viewport: string; dpr: number; touch: boolean; lang: string };
   errors: string[]; crumbs: string[]; game?: unknown;
 }
@@ -48,7 +47,7 @@ function buildReport(category: string, text: string, withGame: boolean): BugRepo
   let game: unknown;
   if (withGame && contextProvider) { try { game = contextProvider(); } catch (e) { game = { erreur: String(e) }; } }
   return {
-    v: 1, date: new Date().toISOString(), build: BUILD, category, text,
+    v: 1, date: new Date().toISOString(), build: BUILD, latest: latest?.build, category, text,
     device: {
       ua: navigator.userAgent, screen: `${screen.width}x${screen.height}`, viewport: `${innerWidth}x${innerHeight}`,
       dpr: devicePixelRatio, touch: matchMedia('(pointer: coarse)').matches, lang: navigator.language

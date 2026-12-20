@@ -2,6 +2,7 @@ import StartGame from './game/main';
 import { initFullscreenButton, setScreenListener } from './game/ui';
 import { crumb, initBugButton, initBugCapture, setReportSender } from './game/bugReport';
 import { REPORT_URL } from './game/reportConfig';
+import { initVersionCheck } from './game/version';
 
 document.addEventListener('DOMContentLoaded', () => {
 
@@ -12,5 +13,6 @@ document.addEventListener('DOMContentLoaded', () => {
     StartGame('game-container');
     initFullscreenButton();
     initBugButton();
+    initVersionCheck();
 
 });

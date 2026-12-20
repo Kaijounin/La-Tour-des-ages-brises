@@ -4,6 +4,7 @@ import { Scene } from 'phaser';
 import * as C from '../../core';
 import { DUNGEONS, KINDS, PROLOGUE, RES, SPELLS } from '../../data';
 import { bestScore, profile, saveProfile, settings, wipeProfile } from '../save';
+import { checkVersion, onVersionChange, updateNow, upToDate, versionLine } from '../version';
 import { showStats } from '../statsScreen';
 import { crumb, setReportContext } from '../bugReport';
 import { startCoop } from '../coopStart';
@@ -19,6 +20,8 @@ export class TitleScene extends Scene {
     crumb('accueil');
     setReportContext(() => ({ scene: 'accueil', page: this.page }), () => (this.page === 'settings' ? this.settings() : this.home()));
     this.home();
+    // la vérification répond après l'affichage : on rafraîchit la ligne de version
+    onVersionChange(() => { if (!this.scene.isActive()) return; if (this.page === 'home') this.home(); else if (this.page === 'settings') this.settings(); });
   }
 
   private home() {
@@ -26,8 +29,14 @@ export class TitleScene extends Scene {
     const p = profile(), h = p.started ? C.heroBuild(p) : null;
     showScreen(`<h1 class="title">La Tour<br>des Âges brisés</h1>
       <p class="sub">${h ? `${h.emoji ?? KINDS[h.kind].emoji} ${esc(h.name)} · niveau ${h.lvl} · étage ${p.cur}` : 'Tactique au tour par tour'}${bestScore() ? `<br>🏆 Meilleur score : ${bestScore().toLocaleString('fr-FR')}` : ''}</p>
-      <div class="menu"><button class="btn" data-default data-act="play">▶ Jouer</button><button class="btn alt" data-act="settings">⚙️ Paramètres</button></div>`,
-    act => { if (act === 'play') this.play(); else this.settings(); });
+      <div class="menu"><button class="btn" data-default data-act="play">▶ Jouer</button><button class="btn alt" data-act="settings">⚙️ Paramètres</button></div>
+      ${this.versionHtml()}`,
+    act => { if (act === 'play') this.play(); else if (act === 'update') updateNow(); else this.settings(); });
+  }
+
+  /** Ligne de version, avec un bouton de mise à jour si une version plus récente est en ligne. */
+  private versionHtml() {
+    return `<p class="ver">${versionLine()}${upToDate() ? '' : ' <button class="btn" data-act="update">🔄 Mettre à jour</button>'}</p>`;
   }
 
   private play() {
@@ -81,10 +90,16 @@ export class TitleScene extends Scene {
       <div class="row"><button class="btn alt" data-act="direct">⚔️ Choisir une classe et un donjon</button><button class="btn alt" data-act="stats">📊 Statistiques</button></div>
       <h3>Aventure</h3>
       <p class="sub" style="text-align:left">${p.started ? `Expéditions : ${p.stats.runs} · victoires : ${p.stats.wins}` : 'Aucune aventure commencée.'}</p>
+      <h3>Version</h3>
+      <p class="sub" style="text-align:left">${versionLine()}</p>
+      <div class="row" style="justify-content:flex-start;margin-top:0"><button class="btn alt" data-act="checkver">🔎 Vérifier les mises à jour</button>${upToDate() ? '' : '<button class="btn" data-act="update">🔄 Mettre à jour</button>'}</div>
+      <h3>Réinitialiser</h3>
       <button class="btn alt" data-act="wipe">${Date.now() - this.wipeArm < 3000 ? '⚠️ Cliquez encore pour confirmer' : '🗑️ Réinitialiser l\'aventure'}</button>
       </div><div class="row"><button class="btn" data-back data-default data-act="back">↩ Retour</button></div>`,
     act => {
       if (act === 'back') { this.home(); return; }
+      if (act === 'update') { updateNow(); return; }
+      if (act === 'checkver') { checkVersion().then(() => { if (this.page === 'settings') this.settings(); }); return; }
       if (act === 'autoHero') settings.autoHero = !settings.autoHero;
       if (act === 'fast') settings.fast = !settings.fast;
       if (act === 'autoRooms') settings.autoRooms = !settings.autoRooms;

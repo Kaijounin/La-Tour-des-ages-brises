@@ -1,5 +1,9 @@
 import { defineConfig } from 'vite';
 
+// version : commit publié par GitHub et date de construction
+const BUILD = (process.env.GITHUB_SHA || 'dev').slice(0, 7);
+const BUILD_DATE = new Date().toISOString();
+
 const phasermsg = () => {
     return {
         name: 'phasermsg',
@@ -18,7 +22,7 @@ const phasermsg = () => {
 
 export default defineConfig({
     // version affichée dans les rapports de bug (commit publié par GitHub)
-    define: { __BUILD__: JSON.stringify((process.env.GITHUB_SHA || 'dev').slice(0, 7)) },
+    define: { __BUILD__: JSON.stringify(BUILD), __BUILD_DATE__: JSON.stringify(BUILD_DATE) },
     base: './',
     logLevel: 'warning',
     build: {
@@ -44,6 +48,8 @@ export default defineConfig({
         port: 8080
     },
     plugins: [
-        phasermsg()
+        phasermsg(),
+        // version.json : lu par le jeu pour savoir si une version plus récente est en ligne
+        { name: 'version-json', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ build: BUILD, date: BUILD_DATE }) }); } }
     ]
 });

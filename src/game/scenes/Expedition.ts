@@ -417,11 +417,20 @@ export class ExpeditionScene extends Scene {
    * au doigt, le premier toucher vise (chemin ou zone affichés), le second confirme.
    */
   private tapAt(wx: number, wy: number, touch: boolean) {
-    if (!this.humanTurn() || screenOpen()) return;
+    if (!this.humanTurn() || screenOpen()) {
+      // trace pour les rapports de bug : pourquoi un toucher n'a rien fait
+      if (this.exp.phase === 'battle') crumb(`toucher ignoré (${screenOpen() ? 'écran ouvert' : this.animating ? 'animations' : 'pas votre tour'})`);
+      return;
+    }
+    // second toucher : il confirme la case en attente s'il tombe à peu près dessus (les doigts sont moins précis que les cases)
+    const pt = this.pendingTap;
+    if (touch && pt) {
+      const q = toScreen(this.view, pt.x, pt.y);
+      if (Math.hypot((q.sx - wx) / (TW / 2), (q.sy - wy) / (TH / 2)) / this.view.z <= 1.15) { this.act(pt.x, pt.y); return; }
+    }
     const c = this.snap(wx, wy);
-    if (!c) { this.pendingTap = null; return; }
+    if (!c) { this.pendingTap = null; crumb('toucher hors des cases possibles'); this.refreshBar(); return; }
     if (!touch) { this.act(c.x, c.y); return; }
-    if (this.pendingTap && this.pendingTap.x === c.x && this.pendingTap.y === c.y) { this.act(c.x, c.y); return; }
     this.pendingTap = c; this.hover = c;
     if (this.selected) { const i = this.aims.findIndex(a => a.x === c.x && a.y === c.y); if (i >= 0) this.aimIdx = i; }
     this.refreshTip(); this.refreshBar();
@@ -514,7 +523,7 @@ export class ExpeditionScene extends Scene {
     const fitW = (a.W - 16) / (n * TW), fitH = (a.H - a.top - a.bot - 30) / (n * TH);
     // en portrait, le plateau (deux fois plus large que haut) serait minuscule s'il tenait en largeur :
     // on le grossit et la caméra suit le personnage actif (glisser pour regarder ailleurs, « Ajuster » pour tout voir)
-    const fit = this.portrait ? Math.min(fitH, fitW * 1.5) : Math.min(fitW, fitH);
+    const fit = this.portrait ? Math.min(fitH, fitW * 1.9) : Math.min(fitW, fitH);
     if (!this.userZoom) this.view.z = +Math.max(0.45, Math.min(1.5, Math.max(fit, this.coarse ? 0.72 : 0.5))).toFixed(2);
     this.view.ox = a.cx; this.view.oy = a.cy + 10 * this.view.z;
     this.drawGround();
@@ -546,7 +555,7 @@ export class ExpeditionScene extends Scene {
       else if (k === 'Escape') document.querySelector<HTMLElement>('#ui [data-back]')?.click();
       return;
     }
-    if (k === 'Escape') { if (this.selected) this.selectSpell(null); else this.pause(); return; }
+    if (k === 'Escape') { if (this.selected) this.selectSpell(null); else if (this.pendingTap) { this.pendingTap = null; this.refreshBar(); } else this.pause(); return; }
     if (k === 'e' || k === 'E' || k === ' ') { this.endTurn(); return; }
     if (k === 'Enter' && this.selected) { this.castAim(); return; }
     if (k === 'Tab' && this.selected) { this.nextAim(); return; }
@@ -599,20 +608,25 @@ export class ExpeditionScene extends Scene {
     }).join('');
     // visée : lancer sur la cible proposée, ou passer à la suivante
     const aim = this.aim, aimE = aim ? C.entAt(b.board, aim.x, aim.y) : null;
-    const aimBtns = this.selected ? (aim
+    const pt = this.pendingTap, ptE = pt && !this.selected ? C.entAt(b.board, pt.x, pt.y) : null;
+    const goBtns = pt && !this.selected && !ptE
+      ? `<div class="aimbox"><button class="cb fire" data-go>👣 Aller ici<span>ou touchez encore la case</span></button><button class="cb next" data-nogo title="Annuler (Échap)">✕<span>Annuler</span></button></div>` : '';
+    const aimBtns = !this.selected ? goBtns : (aim
       ? `<div class="aimbox"><button class="cb fire" data-fire>🎯 Lancer<span>${aimE ? `${aimE.emoji} ${esc(aimE.name)}` : `case ${aim.x},${aim.y}`}</span></button>${this.aims.length > 1 ? `<button class="cb next" data-next title="Cible suivante (Tab)">⟳<span>${this.aimIdx % this.aims.length + 1}/${this.aims.length}</span></button>` : ''}<button class="cb next" data-cancel title="Annuler (Échap)">✕<span>Annuler</span></button></div>`
-      : `<div class="aimbox"><button class="cb next" data-cancel>✕<span>Annuler</span></button></div>`) : '';
+      : `<div class="aimbox"><button class="cb next" data-cancel>✕<span>Annuler</span></button></div>`);
     bar.innerHTML = `${aimBtns}<div class="pips" title="Énergie ⚡ : jaune = ce tour, bleu = réserve">${pips}<b>${h.en}</b></div>${spells}${cons}${this.coop ? '' : `<button class="cb ai" data-ai>${this.autoHero ? '🤖 IA : oui' : '🤖 IA'}</button>`}<button class="cb end" data-end>Fin du tour<small>E</small></button>`;
     bar.querySelectorAll<HTMLElement>('[data-sid]').forEach(el => el.addEventListener('click', () => this.selectSpell(el.dataset.sid!)));
     bar.querySelector('[data-end]')!.addEventListener('click', () => this.endTurn());
     bar.querySelector('[data-fire]')?.addEventListener('click', () => this.castAim());
     bar.querySelector('[data-next]')?.addEventListener('click', () => this.nextAim());
     bar.querySelector('[data-cancel]')?.addEventListener('click', () => this.selectSpell(null));
+    bar.querySelector('[data-go]')?.addEventListener('click', () => { const p = this.pendingTap; if (p) this.act(p.x, p.y); });
+    bar.querySelector('[data-nogo]')?.addEventListener('click', () => { this.pendingTap = null; this.hover = null; this.refreshTip(); this.refreshBar(); });
     bar.querySelector('[data-ai]')?.addEventListener('click', () => this.toggleAuto());
     this.tutoHl();
     const sp = this.selected ? SPELLS[this.selected] : null, th = b.threatBy[h.id];
     line.innerHTML = `${this.coop ? `<span class="own o${h.owner}">J${h.owner + 1}</span> ` : ''}${h.emoji} <b>${esc(h.name)}</b> · ❤️ ${h.hp}/${h.maxHp}${h.shield ? ` · 🛡️ ${h.shield}` : ''}${th && th.max > 0 ? ` · <span style="color:#ff8a7a">⚠️ menace ${th.min}–${th.max}</span>` : ''} — ` +
-      (this.pendingTap ? '<b style="color:#ffe27a">Touchez encore la même case pour confirmer.</b>'
+      (this.pendingTap ? '<b style="color:#ffe27a">Touchez encore la case, ou « Aller ici ».</b>'
         : sp ? `${esc(sp.desc ?? '')}${this.aim ? ' <span style="opacity:.7">— 🎯 cible proposée : « Lancer », ou touchez une autre cible.</span>' : ''}`
         : this.coarse ? 'touchez une case éclairée pour vous déplacer, ou choisissez un sort.' : 'cliquez une case éclairée pour vous déplacer, ou choisissez un sort (1–9).');
   }
@@ -795,8 +809,9 @@ export class ExpeditionScene extends Scene {
         const spell = c.list[0] && 'spell' in c.list[0];
         const theirs = this.online && c.hero.controller === 'human' && !this.mine(c.hero);
         const who = this.coop ? ` · 🎮 Joueur ${c.hero.owner + 1}` : '';
-        showScreen(`<h1>⭐ ${c.hero.emoji} ${esc(c.hero.name)} · niveau ${c.lvl}${who}</h1><p class="sub">${theirs ? 'Votre ami choisit…' : spell ? 'Nouveau sort ! Choisissez celui que vous apprenez.' : 'Choisissez la statistique à améliorer.'}${c.hero.controller === 'ai' ? ' (choix automatique selon sa posture)' : ''}</p><div class="cards">${theirs ? cards.replace(/data-act=/g, 'disabled data-act=') : cards}</div>`, on);
-        if (c.hero.controller === 'ai' && (!this.online || net.role === 'host')) this.time.delayedCall(900, () => { if (x.phase === 'levelup' && x.levelChoice()?.hero === c.hero) this.onAct(`lv:${C.autoPickIdx(c.hero, c.list)}`); });
+        showScreen(`<h1>⭐ ${c.hero.emoji} ${esc(c.hero.name)} · niveau ${c.lvl}${who}</h1><p class="sub">${theirs ? 'Votre ami choisit…' : spell ? 'Nouveau sort ! Choisissez celui que vous apprenez.' : 'Choisissez la statistique à améliorer.'}${c.hero.controller === 'ai' && (!c.hero.watch || settings.autoRooms) ? ' (choix automatique selon sa posture)' : ''}</p><div class="cards">${theirs ? cards.replace(/data-act=/g, 'disabled data-act=') : cards}</div>`, on);
+        const autoPick = c.hero.controller === 'ai' && (!c.hero.watch || settings.autoRooms);
+        if (autoPick && (!this.online || net.role === 'host')) this.time.delayedCall(900, () => { if (x.phase === 'levelup' && x.levelChoice()?.hero === c.hero) this.onAct(`lv:${C.autoPickIdx(c.hero, c.list)}`); });
         return;
       }
       case 'doors': {
