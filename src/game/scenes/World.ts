@@ -6,7 +6,7 @@ import { DUNGEONS, KINDS, NODES, RECRUITS, RES, SPELLS, STANCES, DEFAULT_STANCE,
 import type { Entity, World, WorldObj } from '../../core';
 import { drawObstacle, drawSkirt, drawTile, diamondPath } from '../draw';
 import { ForgeUI, type ForgeView } from '../forgeUi';
-import { depthOf, TH, toCell, toScreen, type IsoView } from '../iso';
+import { depthOf, toCell, toScreen, type IsoView } from '../iso';
 import { attachGestures } from '../gestures';
 import { bestScore, profile, saveProfile } from '../save';
 import { showStats } from '../statsScreen';
@@ -61,11 +61,16 @@ export class WorldScene extends Scene {
     cam.setZoom(1.1);
     const s = toScreen(this.view, this.me.x, this.me.y); cam.centerOn(s.sx, s.sy);
 
-    const cellAt = (wx: number, wy: number) => toCell(this.view, wx, wy + TH / 2);
+    const cellAt = (wx: number, wy: number) => toCell(this.view, wx, wy);
     this.follow = true;
     attachGestures(this, {
       hover: (wx, wy) => { this.hover = cellAt(wx, wy); this.hint(); },
-      tap: (wx, wy) => { const c = cellAt(wx, wy); if (c) this.click(c.x, c.y); },
+      tap: (wx, wy) => {
+        // un bâtiment ou un point de récolte se touche aussi sur son icône, dessinée au-dessus de sa case
+        const o = this.world.objs.find(ob => { const q = toScreen(this.view, ob.x, ob.y); return Math.abs(wx - q.sx) < 22 && wy > q.sy - 36 && wy < q.sy + 10; });
+        const c = o ? { x: o.x, y: o.y } : cellAt(wx, wy);
+        if (c) this.click(c.x, c.y);
+      },
       info: (wx, wy) => { this.hover = cellAt(wx, wy); this.hint(); },
       zoom: st => cam.setZoom(Math.max(0.6, Math.min(1.8, cam.zoom + st * 0.1))),
       panned: () => { this.follow = false; }
@@ -193,7 +198,8 @@ export class WorldScene extends Scene {
   private hint() {
     const el = document.getElementById('wHint'); if (!el) return;
     const o = this.hover ? this.objAt(this.hover.x, this.hover.y) : null;
-    if (!o) { el.innerHTML = 'Cliquez (ou touchez) pour marcher, glissez pour regarder ailleurs. Récoltez 🌿, fabriquez chez l\'Alchimiste ⚗️, équipez-vous au Forgeron 🔨, recrutez à la Caserne ⚔️, puis entrez dans un donjon par un portail. Molette : zoom · Échap : accueil.'; return; }
+    el.style.display = !o && window.matchMedia?.('(pointer: coarse)').matches ? 'none' : '';
+    if (!o) { el.innerHTML = 'Cliquez pour marcher, glissez pour regarder ailleurs. Récoltez 🌿, fabriquez chez l\'Alchimiste ⚗️, équipez-vous au Forgeron 🔨, recrutez à la Caserne ⚔️, puis entrez dans un donjon par un portail. Molette : zoom · Échap : accueil.'; return; }
     if (o.type === 'node') {
       const N = NODES[o.kind!], r = WRES[N.res], p = profile(), now = Date.now();
       el.innerHTML = `<b>${r.i} ${esc(N.n)}</b> · donne ${N.amt[0]}–${N.amt[1]} ${esc(r.n)}. ${C.nodeReady(p, o.id!, now) ? '✅ Prêt à récolter.' : `⏳ Repousse dans ${fmtTime(p.nodes[o.id!] - now)}.`}`;

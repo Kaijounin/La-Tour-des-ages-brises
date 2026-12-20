@@ -35,3 +35,21 @@ export function playVoice(lines: string[], done: () => void, opts: { glitchAt?: 
   };
   show();
 }
+
+/** Bouton plein écran (si le navigateur le permet) ; sur téléphone, passe aussi à l'horizontale. */
+export function initFullscreenButton() {
+  const d = document as Document & { webkitFullscreenEnabled?: boolean; webkitFullscreenElement?: Element };
+  const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
+  if (!(d.fullscreenEnabled || d.webkitFullscreenEnabled)) return;
+  const b = document.createElement('button');
+  b.id = 'fsBtn'; b.title = 'Plein écran'; b.textContent = '⛶';
+  b.addEventListener('click', async () => {
+    try {
+      if (d.fullscreenElement || d.webkitFullscreenElement) { await document.exitFullscreen(); return; }
+      await (el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen?.());
+      const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+      if (window.matchMedia('(pointer: coarse)').matches) await o.lock?.('landscape').catch(() => {});
+    } catch { /* refusé par le navigateur */ }
+  });
+  document.body.appendChild(b);
+}

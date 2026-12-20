@@ -4,8 +4,8 @@
 import type { Input, Scene } from 'phaser';
 
 export interface GestureHandlers {
-  /** Clic ou toucher bref, en coordonnées du monde. */
-  tap: (wx: number, wy: number) => void;
+  /** Clic ou toucher bref, en coordonnées du monde (`touch` : au doigt). */
+  tap: (wx: number, wy: number, touch: boolean) => void;
   /** Survol (souris) ou doigt posé. */
   hover?: (wx: number, wy: number) => void;
   /** Clic droit ou appui long : coordonnées du monde, puis de la page. */
@@ -62,7 +62,7 @@ export function attachGestures(scene: Scene, h: GestureHandlers) {
     if (touches().length < 2) pinch = 0;
     const d = down; down = null;
     if (!d || p.id !== d.id || d.moved || longDone || blocked()) return;
-    h.tap(p.worldX, p.worldY);
+    h.tap(p.worldX, p.worldY, p.wasTouch);
   });
 
   input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => h.zoom?.(dy > 0 ? -1 : 1));

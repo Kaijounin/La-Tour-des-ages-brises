@@ -34,10 +34,19 @@ export class AscentScene extends Scene {
     const goal = toScreen(this.view, this.a.goal.x, this.a.goal.y);
     this.add.text(goal.sx, goal.sy + 4, '🌀', { fontSize: '40px' }).setOrigin(0.5, 1).setDepth(9);
     this.pos = { x: this.a.x, y: this.a.y, lift: 0, alpha: 1 };
-    this.cameras.main.setScroll(0, 0).setZoom(1);
+    // cadrage : tout le parcours visible, centré, quelle que soit la taille de l'écran
+    const frame = () => {
+      const W = this.scale.width, H = this.scale.height, n = this.view.n, cam = this.cameras.main;
+      this.cameras.resize(W, H);
+      cam.setZoom(Math.max(0.45, Math.min(1.2, (W - 20) / (n * TW), (H - 170) / (n * TH + 40))));
+      cam.centerOn(this.view.ox, this.view.oy + 20);
+    };
+    frame();
+    this.scale.on('resize', frame);
+    this.events.once('shutdown', () => this.scale.off('resize', frame));
     attachGestures(this, {
-      hover: (wx, wy) => { this.hover = toCell(this.view, wx, wy + TH / 2); },
-      tap: (wx, wy) => { const c = toCell(this.view, wx, wy + TH / 2); if (c) this.step(c.x, c.y); },
+      hover: (wx, wy) => { this.hover = toCell(this.view, wx, wy); },
+      tap: (wx, wy) => { const c = toCell(this.view, wx, wy); if (c) this.step(c.x, c.y); },
       zoom: st => this.cameras.main.setZoom(Math.max(0.6, Math.min(1.8, this.cameras.main.zoom + st * 0.1)))
     });
     this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => {

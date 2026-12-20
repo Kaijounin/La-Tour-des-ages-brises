@@ -8,6 +8,7 @@ body {
 #app {
     width: 100%;
     height: 100vh;
+    height: 100dvh;
     overflow: hidden;
     display: flex;
     justify-content: center;
@@ -127,3 +128,53 @@ body {
 #ui .seg button:disabled { cursor: default; }
 #ui .netcode { font-family: ui-monospace, monospace; font-size: 46px; font-weight: 900; letter-spacing: .25em; color: #ffe9a8; margin: 6px 0; }
 #game-container, #game-container canvas { touch-action: none; -webkit-user-select: none; user-select: none; }
+#game-container { position: fixed; inset: 0; }
+.aimbox { display: flex; gap: 6px; }
+.cb.fire { background: linear-gradient(#ffe08a, #f0b23a); color: #3a2400; font-size: 18px; font-weight: 900; min-width: 110px; border-color: #ffe27a; }
+.cb.fire span, .cb.next span { font-size: 11px; font-weight: 700; }
+.cb.next { font-size: 18px; min-width: 56px; }
+#fsBtn { position: fixed; right: 10px; top: 10px; z-index: 30; width: 40px; height: 40px; border-radius: 10px; border: 1px solid #ffffff33; background: #0b1418cc; color: #fff; font-size: 20px; cursor: pointer; }
+#hud.combat #xKeys { right: 60px; }
+
+/* ---------- écrans tactiles et petits écrans ---------- */
+@media (pointer: coarse) {
+  .cb { min-width: 58px; min-height: 58px; font-size: 22px; padding: 6px 8px; }
+  .cb small { display: none; }
+  .cb.end { min-width: 86px; }
+  #hud.combat #xKeys { display: none; }
+  #ui button.btn { padding: 14px 20px; font-size: 16px; }
+  #ui .card { padding: 16px; }
+  #xTip { display: none !important; }
+}
+@media (max-width: 700px) {
+  #hud.combat #xTop { max-width: 60%; font-size: 12px; }
+  #hud.combat #xTop i { padding: 3px 6px; }
+  #hud.combat #xKeys { display: none; }
+  .tl { top: 46px; gap: 2px; } .tli { width: 28px; font-size: 16px; }
+  .cb span { display: none; } .cb em { font-size: 10px; }
+  .cb.fire span, .cb.next span { display: block; }
+  .pips { padding: 0 6px; } .pips i { width: 6px; height: 14px; }
+  #xLine { font-size: 12px; }
+  .infowin { width: calc(100vw - 16px) !important; left: 8px !important; }
+  #xTuto { top: auto; bottom: 150px; width: calc(100vw - 24px); font-size: 13px; }
+}
+@media (max-height: 520px) {
+  .cb { min-width: 48px; min-height: 48px; font-size: 19px; padding: 3px 6px; gap: 0; }
+  .cb span { display: none; } .cb em { font-size: 10px; }
+  .cb.fire { min-width: 92px; font-size: 15px; } .cb.fire span { display: block; font-size: 10px; }
+  .cb.next span { display: none; } .cb.end { min-width: 70px; font-size: 12px; }
+  .cb.ai { display: none; }
+  .pips { padding: 0 6px; } .pips i { width: 5px; height: 12px; } .pips b { font-size: 14px; }
+  #xBar { gap: 4px; flex-wrap: nowrap; overflow-x: auto; max-width: 100vw; padding: 0 6px; justify-content: flex-start; }
+  #xBot { gap: 2px; bottom: 4px; justify-items: stretch; }
+  #xLine { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px; }
+  #hud.combat #xTop { font-size: 11px; } .tl { top: 6px; left: auto; right: 60px; transform: none; } .tli { width: 26px; font-size: 14px; padding: 2px 0; }
+  #xTuto { bottom: 80px; top: auto; max-height: 40vh; overflow-y: auto; }
+}
+@media (max-width: 700px), (max-height: 520px) {
+  #hud { right: 60px; }
+  #hud .chips { gap: 4px; } #hud .chips i { font-size: 12px; padding: 3px 6px; }
+  #hud .hint { font-size: 12px; max-width: none; }
+  #ui .panel { padding: 14px 10px; } #ui h1 { font-size: 24px; }
+  #ui .item { flex-wrap: wrap; } #ui .card { width: 100%; max-width: 320px; }
+}

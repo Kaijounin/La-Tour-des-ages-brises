@@ -6,11 +6,12 @@ import { AUTO, Game, Scale, type Types } from 'phaser';
 
 const config: Types.Core.GameConfig = {
   type: AUTO,
-  width: 1024,
-  height: 768,
+  // le jeu occupe tout l'écran, quelle que soit sa taille (téléphone, tablette, ordinateur)
+  width: window.innerWidth,
+  height: window.innerHeight,
   parent: 'game-container',
   backgroundColor: '#0b1418',
-  scale: { mode: Scale.FIT, autoCenter: Scale.CENTER_BOTH },
+  scale: { mode: Scale.RESIZE },
   scene: [TitleScene, WorldScene, ExpeditionScene, AscentScene]
 };
 

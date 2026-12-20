@@ -48,6 +48,13 @@ export class ExpeditionScene extends Scene {
   private gFx!: GameObjects.Graphics;
   private gEnts!: GameObjects.Graphics;
   private infoWins: InfoWin[] = [];
+  /** Visée automatique : cibles valables du sort choisi, la meilleure d'abord, et celle visée. */
+  private aims: { x: number; y: number }[] = [];
+  private aimIdx = 0;
+  /** Au doigt : case touchée une première fois (un second toucher confirme). */
+  private pendingTap: { x: number; y: number } | null = null;
+  /** Le zoom a été réglé à la main (sinon il s'adapte à l'écran). */
+  private userZoom = false;
   private infoZ = 100;
   /** Coût en ⚡ prévisualisé (chemin survolé ou sort choisi). */
   private preview = 0;
@@ -98,13 +105,15 @@ export class ExpeditionScene extends Scene {
     const hud = document.getElementById('hud')!;
     hud.innerHTML = `<div class="chips" id="xTop"></div><div id="xTl" class="tl"></div><div id="xKeys">Clic droit / appui long : fiche · Glisser : déplacer · Molette / + − : zoom · R / T : rotation · P : IA · V : vitesse · Échap : pause</div><div id="xTip"></div><div id="xBot"><div id="xLine"></div><div id="xBar"></div></div>`;
     hud.classList.add('combat');
-    const cellAt = (wx: number, wy: number) => toCell(this.view, wx, wy + (TH / 2) * this.view.z);
+    const cellAt = (wx: number, wy: number) => toCell(this.view, wx, wy);
     attachGestures(this, {
       hover: (wx, wy) => { this.hover = cellAt(wx, wy); this.refreshTip(); },
-      tap: (wx, wy) => { const c = cellAt(wx, wy); if (c) this.act(c.x, c.y); },
+      tap: (wx, wy, touch) => this.tapAt(wx, wy, touch),
       info: (wx, wy, cx, cy) => { const c = cellAt(wx, wy); if (this.selected) this.selectSpell(null); else if (c) this.openInfo(c.x, c.y, cx, cy); },
-      zoom: st => this.zoom(st * 0.1)
+      zoom: st => { this.userZoom = true; this.zoom(st * 0.1); }
     });
+    this.scale.on('resize', this.onResize, this);
+    this.events.once('shutdown', () => this.scale.off('resize', this.onResize, this));
     this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => this.onKey(ev.key));
     this.events.once('shutdown', () => { if (this.coop?.online) net.reset(); hud.innerHTML = ''; hud.classList.remove('combat'); for (const w of this.infoWins) w.el.remove(); this.infoWins = []; });
     this.setFast(this.fast, true);
@@ -214,6 +223,7 @@ export class ExpeditionScene extends Scene {
     this.battle = b;
     this.view.n = b.board.cols;
     this.cameras.main.setScroll(0, 0);
+    this.layout();
     this.cameras.main.setBackgroundColor(DUNGEONS[this.exp.dungeon].theme.bg[1]);
     this.selectSpell(null);
     for (const e of b.ents) this.addDisp(e);
@@ -249,6 +259,7 @@ export class ExpeditionScene extends Scene {
     this.refreshBar();
     this.refreshInfos();
     this.tutoCheck();
+    if (this.humanTurn() && this.battle?.cur) { this.pendingTap = null; this.focusOn(this.battle.cur.x, this.battle.cur.y); }
     if (this.exp.phase === 'battle') { hideScreen(); return; }
     this.renderPhase();
   }
@@ -362,9 +373,79 @@ export class ExpeditionScene extends Scene {
 
   private act(x: number, y: number) {
     if (!this.humanTurn() || screenOpen()) return;
+    this.pendingTap = null;
     if (this.selected) { const sid = this.selected; this.selectSpell(null); this.dispatch({ t: 'cast', sid, x, y }); }
     else this.dispatch({ t: 'move', x, y });
   }
+
+  /**
+   * Clic ou toucher sur le plateau. Le point est « aimanté » vers la case valable la plus proche
+   * (cible du sort choisi, ou case atteignable). À la souris, on agit tout de suite ;
+   * au doigt, le premier toucher vise (chemin ou zone affichés), le second confirme.
+   */
+  private tapAt(wx: number, wy: number, touch: boolean) {
+    if (!this.humanTurn() || screenOpen()) return;
+    const c = this.snap(wx, wy);
+    if (!c) { this.pendingTap = null; return; }
+    if (!touch) { this.act(c.x, c.y); return; }
+    if (this.pendingTap && this.pendingTap.x === c.x && this.pendingTap.y === c.y) { this.act(c.x, c.y); return; }
+    this.pendingTap = c; this.hover = c;
+    if (this.selected) { const i = this.aims.findIndex(a => a.x === c.x && a.y === c.y); if (i >= 0) this.aimIdx = i; }
+    this.refreshTip(); this.refreshBar();
+  }
+
+  /** Case valable la plus proche du point touché (à moins d'une case et demie), ou null. */
+  private snap(wx: number, wy: number): { x: number; y: number } | null {
+    const b = this.battle, h = b?.cur; if (!b || !h) return null;
+    const cands: { x: number; y: number }[] = [];
+    if (this.selected) cands.push(...this.validCells(this.selected));
+    else { const r = C.reachOf(b.board, h), n = b.board.cols; for (const k of r.dist.keys()) cands.push({ x: k % n, y: (k / n) | 0 }); }
+    const z = this.view.z, dist = (sx: number, sy: number) => Math.hypot((sx - wx) / (TW / 2), (sy - wy) / (TH / 2)) / z;
+    let best: { x: number; y: number } | null = null, bd = Infinity;
+    for (const c of cands) {
+      const q = toScreen(this.view, c.x, c.y), e = C.entAt(b.board, c.x, c.y);
+      // un combattant se touche aussi sur son corps, dessiné au-dessus de sa case, et attire un peu plus
+      const d = e ? Math.min(dist(q.sx, q.sy), dist(q.sx, q.sy - 20 * e.size * z)) - 0.35 : dist(q.sx, q.sy);
+      if (d < bd) { bd = d; best = c; }
+    }
+    return bd <= 1.5 ? best : null;
+  }
+
+  /** Toutes les cases où le sort peut être lancé. */
+  private validCells(sid: string) {
+    const b = this.battle!, h = b.cur!, sp = SPELLS[sid], n = b.board.cols, out: { x: number; y: number }[] = [];
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (C.canCast(b.board, h, sid, sp, x, y, h.x, h.y, b.bag)) out.push({ x, y });
+    return out;
+  }
+
+  /**
+   * Visée automatique : classe les cibles valables du sort.
+   * Dégâts : le plus d'ennemis touchés, puis le plus proche, puis le plus affaibli.
+   * Soin ou bouclier : l'allié qui en a le plus besoin. Sur soi : sa propre case.
+   */
+  private computeAims(sid: string) {
+    const b = this.battle!, h = b.cur!, sp = SPELLS[sid];
+    const cells = this.validCells(sid);
+    const support = !!(sp.heal || sp.shield) || sp.target === 'ally';
+    const score = (c: { x: number; y: number }) => {
+      const area = sp.area ? C.areaCells(b.board, sp, c.x, c.y) : [[c.x, c.y]];
+      let s = 0;
+      for (const [x, y] of area) {
+        const e = C.entAt(b.board, x, y); if (!e || !e.alive) continue;
+        const foe = e.team !== h.team;
+        if (support) s += foe ? 0 : 10 + (1 - e.hp / e.maxHp) * 100 - e.shield * 0.5;
+        else s += foe ? 100 + (1 - e.hp / e.maxHp) * 20 + (e.boss ? 5 : 0) : (sp.area ? -60 : 0);
+      }
+      if (sp.target === 'self' || (sp.minR === 0 && sp.maxR === 0)) s += 1;
+      return s - C.manh(h.x, h.y, c.x, c.y) * 0.8;
+    };
+    const ranked = cells.map(c => ({ c, s: score(c) })).filter(o => o.s > 0 || sp.target === 'self' || (sp.minR === 0 && sp.maxR === 0)).sort((a, z) => z.s - a.s);
+    this.aims = ranked.map(o => o.c);
+    this.aimIdx = 0;
+  }
+  private get aim() { return this.selected && this.aims.length ? this.aims[this.aimIdx % this.aims.length] : null; }
+  private castAim() { const a = this.aim; if (a) this.act(a.x, a.y); }
+  private nextAim() { if (this.aims.length > 1) { this.aimIdx = (this.aimIdx + 1) % this.aims.length; this.pendingTap = null; this.refreshBar(); this.focusOn(this.aim!.x, this.aim!.y); } }
 
   private endTurn() {
     if (!this.humanTurn()) return;
@@ -372,9 +453,45 @@ export class ExpeditionScene extends Scene {
     this.dispatch({ t: 'end' });
   }
 
-  private selectSpell(sid: string | null) { this.selected = sid && this.selected !== sid ? sid : null; this.preview = this.selected ? SPELLS[this.selected].cost : 0; this.refreshBar(); }
+  private selectSpell(sid: string | null) {
+    this.selected = sid && this.selected !== sid ? sid : null;
+    this.preview = this.selected ? SPELLS[this.selected].cost : 0;
+    this.pendingTap = null;
+    if (this.selected && this.battle?.cur) { this.computeAims(this.selected); const a = this.aim; if (a) this.focusOn(a.x, a.y); } else this.aims = [];
+    this.refreshBar();
+  }
 
-  private zoom(d: number) { this.view.z = Math.max(0.6, Math.min(1.6, +(this.view.z + d).toFixed(2))); this.drawGround(); }
+  private zoom(d: number) { this.view.z = Math.max(0.45, Math.min(2, +(this.view.z + d).toFixed(2))); this.drawGround(); }
+
+  // ------------------------------------------------------------ cadrage
+
+  /** Zone libre pour le plateau, entre le haut de l'interface et la barre du bas. */
+  private playArea() {
+    const W = this.scale.width, H = this.scale.height;
+    const top = window.innerWidth < 700 ? 92 : 100;
+    const bot = (document.getElementById('xBot')?.offsetHeight ?? 110) + 14;
+    return { W, H, top, bot, cx: W / 2, cy: top + Math.max(80, H - top - bot) / 2 };
+  }
+  private get coarse() { return window.matchMedia?.('(pointer: coarse)').matches ?? false; }
+
+  /** Place et dimensionne le plateau selon l'écran (zoom automatique, sauf s'il a été réglé à la main). */
+  private layout() {
+    const a = this.playArea(), n = this.view.n;
+    const fit = Math.min((a.W - 16) / (n * TW), (a.H - a.top - a.bot - 30) / (n * TH));
+    if (!this.userZoom) this.view.z = +Math.max(0.45, Math.min(1.5, Math.max(fit, this.coarse ? 0.72 : 0.5))).toFixed(2);
+    this.view.ox = a.cx; this.view.oy = a.cy + 10 * this.view.z;
+    this.drawGround();
+  }
+  private onResize() { this.cameras.resize(this.scale.width, this.scale.height); this.layout(); this.refreshBar(); }
+
+  /** Le plateau dépasse-t-il de l'écran ? Alors on centre la vue sur ce qui compte. */
+  private focusOn(x: number, y: number) {
+    const a = this.playArea(), n = this.view.n, cam = this.cameras.main;
+    const fits = n * TW * this.view.z <= a.W - 16 && n * TH * this.view.z <= a.H - a.top - a.bot - 30;
+    if (fits) { if (cam.scrollX || cam.scrollY) this.tweens.add({ targets: cam, scrollX: 0, scrollY: 0, duration: 250 }); return; }
+    const q = toScreen(this.view, x, y);
+    this.tweens.add({ targets: cam, scrollX: q.sx - a.cx, scrollY: q.sy - a.cy, duration: 280, ease: 'Sine.easeOut' });
+  }
   private rotate(d: number) { this.view.rot = (this.view.rot + d + 4) & 3; this.drawGround(); }
 
   private onKey(k: string) {
@@ -394,6 +511,8 @@ export class ExpeditionScene extends Scene {
     }
     if (k === 'Escape') { if (this.selected) this.selectSpell(null); else this.pause(); return; }
     if (k === 'e' || k === 'E' || k === ' ') { this.endTurn(); return; }
+    if (k === 'Enter' && this.selected) { this.castAim(); return; }
+    if (k === 'Tab' && this.selected) { this.nextAim(); return; }
     const n = parseInt(k, 10), h = this.battle?.cur;
     if (n >= 1 && h && this.humanTurn() && h.spells[n - 1]) this.selectSpell(h.spells[n - 1]);
   }
@@ -441,14 +560,24 @@ export class ExpeditionScene extends Scene {
       const sp = SPELLS[sid], ok = C.apOf(h) >= sp.cost;
       return `<button class="cb cons${this.selected === sid ? ' sel' : ''}" data-sid="${sid}" ${ok ? '' : 'disabled'} title="${esc(sp.desc ?? '')}">${sp.icon ?? '✦'}<span>${esc(sp.name)}</span><em>${sp.cost}⚡ · ×${b.bag[sid]}</em></button>`;
     }).join('');
-    bar.innerHTML = `<div class="pips" title="Énergie ⚡ : jaune = ce tour, bleu = réserve">${pips}<b>${h.en}</b></div>${spells}${cons}${this.coop ? '' : `<button class="cb ai" data-ai>${this.autoHero ? '🤖 IA : oui' : '🤖 IA'}</button>`}<button class="cb end" data-end>Fin du tour<small>E</small></button>`;
+    // visée : lancer sur la cible proposée, ou passer à la suivante
+    const aim = this.aim, aimE = aim ? C.entAt(b.board, aim.x, aim.y) : null;
+    const aimBtns = this.selected ? (aim
+      ? `<div class="aimbox"><button class="cb fire" data-fire>🎯 Lancer<span>${aimE ? `${aimE.emoji} ${esc(aimE.name)}` : `case ${aim.x},${aim.y}`}</span></button>${this.aims.length > 1 ? `<button class="cb next" data-next title="Cible suivante (Tab)">⟳<span>${this.aimIdx % this.aims.length + 1}/${this.aims.length}</span></button>` : ''}<button class="cb next" data-cancel title="Annuler (Échap)">✕<span>Annuler</span></button></div>`
+      : `<div class="aimbox"><button class="cb next" data-cancel>✕<span>Annuler</span></button></div>`) : '';
+    bar.innerHTML = `${aimBtns}<div class="pips" title="Énergie ⚡ : jaune = ce tour, bleu = réserve">${pips}<b>${h.en}</b></div>${spells}${cons}${this.coop ? '' : `<button class="cb ai" data-ai>${this.autoHero ? '🤖 IA : oui' : '🤖 IA'}</button>`}<button class="cb end" data-end>Fin du tour<small>E</small></button>`;
     bar.querySelectorAll<HTMLElement>('[data-sid]').forEach(el => el.addEventListener('click', () => this.selectSpell(el.dataset.sid!)));
     bar.querySelector('[data-end]')!.addEventListener('click', () => this.endTurn());
+    bar.querySelector('[data-fire]')?.addEventListener('click', () => this.castAim());
+    bar.querySelector('[data-next]')?.addEventListener('click', () => this.nextAim());
+    bar.querySelector('[data-cancel]')?.addEventListener('click', () => this.selectSpell(null));
     bar.querySelector('[data-ai]')?.addEventListener('click', () => this.toggleAuto());
     this.tutoHl();
     const sp = this.selected ? SPELLS[this.selected] : null, th = b.threatBy[h.id];
     line.innerHTML = `${this.coop ? `<span class="own o${h.owner}">J${h.owner + 1}</span> ` : ''}${h.emoji} <b>${esc(h.name)}</b> · ❤️ ${h.hp}/${h.maxHp}${h.shield ? ` · 🛡️ ${h.shield}` : ''}${th && th.max > 0 ? ` · <span style="color:#ff8a7a">⚠️ menace ${th.min}–${th.max}</span>` : ''} — ` +
-      (sp ? `${esc(sp.desc ?? '')} <span style="opacity:.6">(clic droit ou Échap pour annuler)</span>` : 'cliquez une case éclairée pour vous déplacer, ou choisissez un sort (1–9).');
+      (this.pendingTap ? '<b style="color:#ffe27a">Touchez encore la même case pour confirmer.</b>'
+        : sp ? `${esc(sp.desc ?? '')}${this.aim ? ' <span style="opacity:.7">— 🎯 cible proposée : « Lancer », ou touchez une autre cible.</span>' : ''}`
+        : this.coarse ? 'touchez une case éclairée pour vous déplacer, ou choisissez un sort.' : 'cliquez une case éclairée pour vous déplacer, ou choisissez un sort (1–9).');
   }
 
   private refreshTip() {
@@ -879,8 +1008,16 @@ export class ExpeditionScene extends Scene {
         const sp = SPELLS[this.selected];
         for (let y = 0; y < n; y++) for (let x = 0; x < n; x++)
           if (C.canCast(b.board, h, this.selected, sp, x, y, h.x, h.y, b.bag)) { g.fillStyle(0x5fb4e8, 0.35); this.diamond(g, x, y, 0.9); }
-        if (this.hover && C.canCast(b.board, h, this.selected, sp, this.hover.x, this.hover.y, h.x, h.y, b.bag))
-          for (const [x, y] of C.areaCells(b.board, sp, this.hover.x, this.hover.y)) { g.fillStyle(0xff9a3a, 0.45); this.diamond(g, x, y, 0.8); }
+        const hv = this.hover && C.canCast(b.board, h, this.selected, sp, this.hover.x, this.hover.y, h.x, h.y, b.bag) ? this.hover : this.aim;
+        if (hv) for (const [x, y] of C.areaCells(b.board, sp, hv.x, hv.y)) { g.fillStyle(0xff9a3a, 0.45); this.diamond(g, x, y, 0.8); }
+        const a = this.aim;
+        if (a) {    // réticule de la visée automatique
+          const q = toScreen(this.view, a.x, a.y), r = (1 + 0.1 * Math.sin(this.time.now / 160)) * this.view.z, e = C.entAt(b.board, a.x, a.y);
+          const cy = q.sy - (e ? 16 * e.size * this.view.z : 0);
+          g.lineStyle(3, 0xffe27a, 1); g.strokeCircle(q.sx, cy, 22 * r);
+          g.lineBetween(q.sx - 30 * r, cy, q.sx - 14 * r, cy); g.lineBetween(q.sx + 14 * r, cy, q.sx + 30 * r, cy);
+          g.lineBetween(q.sx, cy - 30 * r, q.sx, cy - 14 * r); g.lineBetween(q.sx, cy + 14 * r, q.sx, cy + 30 * r);
+        }
       } else {
         const r = C.reachOf(b.board, h);
         for (const k of r.dist.keys()) { const x = k % n, y = (k / n) | 0; if (x !== h.x || y !== h.y) { g.fillStyle(0xd8ffb8, 0.38); this.diamond(g, x, y, 0.86); } }
@@ -888,6 +1025,7 @@ export class ExpeditionScene extends Scene {
       }
     }
     if (this.hover) { g.lineStyle(2, 0xffffff, 0.6); this.diamondPath(g, this.hover.x, this.hover.y); g.strokePath(); }
+    if (this.pendingTap) { const k = 0.5 + 0.5 * Math.sin(this.time.now / 140); g.lineStyle(3, 0xffe27a, 0.6 + 0.4 * k); this.diamondPath(g, this.pendingTap.x, this.pendingTap.y, 0.95); g.strokePath(); }
     this.drawTutoMarks(g);
     const items: { d: number; draw: () => void }[] = [];
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
