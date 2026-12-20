@@ -1,0 +1,67 @@
+// Écran de forge partagé : forgeron du hameau, forgeron itinérant, et changement d'équipement en donjon.
+import * as C from '../core';
+import { FUSE_COST, ITEMS, RES, modsText } from '../data';
+import type { ItemInstance } from '../data/types';
+import type { Entity } from '../core';
+import { esc } from './ui';
+
+const resIcon = (k: string) => RES[k]?.i ?? k;
+export const costHtml = (c: Record<string, number>, inv: Record<string, number>) =>
+  Object.entries(c).map(([k, v]) => `<span class="${(inv[k] || 0) < v ? 'miss' : ''}">${resIcon(k)} ${v}</span>`).join(' ');
+
+export interface ForgeView {
+  forge: C.Forge; party: Entity[];
+  title: string; sub: string;
+  /** Équipement seul (pas de fabrication ni de fusion). */
+  equipOnly?: boolean;
+  /** Modèles proposés (tous si absent). */
+  offers?: string[];
+  /** Bouton de sortie. */
+  back: { act: string; label: string };
+}
+
+export class ForgeUI {
+  hero = 0;
+  fuseSel: ItemInstance[] = [];
+
+  reset() { this.hero = 0; this.fuseSel = []; }
+
+  html(v: ForgeView): string {
+    const x = v.forge, h = v.party[this.hero] ?? v.party[0], camp = !!v.equipOnly;
+    const tabs = v.party.map((p, i) => `<button class="${p === h ? 'on' : ''}" data-act="hero:${i}">${p.emoji} ${esc(p.name)} · niv. ${p.lvl}</button>`).join('');
+    const slots = (['arme', 'armure', 'amulette'] as const).map(s => {
+      const it = h.equip[s];
+      return `<div class="item${it && this.fuseSel.includes(it) ? ' sel' : ''}"><span>${it ? it.i : '·'}</span><span class="grow"><b>${it ? esc(C.instName(it)) : `<i>${s} vide</i>`}</b>${it ? `<small>${esc(modsText(it.mods))}</small>` : ''}</span>${!camp && it ? `<button class="btn alt" data-act="fsel:eq:${s}">Fusion</button>` : ''}</div>`;
+    }).join('');
+    const chest = x.armory.chest.map(it => `<div class="item${this.fuseSel.includes(it) ? ' sel' : ''}"><span>${it.i}</span><span class="grow"><b>${esc(C.instName(it))}</b><small>${esc(modsText(it.mods))}</small></span><button class="btn alt" data-act="eq:${it.uid}">Équiper</button>${camp ? '' : `<button class="btn alt" data-act="fsel:ch:${it.uid}">Fusion</button>`}</div>`).join('') || '<p class="sub">Aucun objet en réserve.</p>';
+    let html = `<h1>${v.title}</h1><p class="sub">${v.sub}</p>`;
+    html += `<div class="res">${Object.entries(x.inv).filter(([, n]) => n > 0).map(([k, n]) => `<span>${resIcon(k)} ${n}</span>`).join('') || 'Aucun matériau de donjon'}</div>`;
+    html += `<div class="tabs" style="margin-top:12px">${tabs}</div><div class="list"><h3>Porté</h3>${slots}<h3>Réserve</h3>${chest}`;
+    if (!camp) {
+      const okFuse = this.fuseSel.length === 2 && this.fuseSel[0].slot === this.fuseSel[1].slot && x.canPay(FUSE_COST);
+      html += `<h3>Fusion : ${this.fuseSel.length}/2 objets du même emplacement · coût ${costHtml(x.scaled(FUSE_COST), x.inv)}</h3><div class="row"><button class="btn" data-act="fuse" ${okFuse ? '' : 'disabled'}>✦ Fusionner</button></div>`;
+      html += `<h3>${v.offers ? 'Modèles proposés' : 'Modèles'} · refabriquer un objet possédé l'améliore</h3>` + (v.offers ?? ITEMS.map(i => i.id)).map(id => {
+        const it = ITEMS.find(i => i.id === id)!, cost = x.craftCost(h, id);
+        return `<div class="item"><span>${it.i}</span><span class="grow"><b>${esc(it.n)}</b><small>${esc(it.d)}</small><small>${cost ? costHtml(x.scaled(cost), x.inv) : 'déjà ★★★'}</small></span><button class="btn" data-act="craft:${id}" ${cost && x.canPay(cost) ? '' : 'disabled'}>${C.owned(x.armory, h, id) ? 'Améliorer' : 'Fabriquer'}</button></div>`;
+      }).join('');
+    }
+    return html + `</div><div class="row"><button class="btn" data-default data-back data-act="${v.back.act}">${v.back.label}</button></div>`;
+  }
+
+  /** Traite une action de l'écran ; renvoie false si elle ne concerne pas la forge. */
+  handle(v: ForgeView, act: string): boolean {
+    const x = v.forge, [a, b, c] = act.split(':'), h = v.party[this.hero] ?? v.party[0];
+    switch (a) {
+      case 'hero': this.hero = +b; this.fuseSel = []; return true;
+      case 'eq': x.equipFromChest(h, +b); this.fuseSel = []; return true;
+      case 'craft': x.craft(h, b); return true;
+      case 'fsel': {
+        const it = b === 'eq' ? h.equip[c as 'arme'] : x.armory.chest.find(i => i.uid === +c);
+        if (it) { const i = this.fuseSel.indexOf(it); if (i >= 0) this.fuseSel.splice(i, 1); else this.fuseSel = [...this.fuseSel.slice(-1), it]; }
+        return true;
+      }
+      case 'fuse': if (this.fuseSel.length === 2) x.fuse(h, this.fuseSel[0], this.fuseSel[1]); this.fuseSel = []; return true;
+    }
+    return false;
+  }
+}

@@ -1,10 +1,11 @@
 // Une expédition : la suite des salles d'un donjon, avec les portes à choisir,
 // les montées de niveau, et les salles spéciales (feu de camp, événement, forgeron itinérant).
 // Sans affichage : la scène lit `phase` et appelle les méthodes correspondantes.
-import { FUSE_COST, ITEMS, ROOMS_DEFAULT, DUNGEONS, EVENTS, type EventDef, type EventCtx, type ItemInstance } from '../data';
+import { ITEMS, ROOMS_DEFAULT, DUNGEONS, EVENTS, type EventDef, type EventCtx, type ItemInstance } from '../data';
 import { Battle, type BattleEvent } from './battle';
+import { Forge } from './forge';
 import type { EntityFactory } from './entity';
-import { equip, fuseInst, makeInst, newArmory, owned, unequip, upCost, upgradeInst, type Armory, instName } from './items';
+import { makeInst, newArmory, owned, upgradeInst, type Armory, instName } from './items';
 import { applyPick, levelOptions, type LevelOption } from './progression';
 import type { Rng } from './rng';
 import { createRoom } from './room';
@@ -12,7 +13,7 @@ import { makeDoors, type Door, type RoomType } from './rooms';
 import type { Entity } from './types';
 
 export type Phase = 'battle' | 'levelup' | 'doors' | 'fire' | 'event' | 'smith' | 'won' | 'lost';
-export type Cost = Record<string, number>;
+export type { Cost } from './forge';
 
 export interface FireOption { id: 'rest' | 'up' | 'loot'; label: string; desc: string; hero?: Entity; item?: ItemInstance }
 
@@ -25,15 +26,15 @@ export interface ExpeditionOptions {
   onRoom?: (b: Battle) => void;
 }
 
-export class Expedition {
+export class Expedition extends Forge {
   rng: Rng; factory: EntityFactory; dungeon: string; party: Entity[]; rooms: number;
-  armory: Armory; inv: Record<string, number>; bag: Record<string, number>;
+  bag: Record<string, number>;
   wave = 0; phase: Phase = 'doors'; roomType: RoomType = 'combat';
   doors: Door[] = []; battle: Battle | null = null;
   flags = { revealNext: false, pendFaille: false };
   event: EventDef | null = null; roomResult: string | null = null;
   /** Forgeron itinérant : modèles proposés et multiplicateur de prix. */
-  offers: string[] = []; costMul = 1;
+  offers: string[] = [];
   /** Gains de la dernière salle (affichage). */
   lastLoot: Record<string, number> = {};
   /** Salles traversées : numéro et type de porte choisie. */
@@ -43,9 +44,10 @@ export class Expedition {
   private onRoom?: (b: Battle) => void;
 
   constructor(o: ExpeditionOptions) {
+    super(o.armory ?? newArmory(), o.inv ?? {});
     this.rng = o.rng; this.factory = o.factory; this.dungeon = o.dungeon; this.party = o.party;
     this.rooms = o.rooms ?? DUNGEONS[o.dungeon].rooms ?? ROOMS_DEFAULT;
-    this.armory = o.armory ?? newArmory(); this.inv = o.inv ?? {}; this.bag = o.bag ?? {};
+    this.bag = o.bag ?? {};
     this.emit = o.emit; this.onRoom = o.onRoom;
   }
 
@@ -195,42 +197,4 @@ export class Expedition {
   }
 
   // ------------------------------------------------------------ forge (itinérante ou au hameau)
-
-  scaled(c: Cost): Cost { return this.costMul === 1 ? c : Object.fromEntries(Object.entries(c).map(([k, v]) => [k, Math.ceil(v * this.costMul)])); }
-  canPay(c: Cost) { return Object.entries(this.scaled(c)).every(([k, v]) => (this.inv[k] || 0) >= v); }
-  private pay(c: Cost) { for (const [k, v] of Object.entries(this.scaled(c))) this.inv[k] -= v; }
-
-  /** Coût pour fabriquer (ou améliorer, si déjà possédé) l'objet `id` pour `h`. */
-  craftCost(h: Entity, id: string): Cost | null {
-    const it = ITEMS.find(x => x.id === id)!, o = owned(this.armory, h, id);
-    if (o) return (o.inst.rank ?? 1) >= 3 ? null : upCost(it, (o.inst.rank ?? 1) + 1);
-    return it.cost;
-  }
-  craft(h: Entity, id: string) {
-    const cost = this.craftCost(h, id);
-    if (!cost || !this.canPay(cost)) return false;
-    this.pay(cost);
-    const o = owned(this.armory, h, id);
-    if (o) upgradeInst(h, o); else equip(this.armory, h, makeInst(this.armory, id));
-    return true;
-  }
-  equipFromChest(h: Entity, uid: number) {
-    const i = this.armory.chest.findIndex(x => x.uid === uid);
-    if (i < 0) return false;
-    equip(this.armory, h, this.armory.chest.splice(i, 1)[0]);
-    return true;
-  }
-  /** Fusionne deux objets du même emplacement (portés ou en réserve). */
-  fuse(h: Entity, a: ItemInstance, b: ItemInstance) {
-    if (a === b || a.slot !== b.slot || !this.canPay(FUSE_COST)) return false;
-    this.pay(FUSE_COST);
-    let wasEq = false;
-    for (const it of [a, b]) {
-      if (h.equip[it.slot] === it) { unequip(h, it.slot); wasEq = true; }
-      else { const i = this.armory.chest.indexOf(it); if (i >= 0) this.armory.chest.splice(i, 1); }
-    }
-    const f = fuseInst(this.armory, a, b);
-    if (wasEq || !h.equip[f.slot]) equip(this.armory, h, f); else this.armory.chest.push(f);
-    return true;
-  }
 }

@@ -3,25 +3,23 @@
 // puis affiche l'écran de la phase en cours (niveau, portes, feu de camp, événement, forge…).
 import { Scene, type GameObjects } from 'phaser';
 import * as C from '../../core';
-import { DUNGEONS, FUSE_COST, ITEMS, RES, ROOMS, SPELLS, STANCES, modsText } from '../../data';
-import type { ItemInstance } from '../../data/types';
+import { DUNGEONS, RES, ROOMS, SPELLS, STANCES } from '../../data';
 import type { Battle, BattleEvent, Entity } from '../../core';
 import { depthOf, TH, TW, toCell, toScreen, type IsoView } from '../iso';
 import { esc, hideScreen, screenOpen, showScreen } from '../ui';
+import { profile, saveProfile, settings } from '../save';
+import { diamond, diamondPath, drawObstacle, drawTile } from '../draw';
+import { ForgeUI, type ForgeView } from '../forgeUi';
 
 /** État affiché d'un combattant (peut être en retard sur le moteur pendant les animations). */
 interface Disp { x: number; y: number; hp: number; alive: boolean; alpha: number; emoji: GameObjects.Text; intent: GameObjects.Text }
 
-const TERRAIN_COLOR: Record<string, number> = { g: 0x4f8a3c, m: 0x6b4f2e, p: 0x5d8a2a, d: 0xb99b62, w: 0x2f6fa8, r: 0x4f8a3c, t: 0x4f8a3c };
-const MARSH_COLOR: Record<string, number> = { g: 0x4a6a3a, m: 0x5a4328, p: 0x6a8a1a, w: 0x3a5a4a };
 const INTENT_ICON: Record<string, string> = { attack: '⚔️', heal: '💚', summon: '🐣', move: '👣', wait: '💤' };
 const STATUS_TXT: Record<string, string> = {
   taunt: 'Provoqué !', root: '🌿 Immobilisé', dot: '☠️ Empoisonné', mark: '🎯 Marqué', riposte: '🔁 En garde', rage: '💢 Rage',
   hot: '⏳ Soin continu', guard: '🤝 Protégé', cleanse: '🧴 Purifié', bleed: '🩸 Saigne', energy: '+3 ⚡'
 };
 const resIcon = (k: string) => RES[k]?.i ?? k;
-const costHtml = (c: Record<string, number>, inv: Record<string, number>) =>
-  Object.entries(c).map(([k, v]) => `<span class="${(inv[k] || 0) < v ? 'miss' : ''}">${resIcon(k)} ${v}</span>`).join(' ');
 
 export class ExpeditionScene extends Scene {
   private view: IsoView = { ox: 512, oy: 330, z: 1, rot: 0, n: 12 };
@@ -43,12 +41,25 @@ export class ExpeditionScene extends Scene {
   private bar: GameObjects.Text[] = [];
   /** Écran secondaire ouvert par-dessus la phase (équipement depuis les portes). */
   private sub: 'equip' | null = null;
-  private wsHero = 0;
-  private fuseSel: ItemInstance[] = [];
+  private forgeUi = new ForgeUI();
   /** Mode test : l'IA joue aussi votre héros (touche P). */
-  private autoHero = (() => { try { return localStorage.getItem('tour_autohero') === '1'; } catch { return false; } })();
+  private autoHero = settings.autoHero;
+  /** Expédition du profil sauvegardé (false : accès direct, héros temporaire). */
+  private persistent = false;
+  private startBag: Record<string, number> | null = null;
+  private ended = false;
+  private endNote = '';
 
   constructor() { super('Expedition'); }
+
+  init(data: { dungeon?: string; persistent?: boolean; bag?: Record<string, number> }) {
+    this.dungeon = data.dungeon ?? 'foret';
+    this.persistent = !!data.persistent;
+    this.startBag = data.bag ?? null;
+    this.autoHero = settings.autoHero; this.fast = settings.fast;
+    this.queue = []; this.playing = false; this.disp.clear(); this.bar = []; this.battle = null;
+    this.selected = null; this.hover = null; this.sub = null; this.view.rot = 0; this.view.z = 1;
+  }
 
   create() {
     this.gGround = this.add.graphics();
@@ -73,8 +84,13 @@ export class ExpeditionScene extends Scene {
 
   // ------------------------------------------------------------ expédition
 
-  /** Votre héros (Lame) et deux compagnons joués par l'IA. */
+  /** Expédition sauvegardée : l'équipe de la Caserne. Accès direct : une équipe temporaire. */
   private makeParty() {
+    if (this.persistent) {
+      const team = C.teamOf(profile(), this.factory);
+      this.applyAuto(team[0]);
+      return team;
+    }
     const mk = (kind: string, name: string, ai: boolean, stance?: string, trait?: string) => {
       const h = C.makeEntity(this.factory, kind, 0, 0, 'hero');
       h.name = name; h.trait = trait ?? null;
@@ -87,23 +103,23 @@ export class ExpeditionScene extends Scene {
   }
 
   /** Animations accélérées ×2,5 (touche V), retenu d'une partie à l'autre. */
-  private fast = (() => { try { return localStorage.getItem('tour_fast') === '1'; } catch { return false; } })();
+  private fast = settings.fast;
   private setFast(on: boolean, quiet = false) {
     this.fast = on;
     this.time.timeScale = this.tweens.timeScale = on ? 2.5 : 1;
-    try { localStorage.setItem('tour_fast', on ? '1' : '0'); } catch { /* stockage indisponible */ }
+    settings.fast = on;
     if (!quiet) this.float(512, 90, on ? '⏩ Vitesse ×2,5' : '▶ Vitesse normale', '#ffe9a8', 20);
   }
 
   private applyAuto(h: Entity) {
-    h.controller = this.autoHero ? 'ai' : 'human';
-    if (this.autoHero) { h.stance = 'agressif'; h.ai = STANCES.agressif.ai; } else h.stance = undefined;
+    if (this.autoHero) { h.controller = 'ai'; h.stance = 'agressif'; h.ai = STANCES.agressif.ai; }
+    else { h.controller = 'human'; h.stance = undefined; }
   }
 
   /** Active ou coupe l'IA sur votre héros ; elle reprend la main tout de suite si c'est son tour. */
   private toggleAuto() {
     this.autoHero = !this.autoHero;
-    try { localStorage.setItem('tour_autohero', this.autoHero ? '1' : '0'); } catch { /* stockage indisponible */ }
+    settings.autoHero = this.autoHero;
     this.applyAuto(this.exp.party[0]);
     this.float(512, 90, this.autoHero ? '🤖 IA aux commandes' : '🎮 Vous reprenez la main', '#ffe9a8', 20);
     if (this.autoHero && this.battle && this.exp.phase === 'battle' && !this.playing && this.queue.length === 0 && this.battle.cur === this.exp.party[0]) {
@@ -113,10 +129,13 @@ export class ExpeditionScene extends Scene {
   }
 
   private newExpedition() {
-    hideScreen(); this.sub = null;
+    hideScreen(); this.sub = null; this.ended = false; this.endNote = '';
     this.factory = C.newFactory();
+    const p = profile();
     this.exp = new C.Expedition({
-      rng: this.rng, factory: this.factory, dungeon: this.dungeon, party: this.makeParty(), bag: { potion: 1, bomb: 1 },
+      rng: this.rng, factory: this.factory, dungeon: this.dungeon, party: this.makeParty(),
+      bag: this.startBag ?? { potion: 1, bomb: 1 },
+      ...(this.persistent ? { inv: { ...p.inv }, armory: structuredClone(p.armory) } : {}),
       emit: ev => this.queue.push(ev), onRoom: b => this.setupRoom(b)
     });
     this.exp.start();
@@ -306,6 +325,22 @@ export class ExpeditionScene extends Scene {
   // ------------------------------------------------------------ écrans entre les combats
 
   private renderPhase() {
+    this.renderPhaseScreen();
+    // Mode test : quand l'IA joue toute l'équipe, elle choisit aussi entre les salles.
+    const ph = this.exp.phase;
+    if (settings.autoRooms && !this.sub && this.exp.party.every(h => h.controller === 'ai') && ['doors', 'fire', 'event', 'smith'].includes(ph)) {
+      const wave = this.exp.wave, res = this.exp.roomResult;
+      this.time.delayedCall(1300, () => {
+        if (this.exp.phase !== ph || this.exp.wave !== wave || this.exp.roomResult !== res || this.sub) return;
+        const doors = document.querySelectorAll<HTMLElement>('#ui .door');
+        const pick = doors.length ? doors[Math.floor(Math.random() * doors.length)]
+          : document.querySelector<HTMLElement>('#ui [data-act^="fire:"], #ui [data-act^="evt:"]:not([disabled]), #ui [data-default]');
+        pick?.click();
+      });
+    }
+  }
+
+  private renderPhaseScreen() {
     if (this.sub === 'equip') { this.renderForge(true); return; }
     const x = this.exp, on = (act: string) => this.onAct(act);
     switch (x.phase) {
@@ -339,59 +374,53 @@ export class ExpeditionScene extends Scene {
         return;
       }
       case 'smith': this.renderForge(false); return;
-      case 'won': {
+      case 'won': case 'lost': {
+        this.finish();
+        const won = x.phase === 'won';
         const loot = Object.entries(x.inv).filter(([, n]) => n > 0).map(([k, n]) => `${resIcon(k)} ${n}`).join(' · ');
-        showScreen(`<h1>🏆 ${esc(DUNGEONS[x.dungeon].name)} vaincue !</h1><p class="sub">Les ${x.rooms} salles sont tombées.<br>Matériaux rapportés : ${loot || 'aucun'}</p><div class="row"><button class="btn" data-default data-act="new:foret">🌲 Nouvelle expédition : Forêt</button><button class="btn alt" data-act="new:marais">🐸 Marais Putride</button></div>`, on);
+        const head = won ? `<h1>🏆 ${esc(DUNGEONS[x.dungeon].name)} vaincue !</h1><p class="sub">Les ${x.rooms} salles sont tombées.` : `<h1>💀 Votre équipe est tombée</h1><p class="sub">${esc(DUNGEONS[x.dungeon].name)}, salle ${x.wave} sur ${x.rooms}.`;
+        const btns = this.persistent
+          ? `<button class="btn" data-default data-act="home">🏘️ Retour au hameau</button>`
+          : `<button class="btn" data-default data-act="new:${x.dungeon}">🔁 Recommencer</button><button class="btn alt" data-act="new:${x.dungeon === 'foret' ? 'marais' : 'foret'}">Changer de donjon</button><button class="btn alt" data-act="title">↩ Accueil</button>`;
+        showScreen(`${head}<br>Matériaux : ${loot || 'aucun'}${this.endNote ? `<br>${this.endNote}` : ''}</p><div class="row">${btns}</div>`, on);
         return;
       }
-      case 'lost':
-        showScreen(`<h1>💀 Votre équipe est tombée</h1><p class="sub">${esc(DUNGEONS[x.dungeon].name)}, salle ${x.wave} sur ${x.rooms}.</p><div class="row"><button class="btn" data-default data-act="new:${x.dungeon}">🔁 Recommencer</button><button class="btn alt" data-act="new:${x.dungeon === 'foret' ? 'marais' : 'foret'}">Changer de donjon</button></div>`, on);
-        return;
     }
+  }
+
+  /** Fin d'expédition sauvegardée : niveaux, équipement, matériaux et reste du sac rejoignent le profil. */
+  private finish() {
+    if (this.ended || !this.persistent) return;
+    this.ended = true;
+    const x = this.exp, p = profile();
+    const { back } = C.endExpedition(p, { party: x.party, inv: x.inv, armory: x.armory, bag: x.bag, dungeon: x.dungeon, wave: x.wave, won: x.phase === 'won' });
+    saveProfile(p);
+    const h = C.heroBuild(p);
+    this.endNote = `⭐ Progression sauvegardée : ${esc(h.name)} niveau ${h.lvl}${back ? ` · 🎒 ${back} consommable${back > 1 ? 's' : ''} rangé${back > 1 ? 's' : ''} au coffre` : ''}.`;
   }
 
   /** Forgeron itinérant (`camp` = false) ou simple changement d'équipement depuis les portes. */
-  private renderForge(camp: boolean) {
-    const x = this.exp, h = x.party[this.wsHero] ?? x.party[0];
-    const tabs = x.party.map((p, i) => `<button class="${p === h ? 'on' : ''}" data-act="hero:${i}">${p.emoji} ${esc(p.name)}</button>`).join('');
-    const slots = (['arme', 'armure', 'amulette'] as const).map(s => { const it = h.equip[s]; return `<div class="item${it && this.fuseSel.includes(it) ? ' sel' : ''}"><span>${it ? it.i : '·'}</span><span class="grow"><b>${it ? esc(C.instName(it)) : `<i>${s} vide</i>`}</b>${it ? `<small>${esc(modsText(it.mods))}</small>` : ''}</span>${!camp && it ? `<button class="btn alt" data-act="fsel:eq:${s}">Fusion</button>` : ''}</div>`; }).join('');
-    const chest = x.armory.chest.map(it => `<div class="item${this.fuseSel.includes(it) ? ' sel' : ''}"><span>${it.i}</span><span class="grow"><b>${esc(C.instName(it))}</b><small>${esc(modsText(it.mods))}</small></span><button class="btn alt" data-act="eq:${it.uid}">Équiper</button>${camp ? '' : `<button class="btn alt" data-act="fsel:ch:${it.uid}">Fusion</button>`}</div>`).join('') || '<p class="sub">Aucun objet en réserve.</p>';
-    let html = `<h1>${camp ? '🎒 Équipement' : '🔨 Forgeron itinérant'}</h1><p class="sub">${camp ? 'Échangez les objets que vous portez avant de choisir une porte.' : '« Je voyage léger, alors c\'est 50 % plus cher. Et je n\'ai que ces modèles-là. »'}</p>`;
-    html += `<div class="res">${Object.entries(x.inv).filter(([, n]) => n > 0).map(([k, n]) => `<span>${resIcon(k)} ${n}</span>`).join('') || 'Aucun matériau'}</div>`;
-    html += `<div class="tabs" style="margin-top:12px">${tabs}</div><div class="list"><h3>Porté</h3>${slots}<h3>Réserve</h3>${chest}`;
-    if (!camp) {
-      html += `<h3>Fusion : ${this.fuseSel.length}/2 objets du même emplacement · coût ${costHtml(x.scaled(FUSE_COST), x.inv)}</h3><div class="row"><button class="btn" data-act="fuse" ${this.fuseSel.length === 2 && this.fuseSel[0].slot === this.fuseSel[1].slot && x.canPay(FUSE_COST) ? '' : 'disabled'}>✦ Fusionner</button></div>`;
-      html += `<h3>Modèles proposés · refabriquer un objet possédé l'améliore</h3>` + x.offers.map(id => {
-        const it = ITEMS.find(i => i.id === id)!, cost = x.craftCost(h, id);
-        return `<div class="item"><span>${it.i}</span><span class="grow"><b>${esc(it.n)}</b><small>${esc(it.d)}</small><small>${cost ? costHtml(x.scaled(cost), x.inv) : 'déjà ★★★'}</small></span><button class="btn" data-act="craft:${id}" ${cost && x.canPay(cost) ? '' : 'disabled'}>${C.owned(x.armory, h, id) ? 'Améliorer' : 'Fabriquer'}</button></div>`;
-      }).join('');
-    }
-    html += `</div><div class="row"><button class="btn" data-default data-back data-act="${camp ? 'back' : 'leave'}">${camp ? '↩ Retour aux portes' : 'Repartir ▶'}</button></div>`;
-    showScreen(html, act => this.onAct(act));
+  private forgeView(camp: boolean): ForgeView {
+    return camp
+      ? { forge: this.exp, party: this.exp.party, equipOnly: true, title: '🎒 Équipement', sub: 'Échangez les objets que vous portez avant de choisir une porte.', back: { act: 'back', label: '↩ Retour aux portes' } }
+      : { forge: this.exp, party: this.exp.party, offers: this.exp.offers, title: '🔨 Forgeron itinérant', sub: '« Je voyage léger, alors c\'est 50 % plus cher. Et je n\'ai que ces modèles-là. »', back: { act: 'leave', label: 'Repartir ▶' } };
   }
+  private renderForge(camp: boolean) { showScreen(this.forgeUi.html(this.forgeView(camp)), act => this.onAct(act)); }
 
   private onAct(act: string) {
-    const x = this.exp, [a, b, c] = act.split(':'), h = x.party[this.wsHero] ?? x.party[0];
+    const x = this.exp, [a, b] = act.split(':');
+    if ((x.phase === 'smith' || this.sub === 'equip') && this.forgeUi.handle(this.forgeView(this.sub === 'equip'), act)) { this.renderPhase(); return; }
     switch (a) {
       case 'lv': x.pickLevel(+b); break;
-      case 'door': hideScreen(); x.chooseDoor(+b); this.fuseSel = []; this.wsHero = 0; break;
+      case 'door': hideScreen(); x.chooseDoor(+b); this.forgeUi.reset(); break;
       case 'fire': x.fire(+b); break;
       case 'evt': x.choose(+b); break;
-      case 'leave': x.leaveRoom(); this.fuseSel = []; break;
-      case 'equip': this.sub = 'equip'; this.fuseSel = []; break;
+      case 'leave': x.leaveRoom(); this.forgeUi.reset(); break;
+      case 'equip': this.sub = 'equip'; this.forgeUi.reset(); break;
       case 'back': this.sub = null; break;
-      case 'hero': this.wsHero = +b; this.fuseSel = []; break;
-      case 'eq': x.equipFromChest(h, +b); this.fuseSel = []; break;
-      case 'craft': x.craft(h, b); break;
-      case 'fsel': {
-        const it = b === 'eq' ? h.equip[c as 'arme'] : x.armory.chest.find(i => i.uid === +c);
-        if (!it) break;
-        const i = this.fuseSel.indexOf(it);
-        if (i >= 0) this.fuseSel.splice(i, 1); else this.fuseSel = [...this.fuseSel.slice(-1), it];
-        break;
-      }
-      case 'fuse': if (this.fuseSel.length === 2) x.fuse(h, this.fuseSel[0], this.fuseSel[1]); this.fuseSel = []; break;
       case 'new': this.dungeon = b; this.newExpedition(); return;
+      case 'home': hideScreen(); this.scene.start('World'); return;
+      case 'title': hideScreen(); this.scene.start('Title'); return;
     }
     // Un combat entièrement joué par l'IA se résout d'un coup : on rejoue d'abord ses animations.
     if (x.phase === 'battle' || this.queue.length) { hideScreen(); this.play(); return; }
@@ -401,25 +430,15 @@ export class ExpeditionScene extends Scene {
 
   // ------------------------------------------------------------ dessin
 
-  private diamondPath(g: GameObjects.Graphics, x: number, y: number, k = 1) {
-    const { sx, sy } = toScreen(this.view, x, y), w = (TW / 2) * k * this.view.z, h = (TH / 2) * k * this.view.z;
-    g.beginPath(); g.moveTo(sx, sy - h); g.lineTo(sx + w, sy); g.lineTo(sx, sy + h); g.lineTo(sx - w, sy); g.closePath();
-  }
-  private diamond(g: GameObjects.Graphics, x: number, y: number, k = 1) { this.diamondPath(g, x, y, k); g.fillPath(); }
+  private diamondPath(g: GameObjects.Graphics, x: number, y: number, k = 1) { diamondPath(g, this.view, x, y, k); }
+  private diamond(g: GameObjects.Graphics, x: number, y: number, k = 1) { diamond(g, this.view, x, y, k); }
 
   private drawGround() {
     const g = this.gGround, b = this.battle?.board;
     g.clear();
     if (!b) return;
     const marsh = this.exp.dungeon === 'marais';
-    for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) {
-      const c = b.grid[y][x], v = (c.v as number) ?? 0.5;
-      g.fillStyle((marsh && MARSH_COLOR[c.t]) || TERRAIN_COLOR[c.t] || 0x4f8a3c, 1);
-      this.diamond(g, x, y, 0.97);
-      g.fillStyle(0xffffff, 0.04 + v * 0.05);
-      this.diamond(g, x, y, 0.6);
-      if (c.t === 'p') { g.fillStyle(0x9be36a, 0.35); this.diamond(g, x, y, 0.55); }
-    }
+    for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) drawTile(g, this.view, b.grid[y][x], x, y, marsh);
   }
 
   update() {
@@ -454,16 +473,7 @@ export class ExpeditionScene extends Scene {
     items.sort((a, z) => a.d - z.d).forEach(i => i.draw());
   }
 
-  private drawObstacle(g: GameObjects.Graphics, x: number, y: number, t: string) {
-    const { sx, sy } = toScreen(this.view, x, y), z = this.view.z;
-    if (t === 'r') { g.fillStyle(0x7d858f, 1); g.fillEllipse(sx, sy - 6 * z, 40 * z, 26 * z); g.fillStyle(0x9aa3ad, 1); g.fillEllipse(sx - 4 * z, sy - 10 * z, 26 * z, 14 * z); }
-    else {
-      const dead = this.exp.dungeon === 'marais';
-      g.fillStyle(0x5a3f28, 1); g.fillRect(sx - 3 * z, sy - 22 * z, 6 * z, 22 * z);
-      g.fillStyle(dead ? 0x4a4a2a : 0x2f6b2a, 1); g.fillCircle(sx, sy - 34 * z, 18 * z);
-      g.fillStyle(dead ? 0x6a6a3a : 0x3f8a36, 1); g.fillCircle(sx - 5 * z, sy - 40 * z, 11 * z);
-    }
-  }
+  private drawObstacle(g: GameObjects.Graphics, x: number, y: number, t: string) { drawObstacle(g, this.view, x, y, t, this.exp.dungeon === 'marais'); }
 
   private drawEnt(g: GameObjects.Graphics, e: Entity, d: Disp) {
     const { sx, sy } = toScreen(this.view, d.x, d.y), s = e.size * this.view.z;

@@ -56,7 +56,11 @@ reference/   prototype HTML d'origine
 - [x] Caméra : zoom (molette, + −) et rotation (R, T) ; IA sur le héros (P) ; vitesse ×2,5 (V)
 - [ ] Sons
 - [ ] Sprites
-- [ ] Monde extérieur, sauvegarde, réseau
+- [x] Accueil (Jouer, Paramètres), prologue et création du héros
+- [x] Monde extérieur : hameau, récolte avec repousse, Alchimiste, Coffre, Caserne (recrues, équipe, postures), Forgeron, portails et sac d'expédition
+- [x] Sauvegarde : niveaux, choix, équipement, matériaux et consommables gardés entre les expéditions
+- [ ] La Faille : Ascension et Gardien, étage 2 (Néo-Ombre)
+- [ ] Tutoriel (mannequin), réseau (pigeonnier)
 
 ## Commandes en jeu
 
@@ -70,3 +74,6 @@ reference/   prototype HTML d'origine
 | P | l'IA joue aussi votre héros (mode test) |
 | V | animations ×2,5 |
 | 1 à 9, Entrée, Échap | choisir sur les écrans entre les salles |
+| Échap (dans le monde) | retour à l'accueil |
+
+Les réglages du mode test (IA sur le héros, vitesse, choix automatiques entre les salles) et l'accès direct aux donjons sont dans ⚙️ Paramètres.

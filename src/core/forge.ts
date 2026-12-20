@@ -1,0 +1,51 @@
+// Forge : fabrication, amélioration, équipement et fusion des objets.
+// Utilisée par le forgeron du hameau (prix normal) et par le forgeron itinérant des donjons (prix ×1,5).
+import { FUSE_COST, ITEMS, type ItemInstance } from '../data';
+import { equip, fuseInst, makeInst, owned, unequip, upCost, upgradeInst, type Armory } from './items';
+import type { Entity } from './types';
+
+export type Cost = Record<string, number>;
+
+export class Forge {
+  /** Multiplicateur de prix (1,5 chez le forgeron itinérant). */
+  costMul = 1;
+  constructor(public armory: Armory, public inv: Record<string, number>) {}
+
+  scaled(c: Cost): Cost { return this.costMul === 1 ? c : Object.fromEntries(Object.entries(c).map(([k, v]) => [k, Math.ceil(v * this.costMul)])); }
+  canPay(c: Cost) { return Object.entries(this.scaled(c)).every(([k, v]) => (this.inv[k] || 0) >= v); }
+  protected pay(c: Cost) { for (const [k, v] of Object.entries(this.scaled(c))) this.inv[k] -= v; }
+
+  /** Coût pour fabriquer (ou améliorer, si déjà possédé) l'objet `id` pour `h`. */
+  craftCost(h: Entity, id: string): Cost | null {
+    const it = ITEMS.find(x => x.id === id)!, o = owned(this.armory, h, id);
+    if (o) return (o.inst.rank ?? 1) >= 3 ? null : upCost(it, (o.inst.rank ?? 1) + 1);
+    return it.cost;
+  }
+  craft(h: Entity, id: string) {
+    const cost = this.craftCost(h, id);
+    if (!cost || !this.canPay(cost)) return false;
+    this.pay(cost);
+    const o = owned(this.armory, h, id);
+    if (o) upgradeInst(h, o); else equip(this.armory, h, makeInst(this.armory, id));
+    return true;
+  }
+  equipFromChest(h: Entity, uid: number) {
+    const i = this.armory.chest.findIndex(x => x.uid === uid);
+    if (i < 0) return false;
+    equip(this.armory, h, this.armory.chest.splice(i, 1)[0]);
+    return true;
+  }
+  /** Fusionne deux objets du même emplacement (portés ou en réserve). */
+  fuse(h: Entity, a: ItemInstance, b: ItemInstance) {
+    if (a === b || a.slot !== b.slot || !this.canPay(FUSE_COST)) return false;
+    this.pay(FUSE_COST);
+    let wasEq = false;
+    for (const it of [a, b]) {
+      if (h.equip[it.slot] === it) { unequip(h, it.slot); wasEq = true; }
+      else { const i = this.armory.chest.indexOf(it); if (i >= 0) this.armory.chest.splice(i, 1); }
+    }
+    const f = fuseInst(this.armory, a, b);
+    if (wasEq || !h.equip[f.slot]) equip(this.armory, h, f); else this.armory.chest.push(f);
+    return true;
+  }
+}

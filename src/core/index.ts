@@ -9,4 +9,7 @@ export * from './combat';
 export * from './rooms';
 export * from './battle';
 export * from './room';
+export * from './forge';
 export * from './expedition';
+export * from './profile';
+export * from './world';

@@ -1,0 +1,321 @@
+// Monde extérieur (étage 1) : le hameau, la récolte, et les portails des donjons.
+// Cliquez une case pour marcher, un bâtiment ou un point de récolte pour vous en approcher et l'utiliser.
+import { Scene, type GameObjects } from 'phaser';
+import * as C from '../../core';
+import { DUNGEONS, KINDS, NODES, RECRUITS, RES, SPELLS, STANCES, DEFAULT_STANCE, STASH_MAX, TRAITS, WCONS, WRES, BAG_MAX } from '../../data';
+import type { Entity, World, WorldObj } from '../../core';
+import { drawObstacle, drawTile, diamondPath } from '../draw';
+import { ForgeUI, type ForgeView } from '../forgeUi';
+import { depthOf, TH, toCell, toScreen, type IsoView } from '../iso';
+import { profile, saveProfile } from '../save';
+import { esc, hideScreen, screenOpen, showScreen } from '../ui';
+
+const ICON: Record<string, string> = { alch: '⚗️', barracks: '⚔️', smith: '🔨', chest: '📦', board: '📜', rift: '🌀', dummy: '🎯', pigeon: '🕊️' };
+const NAME: Record<string, string> = { alch: "L'Alchimiste", barracks: 'La Caserne', smith: 'Le Forgeron', chest: 'Le Coffre', board: 'Tableau des exploits', rift: 'La Faille', dummy: "Mannequin d'entraînement", pigeon: 'Le Pigeonnier' };
+const NODE_COLOR: Record<string, number> = { herbe: 0x8be37a, champi: 0xff6a5a, fleur: 0xc9b0ff, eau: 0x9ad8ff, bois: 0xa07a4a };
+const fmtTime = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const wcost = (c: Record<string, number>, have: Record<string, number>) =>
+  Object.entries(c).map(([k, v]) => `<span class="${(have[k] || 0) < v ? 'miss' : ''}">${WRES[k]?.i ?? k} ${v}</span>`).join(' ');
+
+export class WorldScene extends Scene {
+  private view: IsoView = { ox: 0, oy: 0, z: 1, rot: 0, n: 22 };
+  private world!: World;
+  private rng = new C.Rng(Date.now() >>> 0);
+  private me = { x: 6, y: 12 };
+  private avatar!: GameObjects.Text;
+  private ground!: GameObjects.Graphics;
+  private fx!: GameObjects.Graphics;
+  private props: GameObjects.GameObject[] = [];
+  private labels = new Map<number, GameObjects.Text>();
+  private busy = false;
+  private hover: { x: number; y: number } | null = null;
+  private forgeUi = new ForgeUI();
+  private smithParty: Entity[] = [];
+  private bag: Record<string, number> = {};
+
+  constructor() { super('World'); }
+
+  create() {
+    const p = profile();
+    if (!p.started) { this.scene.start('Title'); return; }
+    this.world = C.genWorld();
+    this.me = { ...this.world.spawn };
+    this.busy = false; this.props = []; this.labels.clear();
+    this.ground = this.add.graphics();
+    this.fx = this.add.graphics().setDepth(1);
+    const hb = C.heroBuild(p);
+    this.avatar = this.add.text(0, 0, hb.emoji ?? KINDS[hb.kind].emoji, { fontFamily: 'system-ui, "Segoe UI Emoji", "Apple Color Emoji", sans-serif', fontSize: '30px' }).setOrigin(0.5, 1);
+    this.drawAll();
+    const cam = this.cameras.main;
+    cam.setZoom(1.1);
+    const s = toScreen(this.view, this.me.x, this.me.y); cam.centerOn(s.sx, s.sy);
+
+    this.input.on('pointermove', (ptr: { worldX: number; worldY: number }) => { this.hover = toCell(this.view, ptr.worldX, ptr.worldY + TH / 2); this.hint(); });
+    this.input.on('pointerdown', (ptr: { worldX: number; worldY: number }) => { if (screenOpen()) return; const c = toCell(this.view, ptr.worldX, ptr.worldY + TH / 2); if (c) this.click(c.x, c.y); });
+    this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => cam.setZoom(Math.max(0.6, Math.min(1.8, cam.zoom + (dy > 0 ? -0.1 : 0.1)))));
+    this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => this.onKey(ev.key));
+    this.hud();
+    this.time.addEvent({ delay: 1000, loop: true, callback: () => { this.refreshNodes(); this.hint(); } });
+    this.events.once('shutdown', () => { document.getElementById('hud')!.innerHTML = ''; });
+    if (import.meta.env.DEV) (window as unknown as { world: unknown }).world = this;
+  }
+
+  // ------------------------------------------------------------ dessin
+
+  private drawAll() {
+    for (const o of this.props) o.destroy();
+    this.props = []; this.labels.clear();
+    const b = this.world.board, g = this.ground;
+    g.clear();
+    for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) drawTile(g, this.view, b.grid[y][x], x, y);
+    for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) {
+      const c = b.grid[y][x];
+      if (c.t === 't' || c.t === 'r') {
+        const og = this.add.graphics().setDepth(10 + depthOf(this.view, x, y) * 10);
+        drawObstacle(og, this.view, x, y, c.t, !!c.dead);
+        this.props.push(og);
+      }
+    }
+    for (const o of this.world.objs) {
+      const { sx, sy } = toScreen(this.view, o.x, o.y), d = 10 + depthOf(this.view, o.x, o.y) * 10;
+      const base = this.add.graphics().setDepth(d - 1);
+      const col = o.type === 'node' ? NODE_COLOR[o.kind!] : o.type === 'portal' || o.type === 'rift' ? 0x9a6aff : 0xd9b38a;
+      base.fillStyle(0x000000, 0.25); base.fillEllipse(sx, sy + 2, 40, 18);
+      base.fillStyle(col, o.type === 'node' ? 0.5 : 0.85); base.fillEllipse(sx, sy - 2, 34, 15);
+      this.props.push(base);
+      const icon = o.type === 'node' ? WRES[NODES[o.kind!].res].i : o.type === 'portal' ? DUNGEONS[o.dg!].icon : ICON[o.type];
+      const t = this.add.text(sx, sy + 4, icon, { fontFamily: 'system-ui, "Segoe UI Emoji", "Apple Color Emoji", sans-serif', fontSize: o.type === 'node' ? '24px' : '32px' }).setOrigin(0.5, 1).setDepth(d);
+      this.props.push(t); this.labels.set(o.idx, t);
+      if (o.type === 'portal') this.tweens.add({ targets: t, y: sy - 4, yoyo: true, repeat: -1, duration: 900, ease: 'Sine.easeInOut' });
+    }
+    this.refreshNodes();
+    this.placeAvatar();
+  }
+
+  private refreshNodes() {
+    const p = profile(), now = Date.now();
+    for (const o of this.world.objs) if (o.type === 'node') this.labels.get(o.idx)?.setAlpha(C.nodeReady(p, o.id!, now) ? 1 : 0.3);
+  }
+
+  private placeAvatar() {
+    const { sx, sy } = toScreen(this.view, this.me.x, this.me.y);
+    this.avatar.setPosition(sx, sy - 2).setDepth(10 + depthOf(this.view, this.me.x, this.me.y) * 10 + 5);
+  }
+
+  update() {
+    const cam = this.cameras.main, { sx, sy } = toScreen(this.view, this.me.x, this.me.y);
+    cam.scrollX += (sx - cam.width / 2 - cam.scrollX) * 0.12;
+    cam.scrollY += (sy - cam.height / 2 - cam.scrollY) * 0.12;
+    const g = this.fx; g.clear();
+    if (this.hover && !screenOpen()) {
+      const o = this.objAt(this.hover.x, this.hover.y);
+      g.lineStyle(2, o ? 0xffe27a : 0xffffff, 0.7); diamondPath(g, this.view, this.hover.x, this.hover.y); g.strokePath();
+    }
+  }
+
+  private objAt(x: number, y: number): WorldObj | null {
+    const c = C.cell(this.world.board, x, y);
+    return c && c.obj != null ? this.world.objs[c.obj] : null;
+  }
+
+  // ------------------------------------------------------------ déplacements
+
+  private async walk(path: [number, number][]) {
+    for (const [x, y] of path) {
+      const from = { ...this.me };
+      await new Promise<void>(res => this.tweens.addCounter({
+        from: 0, to: 1, duration: 120,
+        onUpdate: tw => { const k = tw.getValue() ?? 0; const a = toScreen(this.view, from.x, from.y), b = toScreen(this.view, x, y); this.avatar.setPosition(a.sx + (b.sx - a.sx) * k, a.sy + (b.sy - a.sy) * k - 2); },
+        onComplete: () => res()
+      }));
+      this.me = { x, y }; this.placeAvatar();
+    }
+  }
+
+  private async click(x: number, y: number) {
+    if (this.busy) return;
+    const o = this.objAt(x, y);
+    this.busy = true;
+    try {
+      if (o) {
+        const t = C.approach(this.world, this.me.x, this.me.y, o);
+        if (!t) { this.float(o.x, o.y, "Impossible de s'en approcher", '#ffd85a'); return; }
+        await this.walk(t.path);
+        this.interact(o);
+        return;
+      }
+      const r = C.worldReach(this.world, this.me.x, this.me.y), p = C.worldPath(this.world, r, x, y);
+      if (p && p.length) await this.walk(p);
+    } finally { this.busy = false; }
+  }
+
+  private float(x: number, y: number, txt: string, color: string) {
+    const { sx, sy } = toScreen(this.view, x, y);
+    const t = this.add.text(sx, sy - 50, txt, { fontFamily: 'system-ui, sans-serif', fontSize: '18px', color, fontStyle: 'bold', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9000);
+    this.tweens.add({ targets: t, y: sy - 95, alpha: 0, duration: 1400, ease: 'Cubic.easeOut', onComplete: () => t.destroy() });
+  }
+
+  // ------------------------------------------------------------ interface
+
+  private hud() {
+    const p = profile(), el = document.getElementById('hud')!;
+    const res = Object.entries(WRES).map(([k, r]) => `<i class="${p.res[k] ? '' : 'z'}" title="${esc(r.n)}">${r.i} ${p.res[k] || 0}</i>`).join('');
+    const cons = WCONS.map(c => `<i class="${p.cons[c.id] ? '' : 'z'}" title="${esc(SPELLS[c.id].name)}">${SPELLS[c.id].icon} ${p.cons[c.id] || 0}</i>`).join('');
+    const hb = C.heroBuild(p);
+    el.innerHTML = `<div class="chips"><i>🏘️ Étage ${p.cur} · Terres d'Ombrebois</i><i>${hb.emoji ?? KINDS[hb.kind].emoji} ${esc(hb.name)} · niv. ${hb.lvl}</i></div><div class="chips">${res}</div><div class="chips">${cons}</div><div class="hint" id="wHint"></div>`;
+    this.hint();
+  }
+
+  private hint() {
+    const el = document.getElementById('wHint'); if (!el) return;
+    const o = this.hover ? this.objAt(this.hover.x, this.hover.y) : null;
+    if (!o) { el.innerHTML = 'Cliquez pour marcher. Récoltez 🌿, fabriquez chez l\'Alchimiste ⚗️, équipez-vous au Forgeron 🔨, recrutez à la Caserne ⚔️, puis entrez dans un donjon par un portail. Molette : zoom · Échap : accueil.'; return; }
+    if (o.type === 'node') {
+      const N = NODES[o.kind!], r = WRES[N.res], p = profile(), now = Date.now();
+      el.innerHTML = `<b>${r.i} ${esc(N.n)}</b> · donne ${N.amt[0]}–${N.amt[1]} ${esc(r.n)}. ${C.nodeReady(p, o.id!, now) ? '✅ Prêt à récolter.' : `⏳ Repousse dans ${fmtTime(p.nodes[o.id!] - now)}.`}`;
+      return;
+    }
+    if (o.type === 'portal') { const d = DUNGEONS[o.dg!]; el.innerHTML = `<b>${d.icon} ${esc(d.name)}</b> ${'★'.repeat(d.stars)} · ${esc(d.desc)}`; return; }
+    el.innerHTML = `<b>${ICON[o.type]} ${NAME[o.type]}</b>`;
+  }
+
+  private onKey(k: string) {
+    if (screenOpen()) {
+      if (k === 'Escape') document.querySelector<HTMLElement>('#ui [data-back]')?.click();
+      else if (k === 'Enter') document.querySelector<HTMLElement>('#ui [data-default]')?.click();
+      return;
+    }
+    if (k === 'Escape') this.scene.start('Title');
+  }
+
+  private interact(o: WorldObj) {
+    const p = profile();
+    switch (o.type) {
+      case 'node': {
+        const got = C.harvest(p, o.id!, o.kind!, this.rng, Date.now());
+        if (!got) { this.float(o.x, o.y, `⏳ ${fmtTime(p.nodes[o.id!] - Date.now())}`, '#ffd85a'); return; }
+        saveProfile(p); this.refreshNodes(); this.hud();
+        this.float(o.x, o.y, `+${got.n} ${WRES[got.res].i}`, '#d6ffb0');
+        return;
+      }
+      case 'alch': this.alch(); return;
+      case 'chest': this.stash(); return;
+      case 'barracks': this.barracks(); return;
+      case 'smith': this.openSmith(); return;
+      case 'board': this.board(); return;
+      case 'portal': this.bag = C.defaultBag(p); this.portal(o.dg!); return;
+      case 'rift': this.float(o.x, o.y, "🌀 L'Ascension arrive bientôt", '#c9a0ff'); return;
+      default: this.float(o.x, o.y, '🔒 Bientôt', '#ffd85a');
+    }
+  }
+
+  private close() { hideScreen(); this.hud(); }
+
+  private alch() {
+    const p = profile();
+    const inv = Object.entries(WRES).map(([k, r]) => `<span>${r.i} ${p.res[k] || 0}</span>`).join('');
+    const list = WCONS.map(c => {
+      const sp = SPELLS[c.id], n = p.cons[c.id] || 0, ok = C.canAfford(p.res, c.cost) && n < STASH_MAX;
+      return `<div class="item"><span>${sp.icon}</span><span class="grow"><b>${esc(sp.name)} · ${n}/${STASH_MAX}</b><small>${esc(sp.desc ?? '')} · ${sp.cost} ⚡ en combat</small><small>${wcost(c.cost, p.res)}</small></span><button class="btn" data-act="brew:${c.id}" ${ok ? '' : 'disabled'}>Fabriquer</button></div>`;
+    }).join('');
+    showScreen(`<h1>⚗️ L'Alchimiste</h1><p class="sub">Les consommables se fabriquent ici, avec ce que vous récoltez dehors. Ils vont au coffre (${STASH_MAX} au plus de chaque).</p><div class="res">${inv}</div><div class="list" style="margin-top:12px">${list}</div><div class="row"><button class="btn" data-default data-back data-act="back">↩ Sortir</button></div>`,
+      act => { if (act === 'back') { this.close(); return; } if (C.brew(p, act.slice(5))) saveProfile(p); this.alch(); });
+  }
+
+  private stash() {
+    const p = profile();
+    const chips = (o: [string, string, number][]) => o.map(([i, n, v]) => `<div class="bagc" title="${esc(n)}">${i} ${v}</div>`).join(' ');
+    const dres = Object.entries(p.inv).filter(([, n]) => n > 0).map(([k, n]) => [RES[k]?.i ?? k, RES[k]?.n ?? k, n] as [string, string, number]);
+    showScreen(`<h1>📦 Le Coffre</h1><p class="sub">Tout ce qui est ici est conservé d'une partie à l'autre.</p><div class="list">
+      <h3>Ressources du monde</h3><div>${chips(Object.entries(WRES).map(([k, r]) => [r.i, r.n, p.res[k] || 0]))}</div>
+      <h3>Consommables (${STASH_MAX} au plus de chaque)</h3><div>${chips(WCONS.map(c => [SPELLS[c.id].icon ?? '', SPELLS[c.id].name, p.cons[c.id] || 0]))}</div>
+      <h3>Matériaux de donjon (pour l'équipement)</h3><div>${dres.length ? chips(dres) : '<p class="sub">Aucun pour l\'instant : ils se gagnent dans les donjons.</p>'}</div>
+      <h3>Équipement en réserve</h3><p class="sub" style="text-align:left">${p.armory.chest.length ? p.armory.chest.map(it => `${it.i} ${esc(C.instName(it))}`).join(' · ') : 'Aucun objet en réserve.'}</p>
+      </div><div class="row"><button class="btn" data-default data-back data-act="back">↩ Fermer</button></div>`, () => this.close());
+  }
+
+  private board() {
+    const p = profile(), s = p.stats;
+    const best = Object.entries(DUNGEONS).filter(([k]) => k in s.best)
+      .map(([k, d]) => `<div class="item"><span>${d.icon}</span><span class="grow"><b>${esc(d.name)}</b><small>Meilleure progression : salle ${s.best[k]} sur ${d.rooms ?? 10}</small></span></div>`).join('');
+    showScreen(`<h1>📜 Tableau des exploits</h1><p class="sub">Expéditions : ${s.runs} · victoires : ${s.wins}</p><div class="list">${best || '<p class="sub">Aucune expédition pour l\'instant.</p>'}</div><div class="row"><button class="btn" data-default data-back data-act="back">↩ Fermer</button></div>`, () => this.close());
+  }
+
+  // ------------------------------------------------------------ caserne
+
+  private barracks() {
+    const p = profile();
+    const card = (b: C.Build) => {
+      const K = KINDS[b.kind], inTeam = p.team.includes(b.rid);
+      const known = [...K.spells, ...b.picks.filter(x => SPELLS[x])].map(x => SPELLS[x].icon).join('');
+      const tr = b.trait ? TRAITS[b.trait] : null, st = STANCES[b.stance || DEFAULT_STANCE[b.kind]];
+      const ctrl = b.ctrl ?? (b.hero ? 'human' : 'ai');
+      return `<div class="item"><span style="font-size:28px">${b.emoji ?? K.emoji}</span><span class="grow"><b>${esc(b.name)} · niv. ${b.lvl}</b><small>${esc(b.title ?? '')} · ${esc(K.name)}</small>${tr ? `<small style="color:#d6ffb0">✦ ${esc(tr.n)} : ${esc(tr.d)}</small>` : ''}<small>${known} · ${b.equip.map(i => i.i).join(' ') || 'sans équipement'}</small></span>
+        <span style="display:grid;gap:4px">${b.hero ? '' : `<button class="btn alt" data-act="ctl:${b.rid}">${ctrl === 'ai' ? '🤖 IA' : '🎮 Vous'}</button><button class="btn alt" data-act="stn:${b.rid}" title="${esc(st.d)}">${st.i} ${esc(st.n)}</button>`}
+        <button class="btn${inTeam ? '' : ' alt'}" data-act="tm:${b.rid}" ${b.hero ? 'disabled' : ''}>${inTeam ? '✔ Dans l\'équipe' : 'Emmener'}</button></span></div>`;
+    };
+    const offers = C.recruitOffers(p), lv = C.recruitLevel(p);
+    const off = offers.map(r => { const K = KINDS[r.kind]; return `<div class="item"><span style="font-size:28px">${r.emoji ?? K.emoji}</span><span class="grow"><b>${esc(r.name)} · arrive niv. ${lv}</b><small>${esc(r.title)} · ${esc(K.name)}</small><small style="color:#d6ffb0">✦ ${esc(TRAITS[r.trait].n)} : ${esc(TRAITS[r.trait].d)}</small><small>${wcost(r.cost, p.res)}</small></span><button class="btn" data-act="rc:${r.rid}" ${C.canAfford(p.res, r.cost) ? '' : 'disabled'}>Recruter</button></div>`; }).join('');
+    showScreen(`<h1>⚔️ La Caserne</h1><p class="sub">Choisissez votre équipe d'expédition (${C.TEAM_MAX} héros au plus). Tous gardent leurs niveaux, sorts et équipement.</p>
+      <div class="list"><h3>Votre équipe · ${p.team.length}/${C.TEAM_MAX}</h3>${p.roster.map(card).join('')}
+      <h3>Recrues de l'étage</h3><div class="res">${Object.entries(WRES).map(([k, r]) => `<span>${r.i} ${p.res[k] || 0}</span>`).join('')}</div>${off || `<p class="sub">Toutes les recrues de cet étage (${(RECRUITS[p.cur] || []).length}) vous ont rejoint.</p>`}</div>
+      <div class="row"><button class="btn" data-default data-back data-act="back">↩ Sortir</button></div>`,
+    act => {
+      if (act === 'back') { this.close(); return; }
+      const [a, id] = act.split(':');
+      if (a === 'tm') C.toggleTeam(p, id);
+      if (a === 'stn') C.cycleStance(p, id);
+      if (a === 'ctl') C.toggleCtrl(p, id);
+      if (a === 'rc' && C.recruit(p, id)) { const b = C.rosterGet(p, id)!; this.float(this.me.x, this.me.y, `${b.emoji ?? KINDS[b.kind].emoji} ${b.name} vous rejoint !`, '#d6ffb0'); }
+      saveProfile(p); this.barracks();
+    });
+  }
+
+  // ------------------------------------------------------------ forgeron du hameau
+
+  private smithView(): ForgeView {
+    const p = profile();
+    return { forge: new C.Forge(p.armory, p.inv), party: this.smithParty, title: '🔨 Le Forgeron', sub: 'Fabriquez, améliorez et fusionnez l\'équipement avec les matériaux rapportés des donjons.', back: { act: 'back', label: '↩ Sortir' } };
+  }
+  private openSmith() {
+    const p = profile();
+    this.smithParty = p.roster.map(b => C.heroFromBuild(C.newFactory(), b));
+    this.forgeUi.reset();
+    this.renderSmith();
+  }
+  private renderSmith() {
+    const v = this.smithView();
+    showScreen(this.forgeUi.html(v), act => {
+      const p = profile();
+      if (act === 'back') { C.writeBuilds(p, this.smithParty); saveProfile(p); this.close(); return; }
+      this.forgeUi.handle(v, act);
+      C.writeBuilds(p, this.smithParty); saveProfile(p);
+      this.renderSmith();
+    });
+  }
+
+  // ------------------------------------------------------------ portail
+
+  private portal(dg: string) {
+    const p = profile(), d = DUNGEONS[dg];
+    const team = C.teamOf(p, C.newFactory());
+    const bag = WCONS.map(c => { const n = this.bag[c.id] || 0, have = p.cons[c.id] || 0; return `<div class="bagc" title="${esc(SPELLS[c.id].name)}">${SPELLS[c.id].icon}<button data-act="bm:${c.id}" ${n <= 0 ? 'disabled' : ''}>−</button><b>${n}</b><button data-act="bp:${c.id}" ${n >= BAG_MAX || n >= have ? 'disabled' : ''}>+</button><small>/ ${have}</small></div>`; }).join(' ');
+    showScreen(`<h1>${d.icon} ${esc(d.name)}</h1><p class="sub">${'★'.repeat(d.stars)}${'☆'.repeat(3 - d.stars)} · ${d.rooms ?? 10} salles<br>${esc(d.desc)}<br><span style="color:#ffcf70">${d.rule}</span><br>👑 ${esc(d.boss)}</p>
+      <div class="list"><h3>Équipe</h3><p class="sub" style="text-align:left">${team.map(h => `${h.emoji} ${esc(h.name)} niv. ${h.lvl}${h.controller === 'ai' ? ' 🤖' : ''}`).join(' · ')}${team.length < 2 ? ' — recrutez des compagnons à la Caserne ⚔️' : ''}</p>
+      <h3>Sac d'expédition · ${BAG_MAX} au plus de chaque</h3><div>${bag}</div></div>
+      <div class="row"><button class="btn" data-default data-act="go">⚔️ Entrer</button><button class="btn alt" data-back data-act="back">↩ Plus tard</button></div>`,
+    act => {
+      const [a, id] = act.split(':');
+      if (a === 'back') { this.close(); return; }
+      if (a === 'bm') this.bag[id] = Math.max(0, (this.bag[id] || 0) - 1);
+      if (a === 'bp') this.bag[id] = Math.min(BAG_MAX, p.cons[id] || 0, (this.bag[id] || 0) + 1);
+      if (a === 'go') {
+        const bag = C.packBag(p, this.bag);
+        saveProfile(p); hideScreen();
+        this.scene.start('Expedition', { dungeon: dg, persistent: true, bag });
+        return;
+      }
+      this.portal(dg);
+    });
+  }
+}

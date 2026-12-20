@@ -1,0 +1,91 @@
+// Carte du monde extérieur (étage 1, Terres d'Ombrebois) : toujours la même, graine fixe.
+// Forêt au nord-est, marais au sud-est, prairie à l'ouest, hameau à gauche du centre.
+import { WORLD_SIZE } from '../data/constants';
+import { bfs, cell, DIRS, key, manh, walkable, type Reach } from './grid';
+import { Rng } from './rng';
+import type { Board, Cell, Terrain } from './types';
+
+export type WorldObjType = 'alch' | 'barracks' | 'smith' | 'chest' | 'board' | 'portal' | 'rift' | 'node' | 'dummy' | 'pigeon';
+export interface WorldObj { idx: number; type: WorldObjType; x: number; y: number; dg?: string; kind?: string; id?: string }
+export interface World { board: Board; objs: WorldObj[]; spawn: { x: number; y: number } }
+
+export function genWorld(): World {
+  const n = WORLD_SIZE, r = new Rng(424242);
+  const grid: Cell[][] = [];
+  for (let y = 0; y < n; y++) {
+    const row: Cell[] = [];
+    for (let x = 0; x < n; x++) row.push({ t: 'g', v: r.next(), obj: null });
+    grid.push(row);
+  }
+  const board: Board = { cols: n, rows: n, grid, ents: [] };
+  const C = (x: number, y: number) => cell(board, x, y);
+  const set = (x: number, y: number, t: Terrain) => { const c = C(x, y); if (c) c.t = t; };
+  const blob = (t: Terrain, cx: number, cy: number, rad: number, p = 0.85) => {
+    for (let y = cy - rad; y <= cy + rad; y++) for (let x = cx - rad; x <= cx + rad; x++)
+      if (C(x, y) && manh(x, y, cx, cy) <= rad && r.next() < p) set(x, y, t);
+  };
+  for (let i = 0; i < 26; i++) set(r.int(12, 21), r.int(0, 8), 't');
+  for (let i = 0; i < 6; i++) set(r.int(11, 21), r.int(0, 9), 'r');
+  blob('m', 16, 16, 3, 0.7); blob('m', 13, 19, 2, 0.7); blob('w', 18, 18, 1, 1); blob('w', 14, 15, 1, 0.8);
+  for (let i = 0; i < 9; i++) { const c = C(r.int(12, 21), r.int(12, 21)); if (c && c.t !== 'w') { c.t = 't'; c.dead = true; } }
+  blob('w', 10, 11, 1, 1);
+  for (let i = 0; i < 7; i++) {
+    const x = r.int(0, 8), y = r.int(0, 21), c = C(x, y);
+    if (c && !(x >= 3 && x <= 9 && y >= 8 && y <= 14)) c.t = r.next() < 0.5 ? 'r' : 't';
+  }
+  // chemins de terre
+  const path = (pts: [number, number][]) => {
+    for (let i = 0; i < pts.length - 1; i++) {
+      let [x, y] = pts[i]; const [tx, ty] = pts[i + 1];
+      while (x !== tx || y !== ty) {
+        const c = C(x, y); if (c) { c.t = 'd'; c.dead = false; }
+        if (x !== tx) x += Math.sign(tx - x); else y += Math.sign(ty - y);
+      }
+      set(tx, ty, 'd');
+    }
+  };
+  path([[6, 12], [12, 12], [12, 6], [17, 6], [17, 4]]);
+  path([[12, 12], [12, 17], [16, 17], [17, 17]]);
+  path([[6, 12], [6, 16], [3, 16]]);
+  path([[12, 10], [20, 10]]);
+  // hameau dégagé
+  for (let y = 8; y <= 15; y++) for (let x = 3; x <= 9; x++) { const c = C(x, y)!; if (c.t !== 'd') c.t = 'g'; }
+  const objs: WorldObj[] = [];
+  const place = (o: Omit<WorldObj, 'idx'>) => {
+    const c = C(o.x, o.y); if (!c) return;
+    if (c.t === 'w' || c.t === 't' || c.t === 'r') c.t = 'g';
+    const w = { ...o, idx: objs.length }; c.obj = w.idx; objs.push(w);
+  };
+  place({ type: 'alch', x: 5, y: 9 }); place({ type: 'pigeon', x: 8, y: 14 }); place({ type: 'dummy', x: 3, y: 11 });
+  place({ type: 'barracks', x: 7, y: 9 }); place({ type: 'smith', x: 3, y: 9 }); place({ type: 'chest', x: 8, y: 10 }); place({ type: 'board', x: 4, y: 13 });
+  place({ type: 'portal', dg: 'foret', x: 17, y: 3 }); place({ type: 'portal', dg: 'marais', x: 18, y: 17 }); place({ type: 'rift', x: 20, y: 10 });
+  const spots: [string, number, number][] = [['herbe', 2, 4], ['herbe', 3, 19], ['herbe', 7, 18], ['herbe', 1, 10], ['fleur', 2, 7], ['fleur', 5, 20], ['fleur', 8, 3],
+    ['bois', 14, 3], ['bois', 19, 7], ['bois', 13, 7], ['bois', 20, 1], ['champi', 15, 1], ['champi', 15, 19], ['champi', 20, 14], ['champi', 12, 20], ['eau', 11, 10], ['eau', 19, 19], ['eau', 9, 12]];
+  spots.forEach(([k, x, y], i) => place({ type: 'node', kind: k, x, y, id: 'n' + i }));
+  return { board, objs, spawn: { x: 6, y: 12 } };
+}
+
+/** Toutes les cases atteignables depuis (x, y), sans limite de distance. */
+export const worldReach = (w: World, x: number, y: number): Reach => bfs(w.board, x, y, 999, (a, b) => walkable(w.board, a, b));
+
+/** Chemin vers une case libre (sans la case de départ), ou null. */
+export function worldPath(w: World, r: Reach, tx: number, ty: number): [number, number][] | null {
+  let k = key(w.board, tx, ty);
+  if (!r.dist.has(k)) return null;
+  const out: [number, number][] = [];
+  while (r.par.has(k)) { out.unshift([k % w.board.cols, (k / w.board.cols) | 0]); k = r.par.get(k)!; }
+  return out;
+}
+
+/** Case libre au contact d'un objet, la plus proche du joueur (ou la sienne s'il y est déjà). */
+export function approach(w: World, fromX: number, fromY: number, o: WorldObj): { x: number; y: number; path: [number, number][] } | null {
+  const r = worldReach(w, fromX, fromY);
+  let best: { x: number; y: number; path: [number, number][] } | null = null, bd = Infinity;
+  for (const [dx, dy] of DIRS) {
+    const x = o.x + dx, y = o.y + dy;
+    if (x === fromX && y === fromY) return { x, y, path: [] };
+    const d = r.dist.get(key(w.board, x, y));
+    if (d != null && d < bd) { bd = d; best = { x, y, path: worldPath(w, r, x, y)! }; }
+  }
+  return best;
+}
