@@ -5,6 +5,7 @@ import * as C from '../../core';
 import { DUNGEONS, KINDS } from '../../data';
 import { diamond, diamondPath, drawTile, hsl } from '../draw';
 import { TH, TW, toCell, toScreen, type IsoView } from '../iso';
+import { attachGestures } from '../gestures';
 import { profile, saveProfile } from '../save';
 import { esc, screenOpen } from '../ui';
 
@@ -33,8 +34,12 @@ export class AscentScene extends Scene {
     const goal = toScreen(this.view, this.a.goal.x, this.a.goal.y);
     this.add.text(goal.sx, goal.sy + 4, '🌀', { fontSize: '40px' }).setOrigin(0.5, 1).setDepth(9);
     this.pos = { x: this.a.x, y: this.a.y, lift: 0, alpha: 1 };
-    this.input.on('pointermove', (p: { x: number; y: number }) => { this.hover = toCell(this.view, p.x, p.y + TH / 2); });
-    this.input.on('pointerdown', (p: { x: number; y: number }) => { if (screenOpen()) return; const c = toCell(this.view, p.x, p.y + TH / 2); if (c) this.step(c.x, c.y); });
+    this.cameras.main.setScroll(0, 0).setZoom(1);
+    attachGestures(this, {
+      hover: (wx, wy) => { this.hover = toCell(this.view, wx, wy + TH / 2); },
+      tap: (wx, wy) => { const c = toCell(this.view, wx, wy + TH / 2); if (c) this.step(c.x, c.y); },
+      zoom: st => this.cameras.main.setZoom(Math.max(0.6, Math.min(1.8, this.cameras.main.zoom + st * 0.1)))
+    });
     this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => {
       if (ev.key === ' ' || ev.key === 'w' || ev.key === 'W') this.step(0, 0, true);
       if (ev.key === 'Escape') this.scene.start('World');

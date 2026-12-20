@@ -7,6 +7,7 @@ import { CONS, DEFAULT_STANCE, DUNGEONS, FLOOR2_VOICE, RES, ROOMS, RULES, SPELLS
 const RULES_LIMITS = RULES.limits;
 import type { Battle, BattleEvent, Entity } from '../../core';
 import { depthOf, TH, TW, toCell, toScreen, type IsoView } from '../iso';
+import { attachGestures } from '../gestures';
 import { esc, hideScreen, playVoice, screenOpen, showScreen } from '../ui';
 import { addRecord, profile, saveProfile, settings, submitScore } from '../save';
 import { diamond, diamondPath, drawObstacle, drawSkirt, drawTile } from '../draw';
@@ -95,16 +96,15 @@ export class ExpeditionScene extends Scene {
     this.gFx = this.add.graphics().setDepth(1);
     this.gEnts = this.add.graphics().setDepth(2);
     const hud = document.getElementById('hud')!;
-    hud.innerHTML = `<div class="chips" id="xTop"></div><div id="xTl" class="tl"></div><div id="xKeys">Clic droit : fiche · Molette / + − : zoom · R / T : rotation · P : IA · V : vitesse · Échap : pause</div><div id="xTip"></div><div id="xBot"><div id="xLine"></div><div id="xBar"></div></div>`;
+    hud.innerHTML = `<div class="chips" id="xTop"></div><div id="xTl" class="tl"></div><div id="xKeys">Clic droit / appui long : fiche · Glisser : déplacer · Molette / + − : zoom · R / T : rotation · P : IA · V : vitesse · Échap : pause</div><div id="xTip"></div><div id="xBot"><div id="xLine"></div><div id="xBar"></div></div>`;
     hud.classList.add('combat');
-    this.input.on('pointermove', (p: { x: number; y: number }) => { this.hover = toCell(this.view, p.x, p.y + (TH / 2) * this.view.z); this.refreshTip(); });
-    this.input.on('pointerdown', (p: { x: number; y: number; rightButtonDown(): boolean; event: MouseEvent }) => {
-      const c = toCell(this.view, p.x, p.y + (TH / 2) * this.view.z);
-      if (p.rightButtonDown()) { if (this.selected) this.selectSpell(null); else if (c) this.openInfo(c.x, c.y, p.event.clientX, p.event.clientY); return; }
-      if (c) this.act(c.x, c.y);
+    const cellAt = (wx: number, wy: number) => toCell(this.view, wx, wy + (TH / 2) * this.view.z);
+    attachGestures(this, {
+      hover: (wx, wy) => { this.hover = cellAt(wx, wy); this.refreshTip(); },
+      tap: (wx, wy) => { const c = cellAt(wx, wy); if (c) this.act(c.x, c.y); },
+      info: (wx, wy, cx, cy) => { const c = cellAt(wx, wy); if (this.selected) this.selectSpell(null); else if (c) this.openInfo(c.x, c.y, cx, cy); },
+      zoom: st => this.zoom(st * 0.1)
     });
-    this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => this.zoom(dy > 0 ? -0.1 : 0.1));
-    this.input.mouse?.disableContextMenu();
     this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => this.onKey(ev.key));
     this.events.once('shutdown', () => { if (this.coop?.online) net.reset(); hud.innerHTML = ''; hud.classList.remove('combat'); for (const w of this.infoWins) w.el.remove(); this.infoWins = []; });
     this.setFast(this.fast, true);
@@ -213,6 +213,7 @@ export class ExpeditionScene extends Scene {
     this.disp.clear();
     this.battle = b;
     this.view.n = b.board.cols;
+    this.cameras.main.setScroll(0, 0);
     this.cameras.main.setBackgroundColor(DUNGEONS[this.exp.dungeon].theme.bg[1]);
     this.selectSpell(null);
     for (const e of b.ents) this.addDisp(e);

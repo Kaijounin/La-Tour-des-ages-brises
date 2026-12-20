@@ -7,6 +7,7 @@ import type { Entity, World, WorldObj } from '../../core';
 import { drawObstacle, drawSkirt, drawTile, diamondPath } from '../draw';
 import { ForgeUI, type ForgeView } from '../forgeUi';
 import { depthOf, TH, toCell, toScreen, type IsoView } from '../iso';
+import { attachGestures } from '../gestures';
 import { bestScore, profile, saveProfile } from '../save';
 import { showStats } from '../statsScreen';
 import { startCoop } from '../coopStart';
@@ -30,6 +31,8 @@ export class WorldScene extends Scene {
   private props: GameObjects.GameObject[] = [];
   private labels = new Map<number, GameObjects.Text>();
   private busy = false;
+  /** La caméra suit le héros (coupé quand on la déplace à la main, rétabli dès qu'il marche). */
+  private follow = true;
   private hover: { x: number; y: number } | null = null;
   private forgeUi = new ForgeUI();
   private smithParty: Entity[] = [];
@@ -58,9 +61,15 @@ export class WorldScene extends Scene {
     cam.setZoom(1.1);
     const s = toScreen(this.view, this.me.x, this.me.y); cam.centerOn(s.sx, s.sy);
 
-    this.input.on('pointermove', (ptr: { worldX: number; worldY: number }) => { this.hover = toCell(this.view, ptr.worldX, ptr.worldY + TH / 2); this.hint(); });
-    this.input.on('pointerdown', (ptr: { worldX: number; worldY: number }) => { if (screenOpen()) return; const c = toCell(this.view, ptr.worldX, ptr.worldY + TH / 2); if (c) this.click(c.x, c.y); });
-    this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => cam.setZoom(Math.max(0.6, Math.min(1.8, cam.zoom + (dy > 0 ? -0.1 : 0.1)))));
+    const cellAt = (wx: number, wy: number) => toCell(this.view, wx, wy + TH / 2);
+    this.follow = true;
+    attachGestures(this, {
+      hover: (wx, wy) => { this.hover = cellAt(wx, wy); this.hint(); },
+      tap: (wx, wy) => { const c = cellAt(wx, wy); if (c) this.click(c.x, c.y); },
+      info: (wx, wy) => { this.hover = cellAt(wx, wy); this.hint(); },
+      zoom: st => cam.setZoom(Math.max(0.6, Math.min(1.8, cam.zoom + st * 0.1))),
+      panned: () => { this.follow = false; }
+    });
     this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => this.onKey(ev.key));
     this.hud();
     this.time.addEvent({ delay: 1000, loop: true, callback: () => { this.refreshNodes(); this.hint(); } });
@@ -116,8 +125,10 @@ export class WorldScene extends Scene {
 
   update() {
     const cam = this.cameras.main, { sx, sy } = toScreen(this.view, this.me.x, this.me.y);
-    cam.scrollX += (sx - cam.width / 2 - cam.scrollX) * 0.12;
-    cam.scrollY += (sy - cam.height / 2 - cam.scrollY) * 0.12;
+    if (this.follow) {        // la caméra suit le héros, sauf si on l'a déplacée à la main
+      cam.scrollX += (sx - cam.width / 2 - cam.scrollX) * 0.12;
+      cam.scrollY += (sy - cam.height / 2 - cam.scrollY) * 0.12;
+    }
     const g = this.fx; g.clear();
     if (this.hover && !screenOpen()) {
       const o = this.objAt(this.hover.x, this.hover.y);
@@ -133,6 +144,7 @@ export class WorldScene extends Scene {
   // ------------------------------------------------------------ déplacements
 
   private async walk(path: [number, number][]) {
+    if (path.length) this.follow = true;
     for (const [x, y] of path) {
       const from = { ...this.me };
       await new Promise<void>(res => this.tweens.addCounter({
@@ -181,7 +193,7 @@ export class WorldScene extends Scene {
   private hint() {
     const el = document.getElementById('wHint'); if (!el) return;
     const o = this.hover ? this.objAt(this.hover.x, this.hover.y) : null;
-    if (!o) { el.innerHTML = 'Cliquez pour marcher. Récoltez 🌿, fabriquez chez l\'Alchimiste ⚗️, équipez-vous au Forgeron 🔨, recrutez à la Caserne ⚔️, puis entrez dans un donjon par un portail. Molette : zoom · Échap : accueil.'; return; }
+    if (!o) { el.innerHTML = 'Cliquez (ou touchez) pour marcher, glissez pour regarder ailleurs. Récoltez 🌿, fabriquez chez l\'Alchimiste ⚗️, équipez-vous au Forgeron 🔨, recrutez à la Caserne ⚔️, puis entrez dans un donjon par un portail. Molette : zoom · Échap : accueil.'; return; }
     if (o.type === 'node') {
       const N = NODES[o.kind!], r = WRES[N.res], p = profile(), now = Date.now();
       el.innerHTML = `<b>${r.i} ${esc(N.n)}</b> · donne ${N.amt[0]}–${N.amt[1]} ${esc(r.n)}. ${C.nodeReady(p, o.id!, now) ? '✅ Prêt à récolter.' : `⏳ Repousse dans ${fmtTime(p.nodes[o.id!] - now)}.`}`;

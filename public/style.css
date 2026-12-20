@@ -126,3 +126,4 @@ body {
 #ui .seg button.on.o0 { background: rgb(90, 200, 255); color: #06121a; } #ui .seg button.on.o1 { background: rgb(255, 169, 79); color: #2a1400; } #ui .seg button.on.o-1 { background: #ffffff33; }
 #ui .seg button:disabled { cursor: default; }
 #ui .netcode { font-family: ui-monospace, monospace; font-size: 46px; font-weight: 900; letter-spacing: .25em; color: #ffe9a8; margin: 6px 0; }
+#game-container, #game-container canvas { touch-action: none; -webkit-user-select: none; user-select: none; }

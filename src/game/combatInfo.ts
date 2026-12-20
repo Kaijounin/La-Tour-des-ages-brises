@@ -123,7 +123,7 @@ export function cellHtml(x: number, y: number, ctx: InfoCtx) {
   let h = `<div class="itag">Case (${x}, ${y})</div><ul>${TERRAIN[c.t].d.map(d => `<li>${d}</li>`).join('')}</ul>`;
   const o = C.entAt(b.board, x, y); if (o) h += `<p>Occupée par <a href="#" data-open="${o.id}">${o.emoji} ${esc(o.name)}</a></p>`;
   const stump = b.ents.find(e => !e.alive && e.regrow > 0 && e.x === x && e.y === y);
-  if (stump) h += `<p>🐍 Moignon d'Hydre : la tête repousse dans <b>${stump.regrow}</b> tour${stump.regrow > 1 ? 's' : ''}. Achevez les têtes au feu pour l'empêcher.</p>`;
+  if (stump) h += `<p>🐍 Moignon d'Hydre : la tête repousse dans <b>${stump.regrow}</b> tour${stump.regrow > 1 ? 's' : ''}. Une tête repousse 2 fois au plus ; achevée au feu, elle ne repousse pas.</p>`;
   const me = ctx.hero;
   if (me && me.alive && C.walkable(b.board, x, y)) {
     const p = C.pathTo(b.board, C.reachOf(b.board, me, 99), x, y);

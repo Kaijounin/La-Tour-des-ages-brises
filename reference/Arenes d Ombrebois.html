@@ -709,7 +709,7 @@ const KINDS = {
   leech: {name:'Sangsue', emoji:'🪱', hp:26, pa:4, pm:3, spells:['suck'], ai:'melee', xp:20, leech:true, info:'🪱 Collée à un héros, chaque case lui coûte +1 ⚡. Repoussez-la ou attirez-la pour la décrocher.'},
   witch: {name:'Sorcière des marais', emoji:'🧙', hp:24, pa:5, pm:2, spells:['venom','summon'], ai:'support', xp:26, info:'🐣 Invoque un Têtard tous les 3 tours. ☠️ Son venin empoisonne.'},
   toadking:{name:'Crapaud-roi', emoji:'👑', hp:95, pa:6, pm:2, spells:['tongue','belly'], ai:'melee', size:1.5, boss:true, xp:110, draw:'toad', explode:{r:2, dmg:[12,16]}, info:'💥 Explose à sa mort dans un rayon de 2 (12–16 dégâts). 👅 Sa langue vous attire à lui.'},
-  hydra: {name:'Tête d\'Hydre', emoji:'🐍', hp:50, pa:6, pm:0, spells:['hbite','hspit'], ai:'ranged', anchored:true, boss:true, xp:60, size:1.2, info:'🔥 Une tête tranchée repousse en 2 tours, sauf si elle est achevée par le feu (Flèche ardente, Bombe). Immobile.'}
+  hydra: {name:'Tête d\'Hydre', emoji:'🐍', hp:50, pa:6, pm:0, spells:['hbite','hspit'], ai:'ranged', anchored:true, boss:true, xp:60, size:1.2, info:'🔥 Une tête tranchée repousse en 2 tours (2 fois au plus), sauf si elle est achevée par le feu (Flèche ardente, Bombe). Immobile.'}
 };
 
 /* ------------------------- RESSOURCES & ARTISANAT ------------------------- */
@@ -1316,6 +1316,7 @@ function kill(e){
   const K = KINDS[e.kind];
   if(K.anchored && e.kind==='hydra'){
     if(e._fire){ floatText(c.x, c.y-70, '🔥 Cautérisée !', '#ffb347', 17); e.regrow = 0; }
+    else if((e.regrows = (e.regrows||0)+1) > 2){ e.regrow = 0; floatText(c.x, c.y-70, 'Elle ne repoussera plus !', '#ffd85a', 16); }
     else { e.regrow = 2; floatText(c.x, c.y-70, 'Repousse dans 2 tours… achevez-la au feu !', '#9be36a', 14); }
   }
   if(K.explode) explode(e);

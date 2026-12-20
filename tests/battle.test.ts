@@ -104,8 +104,8 @@ describe('combat complet', () => {
     }
     expect(outcomes.won).toBeGreaterThan(20);
     expect(outcomes.lost).toBeGreaterThan(20);
-    // combats sans fin restants : surtout une Hydre face à une équipe sans sort de feu
-    expect(outcomes.play).toBeLessThan(20);
+    // les têtes d'Hydre ne repoussent que 2 fois : les combats encore en cours après 600 tours se font rares
+    expect(outcomes.play).toBeLessThan(10);
   }, 120000);
 
   it("un humain peut jouer : déplacement, sort, fin de tour", () => {

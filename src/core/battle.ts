@@ -15,6 +15,11 @@ import type { Board, Entity, Intent } from './types';
 
 type P = [number, number];
 
+
+/** Nombre de repousses d'une tête d'Hydre tuée sans feu. */
+export const HYDRA_REGROWS = 2;
+/** Tours d'IA d'affilée au-delà desquels un combat sans humain est déclaré perdu (épuisement). */
+export const TURN_LIMIT = 2000;
 export type BattleEvent =
   | CombatEvent
   | { type: 'turn'; e: Entity; carry: number }
@@ -85,13 +90,13 @@ export class Battle {
   // ------------------------------------------------------------------ tours
 
   /** Lance le combat : premier tour du premier de l'ordre, puis les tours de l'IA (au plus `maxTurns`). */
-  begin(maxTurns = 10000) { this.turnIdx = 0; this.startTurn(this.order[0]); this.advance(maxTurns); }
+  begin(maxTurns = TURN_LIMIT) { this.turnIdx = 0; this.startTurn(this.order[0]); this.advance(maxTurns); }
 
   /** Faut-il attendre une décision humaine ? */
   waitingHuman() { return this.result === 'play' && !!this.cur && this.cur.alive && this.cur.controller === 'human'; }
 
   /** Joue les tours de l'IA jusqu'à ce qu'un humain doive jouer ou que le combat finisse. */
-  advance(maxTurns = 10000) {
+  advance(maxTurns = TURN_LIMIT) {
     let n = 0;
     while (this.result === 'play' && this.cur && !(this.cur.alive && this.cur.controller === 'human') && n++ < maxTurns) {
       const e = this.cur;
@@ -195,7 +200,8 @@ export class Battle {
     e.alive = false;
     this.emit({ type: 'kill', e });
     const K = KINDS[e.kind];
-    if (K.anchored && e.kind === 'hydra') e.regrow = e._fire ? 0 : 2;   // achevée au feu : ne repousse pas
+    // une tête repousse 2 fois au plus ; achevée au feu, elle ne repousse pas
+    if (K.anchored && e.kind === 'hydra') { e.regrows = (e.regrows || 0) + 1; e.regrow = e._fire || e.regrows > HYDRA_REGROWS ? 0 : 2; }
     if (K.explode) this.explode(e);
     if (K.next && e.team === 'mob') this.wardenMorph(e);
     if (e.team === 'mob') {

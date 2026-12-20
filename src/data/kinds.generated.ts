@@ -183,7 +183,7 @@ export const KINDS: Record<string, KindDef> = {
     boss: true,
     xp: 60,
     size: 1.2,
-    info: "🔥 Une tête tranchée repousse en 2 tours, sauf si elle est achevée par le feu (Flèche ardente, Bombe). Immobile."
+    info: "🔥 Une tête tranchée repousse en 2 tours (2 fois au plus), sauf si elle est achevée par le feu (Flèche ardente, Bombe). Immobile."
   }
 };
 

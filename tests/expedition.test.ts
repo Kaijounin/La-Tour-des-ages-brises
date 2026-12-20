@@ -74,3 +74,23 @@ describe('expédition', () => {
     x.costMul = 1.5; expect(x.scaled({ pierre: 3 })).toEqual({ pierre: 5 });
   });
 });
+
+describe('expéditions jouées entièrement par l\'IA', () => {
+  it('ne restent jamais bloquées en combat (Hydre sans feu, épuisement)', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const rng = new C.Rng(seed), f = C.newFactory();
+      const party = ['tank', 'prie', 'lame'].map(k => { const h = C.makeEntity(f, k, 0, 0, 'hero'); h.controller = 'ai'; h.ai = k === 'prie' ? 'support' : 'melee'; return h; });
+      const x = new C.Expedition({ rng, factory: f, dungeon: 'marais', party });
+      x.start();
+      for (let i = 0; i < 300 && x.phase !== 'won' && x.phase !== 'lost'; i++) {
+        if (x.phase === 'battle') { expect(x.battle!.result === 'play' && !x.battle!.waitingHuman()).toBe(false); x.afterBattleStep(); }
+        else if (x.phase === 'levelup') { const c = x.levelChoice()!; x.pickLevel(C.autoPickIdx(c.hero, c.list)); }
+        else if (x.phase === 'doors') x.chooseDoor(0);
+        else if (x.phase === 'fire') { x.fire(0); x.leaveRoom(); }
+        else if (x.phase === 'event') { x.choose(Math.max(0, x.event!.c.findIndex((_, k) => x.canChoose(k)))); x.leaveRoom(); }
+        else x.leaveRoom();
+      }
+      expect(['won', 'lost']).toContain(x.phase);
+    }
+  });
+});
