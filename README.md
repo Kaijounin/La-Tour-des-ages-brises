@@ -54,13 +54,16 @@ reference/   prototype HTML d'origine
 - [x] Première scène Phaser : combat jouable salle après salle (formes simples, en attendant les sprites)
 - [x] Expédition complète : salles, portes à indices, niveaux, feu de camp, événements, forgeron itinérant, équipement, victoire/défaite
 - [x] Caméra : zoom (molette, + −) et rotation (R, T) ; IA sur le héros (P) ; vitesse ×2,5 (V)
-- [ ] Sons
-- [ ] Sprites
 - [x] Accueil (Jouer, Paramètres), prologue et création du héros
 - [x] Monde extérieur : hameau, récolte avec repousse, Alchimiste, Coffre, Caserne (recrues, équipe, postures), Forgeron, portails et sac d'expédition
 - [x] Sauvegarde : niveaux, choix, équipement, matériaux et consommables gardés entre les expéditions
-- [ ] La Faille : Ascension et Gardien, étage 2 (Néo-Ombre)
-- [ ] Tutoriel (mannequin), réseau (pigeonnier)
+- [x] Combat : ordre des tours, barre d'énergie, consommables, fiches au clic droit, infobulles, icônes d'état, menace, pause, projectiles, décors par donjon
+- [x] La Faille : Ascension (plateformes rythmées), Gardien des Âges à 3 formes, voix de l'étage 2, monde Néo-Ombre, faille descendante
+- [x] Tutoriel du Mannequin (12 étapes guidées)
+- [x] Score, statistiques et analyse des parties, victoire avec mode sans fin, accès direct (classe et donjon)
+- [x] Coop locale (même écran) et en ligne (PeerJS, code à 4 caractères, actions validées par l'hôte, empreinte vérifiée), Pigeonnier
+- [ ] Sons
+- [ ] Sprites
 
 ## Commandes en jeu
 
@@ -75,5 +78,9 @@ reference/   prototype HTML d'origine
 | V | animations ×2,5 |
 | 1 à 9, Entrée, Échap | choisir sur les écrans entre les salles |
 | Échap (dans le monde) | retour à l'accueil |
+| Échap (en combat) | pause : reprendre, IA, vitesse, abandonner |
+| Clic droit (en combat) | fiche du combattant ou de la case (4 fenêtres au plus, déplaçables) |
+
+Coop en ligne : le serveur de mise en relation de PeerJS est utilisé par défaut. Pour un serveur à vous : `?peerhost=…&peerport=…&peerpath=/`.
 
 Les réglages du mode test (IA sur le héros, vitesse, choix automatiques entre les salles) et l'accès direct aux donjons sont dans ⚙️ Paramètres.

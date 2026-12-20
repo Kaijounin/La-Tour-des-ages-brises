@@ -3,7 +3,7 @@
 // puis affiche l'écran de la phase en cours (niveau, portes, feu de camp, événement, forge…).
 import { Scene, type GameObjects } from 'phaser';
 import * as C from '../../core';
-import { CONS, DUNGEONS, FLOOR2_VOICE, RES, ROOMS, RULES, SPELLS, STANCES } from '../../data';
+import { CONS, DEFAULT_STANCE, DUNGEONS, FLOOR2_VOICE, RES, ROOMS, RULES, SPELLS, STANCES } from '../../data';
 const RULES_LIMITS = RULES.limits;
 import type { Battle, BattleEvent, Entity } from '../../core';
 import { depthOf, TH, TW, toCell, toScreen, type IsoView } from '../iso';
@@ -12,10 +12,15 @@ import { addRecord, profile, saveProfile, settings, submitScore } from '../save'
 import { diamond, diamondPath, drawObstacle, drawSkirt, drawTile } from '../draw';
 import { TUTO_RECAP, TUTO_STEPS, type TutoState } from '../../data/tutorial';
 import { cellHtml, cellTitle, entityHtml, statusIcons, tipHtml, type InfoCtx } from '../combatInfo';
-import { ForgeUI, type ForgeView } from '../forgeUi';
+import { applyForge, ForgeUI, type ForgeAction, type ForgeView } from '../forgeUi';
+import { hashString, net } from '../net';
+import type { CoopStart } from '../coopScreens';
 
 /** État affiché d'un combattant (peut être en retard sur le moteur pendant les animations). */
 interface Disp { x: number; y: number; hp: number; alive: boolean; alpha: number; emoji: GameObjects.Text; intent: GameObjects.Text; st: GameObjects.Text }
+/** Action de jeu : tout ce qu'un joueur fait passe par là (solo, coop locale, coop en ligne). */
+type GameAct = ({ t: 'move'; x: number; y: number } | { t: 'cast'; sid: string; x: number; y: number } | { t: 'end' } | { t: 'lv' | 'door' | 'fire' | 'evt'; i: number }
+  | { t: 'leave' | 'endless' | 'finish' | 'abandon' } | ForgeAction) & { pid?: number };
 /** Fenêtre d'information (clic droit), déplaçable, 4 au plus. */
 interface InfoWin { el: HTMLDivElement; kind: 'ent' | 'cell'; id?: number; x?: number; y?: number }
 
@@ -59,6 +64,11 @@ export class ExpeditionScene extends Scene {
   private rec: C.Recorder | null = null;
   /** Accès direct : classe du héros seul, ou 'team' pour l'équipe de démonstration. */
   private solo = 'team';
+  /** Coopération : équipe répartie entre deux joueurs, graine commune, sacs de chacun. */
+  private coop: CoopStart['coop'] | null = null;
+  /** Propriétaire de chaque consommable du sac (pour rendre à chacun ce qui reste). */
+  private bagOwn: Record<string, number[]> = {};
+  private seq = 0;
   /** Tutoriel en cours : étape et actions déjà faites. */
   private tuto: { i: number; f: Record<string, boolean> } | null = null;
   private tutoMark: GameObjects.Text | null = null;
@@ -66,11 +76,13 @@ export class ExpeditionScene extends Scene {
 
   constructor() { super('Expedition'); }
 
-  init(data: { dungeon?: string; persistent?: boolean; bag?: Record<string, number>; solo?: string }) {
+  init(data: { dungeon?: string; persistent?: boolean; bag?: Record<string, number>; solo?: string; coop?: CoopStart['coop'] }) {
     this.dungeon = data.dungeon ?? 'foret';
     this.persistent = !!data.persistent;
     this.startBag = data.bag ?? null;
     this.solo = data.solo ?? 'team';
+    this.coop = data.coop ?? null;
+    this.seq = 0;
     this.tuto = this.dungeon === 'tuto' ? { i: 0, f: {} } : null;
     this.autoHero = settings.autoHero; this.fast = settings.fast;
     this.tutoMark = null;
@@ -94,7 +106,7 @@ export class ExpeditionScene extends Scene {
     this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => this.zoom(dy > 0 ? -0.1 : 0.1));
     this.input.mouse?.disableContextMenu();
     this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => this.onKey(ev.key));
-    this.events.once('shutdown', () => { hud.innerHTML = ''; hud.classList.remove('combat'); for (const w of this.infoWins) w.el.remove(); this.infoWins = []; });
+    this.events.once('shutdown', () => { if (this.coop?.online) net.reset(); hud.innerHTML = ''; hud.classList.remove('combat'); for (const w of this.infoWins) w.el.remove(); this.infoWins = []; });
     this.setFast(this.fast, true);
     if (import.meta.env.DEV) (window as unknown as { scene: unknown }).scene = this;
     this.newExpedition();
@@ -104,6 +116,14 @@ export class ExpeditionScene extends Scene {
 
   /** Expédition sauvegardée : l'équipe de la Caserne. Accès direct : une équipe temporaire. */
   private makeParty() {
+    if (this.coop) {
+      return this.coop.team.map(([k, o]) => {
+        const h = C.makeEntity(this.factory, k, 0, 0, 'hero');
+        h.owner = o; h.controller = 'human';
+        if (this.dungeon === 'gardien') C.soulEcho(h);
+        return h;
+      });
+    }
     if (this.tuto) {
       const h = C.makeEntity(this.factory, 'lame', 0, 0, 'hero');
       const p = profile(); h.name = p.started ? C.heroBuild(p).name : 'Vous';
@@ -148,6 +168,7 @@ export class ExpeditionScene extends Scene {
 
   /** Active ou coupe l'IA sur votre héros ; elle reprend la main tout de suite si c'est son tour. */
   private toggleAuto() {
+    if (this.coop) { this.notice('En coop, chacun joue ses héros.'); return; }
     this.autoHero = !this.autoHero;
     settings.autoHero = this.autoHero;
     this.applyAuto(this.exp.party[0]);
@@ -161,15 +182,26 @@ export class ExpeditionScene extends Scene {
   private newExpedition() {
     hideScreen(); this.sub = null; this.ended = false; this.endNote = ''; this.recorded = false; this.abandoned = false; this.best = 0;
     this.factory = C.newFactory();
+    if (this.coop) this.rng = new C.Rng(this.coop.seed);
     const p = profile();
+    let bag = this.tuto ? { potion: 1 } : this.startBag ?? { potion: 1, bomb: 1 };
+    this.bagOwn = {};
+    if (this.coop) {
+      bag = {};
+      for (const pid of Object.keys(this.coop.bags).sort()) for (const [k, n] of Object.entries(this.coop.bags[+pid] || {})) {
+        bag[k as 'potion'] = (bag[k as 'potion'] || 0) + n; (this.bagOwn[k] ??= []).push(...Array(n).fill(+pid));
+      }
+    }
     this.exp = new C.Expedition({
       rng: this.rng, factory: this.factory, dungeon: this.dungeon, party: this.makeParty(),
-      bag: this.tuto ? { potion: 1 } : this.startBag ?? { potion: 1, bomb: 1 },
+      bag,
       ...(this.persistent ? { inv: { ...p.inv }, armory: structuredClone(p.armory) } : {}),
-      emit: ev => { this.rec?.on(ev, this.exp.wave); this.queue.push(ev); }, onRoom: b => this.setupRoom(b),
+      emit: ev => { this.rec?.on(ev, this.exp.wave); this.trackBag(ev); this.queue.push(ev); }, onRoom: b => this.setupRoom(b),
       scaleToParty: this.persistent
     });
-    this.rec = this.tuto ? null : new C.Recorder(this.exp.party[0], this.dungeon, this.persistent ? 'aventure' : this.solo === 'team' ? 'équipe' : 'solo');
+    const mine = this.exp.party.find(h => h.owner === this.localPid) ?? this.exp.party[0];
+    this.rec = this.tuto ? null : new C.Recorder(mine, this.dungeon, this.coop ? (this.coop.online ? 'coop en ligne' : 'coop locale') : this.persistent ? 'aventure' : this.solo === 'team' ? 'équipe' : 'solo');
+    if (this.coop?.online) this.wireNet();
     this.exp.start();
     if (this.tuto) { this.tuto = { i: 0, f: {} }; this.tutoRender(); }
     this.play();
@@ -321,25 +353,22 @@ export class ExpeditionScene extends Scene {
 
   // ------------------------------------------------------------ combat : actions du joueur
 
-  private humanTurn() { return this.exp.phase === 'battle' && !!this.battle?.waitingHuman() && !this.playing && this.queue.length === 0; }
+  private get online() { return !!this.coop?.online; }
+  private get localPid() { return this.online ? net.localPid : 0; }
+  /** Ce héros est-il joué depuis cet ordinateur ? (en ligne : seulement les siens) */
+  private mine(e: Entity) { return !this.online || e.owner === net.localPid; }
+  private humanTurn() { const b = this.battle; return this.exp.phase === 'battle' && !!b?.waitingHuman() && this.mine(b.cur!) && !this.playing && this.queue.length === 0; }
 
   private act(x: number, y: number) {
     if (!this.humanTurn() || screenOpen()) return;
-    const b = this.battle!;
-    const ok = this.selected ? b.humanCast(this.selected, x, y) : b.humanMove(x, y);
-    if (!ok) return;
-    if (this.selected) this.selectSpell(null);
-    this.exp.afterBattleStep();
-    this.play();
+    if (this.selected) { const sid = this.selected; this.selectSpell(null); this.dispatch({ t: 'cast', sid, x, y }); }
+    else this.dispatch({ t: 'move', x, y });
   }
 
   private endTurn() {
     if (!this.humanTurn()) return;
     this.selectSpell(null);
-    if (this.tuto) this.tuto.f.endturn = true;
-    this.battle!.humanEndTurn();
-    this.exp.afterBattleStep();
-    this.play();
+    this.dispatch({ t: 'end' });
   }
 
   private selectSpell(sid: string | null) { this.selected = sid && this.selected !== sid ? sid : null; this.preview = this.selected ? SPELLS[this.selected].cost : 0; this.refreshBar(); }
@@ -378,12 +407,12 @@ export class ExpeditionScene extends Scene {
     if (!top || !tl) return;
     const inv = Object.entries(x.inv).filter(([, n]) => n > 0).map(([k, n]) => `<i>${resIcon(k)} ${n}</i>`).join('');
     const bag = Object.entries(x.bag).filter(([, n]) => n > 0).map(([k, n]) => `<i>${SPELLS[k]?.icon ?? k} ${n}</i>`).join('');
-    top.innerHTML = `<i>${DUNGEONS[x.dungeon].icon} ${esc(DUNGEONS[x.dungeon].name)} · salle ${x.endless ? `${x.wave} ♾️` : `${x.wave}/${x.rooms}`}</i>${this.rec ? `<i>⭐ ${this.rec.score.toLocaleString('fr-FR')}</i>` : ''}${inv}${bag ? `<i style="opacity:.5">🎒</i>${bag}` : ''}`;
+    top.innerHTML = `<i>${DUNGEONS[x.dungeon].icon} ${esc(DUNGEONS[x.dungeon].name)} · salle ${x.endless ? `${x.wave} ♾️` : `${x.wave}/${x.rooms}`}</i>${this.rec ? `<i>⭐ ${this.rec.score.toLocaleString('fr-FR')}</i>` : ''}${this.online ? `<i style="${net.connected && !net.desync ? '' : 'background:#7a1a1a'}">🌐 ${net.code} · ${net.role === 'host' ? 'hôte (J1)' : 'invité (J2)'}${net.desync ? ' · ⚠️ désynchronisé' : ''}${net.peerGone ? ' · déconnecté' : ''}</i>` : this.coop ? '<i>🤝 Coop locale</i>' : ''}${inv}${bag ? `<i style="opacity:.5">🎒</i>${bag}` : ''}`;
     const b = this.battle, who = cur ?? b?.cur;
     if (!b || (x.phase !== 'battle' && !this.playing && !this.queue.length)) { tl.innerHTML = ''; return; }
     // pendant le rejeu, on montre l'état affiché (le moteur peut avoir déjà fini le combat)
     const shown = b.order.map(e => ({ e, d: this.disp.get(e.id) })).filter(o => (o.d ? o.d.alive : o.e.alive));
-    tl.innerHTML = shown.map(({ e, d }) => `<div class="tli ${e.team}${e === who ? ' cur' : ''}" title="${esc(e.name)}">${e.emoji}<i><b style="width:${Math.max(0, (d?.hp ?? e.hp) / e.maxHp * 100)}%"></b></i></div>`).join('');
+    tl.innerHTML = shown.map(({ e, d }) => `<div class="tli ${e.team}${e === who ? ' cur' : ''}" title="${esc(e.name)}">${e.emoji}${this.coop && e.team === 'hero' ? `<span class="own o${e.owner}">J${e.owner + 1}</span>` : ''}<i><b style="width:${Math.max(0, (d?.hp ?? e.hp) / e.maxHp * 100)}%"></b></i></div>`).join('');
   }
 
   /** Barre du héros dont c'est le tour : énergie, sorts, fin du tour. */
@@ -392,8 +421,10 @@ export class ExpeditionScene extends Scene {
     if (!line || !bar) return;
     const b = this.battle, h = b?.cur;
     if (!b || !h || !this.humanTurn()) {
-      bar.innerHTML = this.exp.phase === 'battle' ? `<button class="cb ai" data-ai>${this.autoHero ? '🤖 IA : oui' : '🤖 IA : non'}</button>` : '';
-      line.textContent = this.exp.phase === 'battle' && b?.result === 'play' ? 'Les autres jouent…' : '';
+      bar.innerHTML = this.exp.phase === 'battle' && !this.coop ? `<button class="cb ai" data-ai>${this.autoHero ? '🤖 IA : oui' : '🤖 IA : non'}</button>` : '';
+      const c = b?.cur;
+      line.textContent = this.exp.phase !== 'battle' || b?.result !== 'play' ? ''
+        : c && this.coop && c.team === 'hero' && c.controller === 'human' && !this.playing && !this.queue.length ? (this.online ? `🎮 Votre ami joue ${c.emoji} ${c.name}…` : `🎮 Joueur ${c.owner + 1}`) : 'Les autres jouent…';
       bar.querySelector('[data-ai]')?.addEventListener('click', () => this.toggleAuto());
       return;
     }
@@ -409,13 +440,13 @@ export class ExpeditionScene extends Scene {
       const sp = SPELLS[sid], ok = C.apOf(h) >= sp.cost;
       return `<button class="cb cons${this.selected === sid ? ' sel' : ''}" data-sid="${sid}" ${ok ? '' : 'disabled'} title="${esc(sp.desc ?? '')}">${sp.icon ?? '✦'}<span>${esc(sp.name)}</span><em>${sp.cost}⚡ · ×${b.bag[sid]}</em></button>`;
     }).join('');
-    bar.innerHTML = `<div class="pips" title="Énergie ⚡ : jaune = ce tour, bleu = réserve">${pips}<b>${h.en}</b></div>${spells}${cons}<button class="cb ai" data-ai>${this.autoHero ? '🤖 IA : oui' : '🤖 IA'}</button><button class="cb end" data-end>Fin du tour<small>E</small></button>`;
+    bar.innerHTML = `<div class="pips" title="Énergie ⚡ : jaune = ce tour, bleu = réserve">${pips}<b>${h.en}</b></div>${spells}${cons}${this.coop ? '' : `<button class="cb ai" data-ai>${this.autoHero ? '🤖 IA : oui' : '🤖 IA'}</button>`}<button class="cb end" data-end>Fin du tour<small>E</small></button>`;
     bar.querySelectorAll<HTMLElement>('[data-sid]').forEach(el => el.addEventListener('click', () => this.selectSpell(el.dataset.sid!)));
     bar.querySelector('[data-end]')!.addEventListener('click', () => this.endTurn());
-    bar.querySelector('[data-ai]')!.addEventListener('click', () => this.toggleAuto());
+    bar.querySelector('[data-ai]')?.addEventListener('click', () => this.toggleAuto());
     this.tutoHl();
     const sp = this.selected ? SPELLS[this.selected] : null, th = b.threatBy[h.id];
-    line.innerHTML = `${h.emoji} <b>${esc(h.name)}</b> · ❤️ ${h.hp}/${h.maxHp}${h.shield ? ` · 🛡️ ${h.shield}` : ''}${th && th.max > 0 ? ` · <span style="color:#ff8a7a">⚠️ menace ${th.min}–${th.max}</span>` : ''} — ` +
+    line.innerHTML = `${this.coop ? `<span class="own o${h.owner}">J${h.owner + 1}</span> ` : ''}${h.emoji} <b>${esc(h.name)}</b> · ❤️ ${h.hp}/${h.maxHp}${h.shield ? ` · 🛡️ ${h.shield}` : ''}${th && th.max > 0 ? ` · <span style="color:#ff8a7a">⚠️ menace ${th.min}–${th.max}</span>` : ''} — ` +
       (sp ? `${esc(sp.desc ?? '')} <span style="opacity:.6">(clic droit ou Échap pour annuler)</span>` : 'cliquez une case éclairée pour vous déplacer, ou choisissez un sort (1–9).');
   }
 
@@ -538,8 +569,7 @@ export class ExpeditionScene extends Scene {
       if (act === 'auto') { hideScreen(); this.toggleAuto(); return; }
       if (act === 'fast') { this.setFast(!this.fast); this.pause(true); return; }
       if (act === 'quit') {
-        if (!this.persistent) { this.queue = []; this.abandoned = true; this.exp.phase = 'lost'; this.closeInfos(); this.renderPhase(); return; }
-        this.queue = []; this.abandoned = true; this.exp.phase = 'lost'; this.closeInfos(); this.renderPhase();
+        this.dispatch({ t: 'abandon' });
       }
     });
     this.refreshTip();
@@ -552,7 +582,7 @@ export class ExpeditionScene extends Scene {
     this.refreshTip();
     // Mode test : quand l'IA joue toute l'équipe, elle choisit aussi entre les salles.
     const ph = this.exp.phase;
-    if (settings.autoRooms && !this.sub && this.exp.party.every(h => h.controller === 'ai') && ['doors', 'fire', 'event', 'smith'].includes(ph)) {
+    if (settings.autoRooms && !this.sub && (!this.online || net.role === 'host') && this.exp.party.every(h => h.controller === 'ai') && ['doors', 'fire', 'event', 'smith'].includes(ph)) {
       const wave = this.exp.wave, res = this.exp.roomResult;
       this.time.delayedCall(1300, () => {
         if (this.exp.phase !== ph || this.exp.wave !== wave || this.exp.roomResult !== res || this.sub) return;
@@ -575,8 +605,10 @@ export class ExpeditionScene extends Scene {
           return `<button class="card" data-key data-act="lv:${i}"><div class="ic">${o.icon}</div><b>${i + 1}. ${esc(o.n)}</b><small>${esc(o.d)}</small></button>`;
         }).join('');
         const spell = c.list[0] && 'spell' in c.list[0];
-        showScreen(`<h1>⭐ ${c.hero.emoji} ${esc(c.hero.name)} · niveau ${c.lvl}</h1><p class="sub">${spell ? 'Nouveau sort ! Choisissez celui que vous apprenez.' : 'Choisissez la statistique à améliorer.'}${c.hero.controller === 'ai' ? ' (compagnon : choix automatique selon sa posture)' : ''}</p><div class="cards">${cards}</div>`, on);
-        if (c.hero.controller === 'ai') this.time.delayedCall(900, () => { if (x.phase === 'levelup' && x.levelChoice()?.hero === c.hero) this.onAct(`lv:${C.autoPickIdx(c.hero, c.list)}`); });
+        const theirs = this.online && c.hero.controller === 'human' && !this.mine(c.hero);
+        const who = this.coop ? ` · 🎮 Joueur ${c.hero.owner + 1}` : '';
+        showScreen(`<h1>⭐ ${c.hero.emoji} ${esc(c.hero.name)} · niveau ${c.lvl}${who}</h1><p class="sub">${theirs ? 'Votre ami choisit…' : spell ? 'Nouveau sort ! Choisissez celui que vous apprenez.' : 'Choisissez la statistique à améliorer.'}${c.hero.controller === 'ai' ? ' (choix automatique selon sa posture)' : ''}</p><div class="cards">${theirs ? cards.replace(/data-act=/g, 'disabled data-act=') : cards}</div>`, on);
+        if (c.hero.controller === 'ai' && (!this.online || net.role === 'host')) this.time.delayedCall(900, () => { if (x.phase === 'levelup' && x.levelChoice()?.hero === c.hero) this.onAct(`lv:${C.autoPickIdx(c.hero, c.list)}`); });
         return;
       }
       case 'doors': {
@@ -620,8 +652,9 @@ export class ExpeditionScene extends Scene {
         const head = won ? `<h1>🏆 ${d.icon} ${esc(d.name)} vaincu !</h1><p class="sub">${x.endless ? `Mode sans fin : salle ${x.wave}.` : `Les ${x.rooms} salles sont tombées.`}`
           : this.abandoned ? `<h1>🏳️ Expédition abandonnée</h1><p class="sub">${esc(d.name)}, salle ${x.wave}.`
           : `<h1>💀 ${x.victory ? 'Le mode sans fin s\'arrête ici' : 'Votre équipe est tombée'}</h1><p class="sub">${esc(d.name)}, salle ${x.wave}${x.endless ? '' : ` sur ${x.rooms}`}.`;
-        const btns = this.persistent
+        const btns = this.persistent || (this.coop && profile().started)
           ? `<button class="btn" data-default data-act="home">🏘️ Retour au hameau</button>`
+          : this.coop ? `<button class="btn" data-default data-act="title">↩ Accueil</button>`
           : `<button class="btn" data-default data-act="new:${x.dungeon}">🔁 Recommencer</button><button class="btn alt" data-act="title">↩ Accueil</button>`;
         showScreen(`${head}${score}${best}<br>Matériaux : ${loot || 'aucun'}<br>${party}${this.endNote ? `<br>${this.endNote}` : ''}</p><div class="row">${btns}</div>`, on);
         return;
@@ -629,14 +662,20 @@ export class ExpeditionScene extends Scene {
     }
   }
 
-  /** « Terminer » après une victoire : on enregistre puis on affiche le bilan. */
-  private renderPhaseAfterFinish() { this.finalize('victoire'); this.renderPhase(); }
-
   /** Fin de partie : enregistrement pour les statistiques, meilleur score, et sauvegarde du profil. */
   private finalize(result: 'victoire' | 'defaite' | 'abandon') {
     if (this.recorded) return;
     this.recorded = true;
     const x = this.exp;
+    if (this.coop) {      // chacun récupère ce qui reste de son propre sac
+      const p = profile();
+      if (p.started) {
+        let back = 0;
+        for (const [k, arr] of Object.entries(this.bagOwn)) { const n = arr.filter(o => o === this.localPid).length; if (n && k in p.cons) { p.cons[k] = Math.min(9, p.cons[k] + n); back += n; } }
+        saveProfile(p);
+        if (back) this.endNote = `🎒 ${back} consommable${back > 1 ? 's' : ''} rangé${back > 1 ? 's' : ''} dans votre coffre.`;
+      }
+    }
     if (this.rec) {
       const r = this.rec.finish(result, x.wave, x.party, x.victory);
       if (r) addRecord(r);
@@ -668,20 +707,12 @@ export class ExpeditionScene extends Scene {
   private onAct(act: string) {
     const x = this.exp, [a, b] = act.split(':');
     if (x.phase === 'smith' || this.sub === 'equip') {
-      const before = JSON.stringify(x.inv);
-      if (this.forgeUi.handle(this.forgeView(this.sub === 'equip'), act)) {
-        if (JSON.stringify(x.inv) !== before && (a === 'craft' || a === 'fuse')) this.rec?.craft(x.wave, a === 'craft' ? b : 'fusion');
-        this.renderPhase(); return;
-      }
+      if (this.forgeUi.handle(this.forgeView(this.sub === 'equip'), act, f => this.dispatch(f))) { this.renderPhase(); return; }
     }
     switch (a) {
-      case 'lv': { const c = x.levelChoice(), o = c?.list[+b]; if (c && o && x.pickLevel(+b)) this.rec?.pick(x.wave, c.hero, c.lvl, 'spell' in o ? o.spell : o.id); break; }
-      case 'endless': x.continueEndless(); break;
-      case 'finishWin': this.renderPhaseAfterFinish(); return;
-      case 'door': hideScreen(); x.chooseDoor(+b); this.forgeUi.reset(); break;
-      case 'fire': x.fire(+b); break;
-      case 'evt': x.choose(+b); break;
-      case 'leave': x.leaveRoom(); this.forgeUi.reset(); break;
+      case 'lv': case 'door': case 'fire': case 'evt': this.dispatch({ t: a, i: +b }); return;
+      case 'endless': case 'leave': this.dispatch({ t: a }); return;
+      case 'finishWin': this.dispatch({ t: 'finish' }); return;
       case 'equip': this.sub = 'equip'; this.forgeUi.reset(); break;
       case 'back': this.sub = null; break;
       case 'new': this.dungeon = b; this.newExpedition(); return;
@@ -696,6 +727,130 @@ export class ExpeditionScene extends Scene {
     if (x.phase === 'battle' || this.queue.length) { hideScreen(); this.play(); return; }
     this.refreshHud();
     this.renderPhase();
+  }
+
+  // ------------------------------------------------------------ bus d'actions
+
+  /** Pourquoi une action est refusée (null : elle est valable). */
+  private validate(a: GameAct): string | null {
+    const x = this.exp, b = this.battle, coop = !!this.coop, pid = a.pid ?? 0;
+    switch (a.t) {
+      case 'move': case 'cast': case 'end':
+        if (x.phase !== 'battle' || !b?.waitingHuman()) return 'pas votre tour';
+        return coop && b.cur!.owner !== pid ? 'ce héros appartient à l\'autre joueur' : null;
+      case 'lv': { const c = x.levelChoice(); if (x.phase !== 'levelup' || !c) return 'pas de choix en attente'; return coop && c.hero.owner !== pid ? `c'est au Joueur ${c.hero.owner + 1} de choisir` : null; }
+      case 'door': return x.phase === 'doors' && x.doors[a.i] ? null : 'pas de porte';
+      case 'fire': return x.phase === 'fire' && !x.roomResult ? null : 'pas de feu de camp';
+      case 'evt': return x.phase === 'event' && !x.roomResult && x.canChoose(a.i) ? null : 'choix impossible';
+      case 'leave': return ['smith', 'fire', 'event'].includes(x.phase) ? null : 'rien à quitter';
+      case 'endless': case 'finish': return x.phase === 'won' && !this.recorded ? null : 'pas de victoire';
+      case 'abandon': return x.phase === 'won' || x.phase === 'lost' ? 'partie terminée' : null;
+      case 'eq': case 'craft': case 'fuse': {
+        if (x.phase !== 'smith' && x.phase !== 'doors') return 'forge fermée';
+        if (a.t !== 'eq' && x.phase !== 'smith') return 'forge fermée';
+        const h = x.party[a.h]; if (!h) return 'héros inconnu';
+        return coop && this.online && h.owner !== pid ? 'ce héros appartient à l\'autre joueur' : null;
+      }
+    }
+    return 'action inconnue';
+  }
+
+  /** Point d'entrée de toutes les actions de joueur. */
+  private dispatch(a: GameAct) {
+    a.pid = this.online ? net.localPid : (this.battle?.cur?.owner ?? 0);
+    if (!this.online) {
+      if (this.coop) { // coop locale : la main passe au propriétaire du héros concerné
+        if (a.t === 'lv') a.pid = this.exp.levelChoice()?.hero.owner ?? 0;
+        if (a.t === 'eq' || a.t === 'craft' || a.t === 'fuse') a.pid = this.exp.party[a.h]?.owner ?? 0;
+      }
+      const err = this.validate(a); if (err) { this.notice(err); return; }
+      this.applyGame(a); return;
+    }
+    const err = this.validate(a); if (err) { this.notice(err); return; }
+    if (net.role === 'host') this.commit(a); else net.send({ t: 'req', a });
+  }
+
+  /** Hôte : numérote, applique et diffuse l'action, avec l'empreinte de l'état obtenu. */
+  private commit(a: GameAct) {
+    this.seq++;
+    this.applyGame(a);
+    net.send({ t: 'act', a, seq: this.seq, h: this.hash() });
+  }
+
+  private hash() {
+    const x = this.exp, b = this.battle;
+    let s = `${x.wave}|${x.phase}|${this.rng.state}|${x.doors.length}|`;
+    for (const e of b?.ents ?? []) s += `${e.id},${e.x},${e.y},${e.hp},${e.alive ? 1 : 0},${e.en | 0};`;
+    return hashString(s);
+  }
+
+  private wireNet() {
+    net.onChange = () => this.refreshHud();
+    net.onMsg = m => {
+      if (m.t === 'req' && net.role === 'host') { const a = m.a as GameAct; a.pid = 1; const err = this.validate(a); if (err) net.send({ t: 'rej', err }); else this.commit(a); }
+      if (m.t === 'act' && net.role === 'guest') {
+        this.seq = m.seq; this.applyGame(m.a as GameAct);
+        if (this.hash() !== m.h && !net.desync) { net.desync = true; this.notice('Désynchronisation détectée avec l\'hôte.'); console.warn('Désynchronisation', m.seq, m.a); }
+      }
+      if (m.t === 'rej') this.notice(m.err);
+    };
+    net.onGone = () => {
+      if (net.role === 'host') {
+        this.notice('Le Joueur 2 s\'est déconnecté : ses héros passent sous le contrôle de l\'IA.');
+        for (const h of this.exp.party) if (h.owner === 1) { const st = h.stance || DEFAULT_STANCE[h.kind] || 'agressif'; h.controller = 'ai'; h.stance = st; h.ai = STANCES[st].ai; }
+        const b = this.battle;
+        if (this.exp.phase === 'battle' && b && b.result === 'play' && b.cur?.owner === 1) { b.advance(); this.exp.afterBattleStep(); this.play(); }
+        else if (this.exp.phase === 'levelup' && !this.playing) this.renderPhase();
+      } else {
+        showScreen('<h1>🔌 L\'hôte a quitté la partie</h1><p class="sub">La partie en ligne est terminée.</p><div class="row"><button class="btn" data-default data-act="out">↩ Sortir</button></div>', () => { hideScreen(); this.scene.start(profile().started ? 'World' : 'Title'); });
+      }
+      this.refreshHud();
+    };
+    const waiting = net.pending.splice(0);
+    for (const m of waiting) net.onMsg(m);
+  }
+
+  /** Applique une action validée (identique chez l'hôte et l'invité). */
+  private applyGame(a: GameAct) {
+    const x = this.exp, b = this.battle;
+    switch (a.t) {
+      case 'move': case 'cast': case 'end':
+        if (!b) return;
+        if (a.t === 'move') b.humanMove(a.x, a.y);
+        else if (a.t === 'cast') b.humanCast(a.sid, a.x, a.y);
+        else { if (this.tuto) this.tuto.f.endturn = true; b.humanEndTurn(); }
+        x.afterBattleStep(); this.play();
+        return;
+      case 'lv': { const c = x.levelChoice(), o = c?.list[a.i]; if (c && o && x.pickLevel(a.i)) this.rec?.pick(x.wave, c.hero, c.lvl, 'spell' in o ? o.spell : o.id); break; }
+      case 'door': hideScreen(); this.sub = null; x.chooseDoor(a.i); this.forgeUi.reset(); break;
+      case 'fire': x.fire(a.i); break;
+      case 'evt': x.choose(a.i); break;
+      case 'leave': x.leaveRoom(); this.forgeUi.reset(); break;
+      case 'endless': x.continueEndless(); break;
+      case 'finish': this.finalize('victoire'); break;
+      case 'abandon': this.queue = []; this.abandoned = true; x.phase = 'lost'; this.closeInfos(); break;
+      case 'eq': case 'craft': case 'fuse':
+        if (applyForge(x, x.party, a) && a.t !== 'eq') this.rec?.craft(x.wave, a.t === 'craft' ? a.id : 'fusion');
+        break;
+    }
+    // Un combat entièrement joué par l'IA se résout d'un coup : on rejoue d'abord ses animations.
+    if (x.phase === 'battle' || this.queue.length) { if (!this.playing) hideScreen(); this.play(); return; }
+    this.refreshHud();
+    this.renderPhase();
+  }
+
+  /** Un consommable utilisé : on le retire du sac de son lanceur en priorité. */
+  private trackBag(ev: BattleEvent) {
+    if (ev.type !== 'cast' || !SPELLS[ev.sid]?.item) return;
+    const arr = this.bagOwn[ev.sid]; if (!arr?.length) return;
+    let i = arr.lastIndexOf(ev.c.owner); if (i < 0) i = arr.length - 1;
+    arr.splice(i, 1);
+  }
+
+  private notice(msg: string) {
+    let el = document.getElementById('xNotice');
+    if (!el) { el = document.createElement('div'); el.id = 'xNotice'; document.getElementById('hud')?.appendChild(el); }
+    el.textContent = `⛔ ${msg}`; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   }
 
   // ------------------------------------------------------------ dessin

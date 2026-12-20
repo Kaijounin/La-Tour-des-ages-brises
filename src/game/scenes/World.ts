@@ -9,6 +9,7 @@ import { ForgeUI, type ForgeView } from '../forgeUi';
 import { depthOf, TH, toCell, toScreen, type IsoView } from '../iso';
 import { bestScore, profile, saveProfile } from '../save';
 import { showStats } from '../statsScreen';
+import { startCoop } from '../coopStart';
 import { esc, hideScreen, screenOpen, showScreen } from '../ui';
 
 const ICON: Record<string, string> = { alch: '⚗️', barracks: '⚔️', smith: '🔨', chest: '📦', board: '📜', rift: '🌀', dummy: '🎯', pigeon: '🕊️' };
@@ -196,6 +197,7 @@ export class WorldScene extends Scene {
         : '<b>🌀 La Faille</b> · une déchirure dans le ciel. Derrière : l\'Ascension, puis le Gardien des Âges.';
       return;
     }
+    if (o.type === 'pigeon') { el.innerHTML = '<b>🕊️ Le Pigeonnier</b> · jouer en ligne avec un ami (code à 4 caractères). Vous emportez votre sac (jusqu\'à 3 de chaque consommable du coffre).'; return; }
     if (o.type === 'dummy') { el.innerHTML = '<b>🎯 Mannequin d\'entraînement</b> · lance le tutoriel : un combat guidé pour apprendre les bases.'; return; }
     el.innerHTML = `<b>${ICON[o.type]} ${o.type === 'barracks' && profile().cur === 2 ? 'Le Bureau des recrues' : NAME[o.type]}</b>`;
   }
@@ -232,6 +234,7 @@ export class WorldScene extends Scene {
         this.scene.start('Ascent'); return;
       case 'locked': this.float(o.x, o.y, `🔒 ${o.n} : bientôt`, '#ffd85a'); return;
       case 'dummy': this.scene.start('Expedition', { dungeon: 'tuto' }); return;
+      case 'pigeon': startCoop(this, true, () => this.close()); return;
       default: this.float(o.x, o.y, '🔒 Bientôt', '#ffd85a');
     }
   }
@@ -331,10 +334,11 @@ export class WorldScene extends Scene {
     showScreen(`<h1>${d.icon} ${esc(d.name)}</h1><p class="sub">${'★'.repeat(d.stars)}${'☆'.repeat(3 - d.stars)} · ${d.rooms ?? 10} salles<br>${esc(d.desc)}<br><span style="color:#ffcf70">${d.rule}</span><br>👑 ${esc(d.boss)}</p>
       <div class="list"><h3>Équipe</h3><p class="sub" style="text-align:left">${team.map(h => `${h.emoji} ${esc(h.name)} niv. ${h.lvl}${h.controller === 'ai' ? ' 🤖' : ''}`).join(' · ')}${team.length < 2 ? ' — recrutez des compagnons à la Caserne ⚔️' : ''}</p>
       <h3>Sac d'expédition · ${BAG_MAX} au plus de chaque</h3><div>${bag}</div></div>
-      <div class="row"><button class="btn" data-default data-act="go">⚔️ Entrer</button><button class="btn alt" data-back data-act="back">↩ Plus tard</button></div>`,
+      <div class="row"><button class="btn" data-default data-act="go">⚔️ Entrer</button>${dg === 'gardien' ? '' : '<button class="btn alt" data-act="local">🤝 À deux (même écran)</button><button class="btn alt" data-act="online">🌐 À deux (en ligne)</button>'}<button class="btn alt" data-back data-act="back">↩ Plus tard</button></div>`,
     act => {
       const [a, id] = act.split(':');
       if (a === 'back') { this.close(); return; }
+      if (a === 'local' || a === 'online') { startCoop(this, a === 'online', () => this.portal(dg), dg); return; }
       if (a === 'bm') this.bag[id] = Math.max(0, (this.bag[id] || 0) - 1);
       if (a === 'bp') this.bag[id] = Math.min(BAG_MAX, p.cons[id] || 0, (this.bag[id] || 0) + 1);
       if (a === 'go') {

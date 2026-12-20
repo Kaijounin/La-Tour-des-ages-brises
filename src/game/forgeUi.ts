@@ -48,20 +48,42 @@ export class ForgeUI {
     return html + `</div><div class="row"><button class="btn" data-default data-back data-act="${v.back.act}">${v.back.label}</button></div>`;
   }
 
-  /** Traite une action de l'écran ; renvoie false si elle ne concerne pas la forge. */
-  handle(v: ForgeView, act: string): boolean {
+  /**
+   * Traite une action de l'écran ; renvoie false si elle ne concerne pas la forge.
+   * Avec `send`, la fabrication, l'équipement et la fusion deviennent des actions de jeu
+   * (h : rang du héros dans l'équipe, objets désignés par leur numéro) au lieu d'être appliqués ici.
+   */
+  handle(v: ForgeView, act: string, send?: (a: ForgeAction) => void): boolean {
     const x = v.forge, [a, b, c] = act.split(':'), h = v.party[this.hero] ?? v.party[0];
+    const hi = v.party.indexOf(h);
     switch (a) {
       case 'hero': this.hero = +b; this.fuseSel = []; return true;
-      case 'eq': x.equipFromChest(h, +b); this.fuseSel = []; return true;
-      case 'craft': x.craft(h, b); return true;
+      case 'eq': if (send) send({ t: 'eq', h: hi, uid: +b }); else x.equipFromChest(h, +b); this.fuseSel = []; return true;
+      case 'craft': if (send) send({ t: 'craft', h: hi, id: b }); else x.craft(h, b); return true;
       case 'fsel': {
         const it = b === 'eq' ? h.equip[c as 'arme'] : x.armory.chest.find(i => i.uid === +c);
         if (it) { const i = this.fuseSel.indexOf(it); if (i >= 0) this.fuseSel.splice(i, 1); else this.fuseSel = [...this.fuseSel.slice(-1), it]; }
         return true;
       }
-      case 'fuse': if (this.fuseSel.length === 2) x.fuse(h, this.fuseSel[0], this.fuseSel[1]); this.fuseSel = []; return true;
+      case 'fuse':
+        if (this.fuseSel.length === 2) {
+          if (send) send({ t: 'fuse', h: hi, a: this.fuseSel[0].uid!, b: this.fuseSel[1].uid! });
+          else x.fuse(h, this.fuseSel[0], this.fuseSel[1]);
+        }
+        this.fuseSel = []; return true;
     }
     return false;
   }
+}
+
+export type ForgeAction = { t: 'eq'; h: number; uid: number } | { t: 'craft'; h: number; id: string } | { t: 'fuse'; h: number; a: number; b: number };
+
+/** Applique une action de forge reçue (objets retrouvés par leur numéro). */
+export function applyForge(forge: C.Forge, party: Entity[], a: ForgeAction): boolean {
+  const h = party[a.h]; if (!h) return false;
+  if (a.t === 'eq') return forge.equipFromChest(h, a.uid);
+  if (a.t === 'craft') return forge.craft(h, a.id);
+  const find = (uid: number) => Object.values(h.equip).find(i => i?.uid === uid) ?? forge.armory.chest.find(i => i.uid === uid);
+  const ia = find(a.a), ib = find(a.b);
+  return !!ia && !!ib && forge.fuse(h, ia, ib);
 }

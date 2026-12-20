@@ -5,6 +5,7 @@ import * as C from '../../core';
 import { DUNGEONS, KINDS, PROLOGUE, RES, SPELLS } from '../../data';
 import { bestScore, profile, saveProfile, settings, wipeProfile } from '../save';
 import { showStats } from '../statsScreen';
+import { startCoop } from '../coopStart';
 import { esc, hideScreen, playVoice, showScreen } from '../ui';
 
 export class TitleScene extends Scene {
@@ -71,6 +72,7 @@ export class TitleScene extends Scene {
       ${row('autoHero', settings.autoHero, '🤖 L\'IA joue aussi votre héros', 'Aussi en jeu avec la touche P.')}
       ${row('fast', settings.fast, '⏩ Animations ×2,5', 'Aussi en jeu avec la touche V.')}
       ${row('autoRooms', settings.autoRooms, '🚪 Choix automatiques entre les salles', 'Quand l\'IA joue toute l\'équipe : portes, feu de camp et événements choisis au hasard.')}
+      <h3>Jouer à deux</h3><div class="row"><button class="btn alt" data-act="local">🤝 Coop locale</button><button class="btn alt" data-act="online">🌐 Coop en ligne</button></div>
       <h3>Apprendre</h3><div class="row"><button class="btn alt" data-act="tuto">🎓 Tutoriel</button></div>
       <h3>Accès direct (héros temporaire, la progression n'est pas gardée)</h3>
       <div class="row"><button class="btn alt" data-act="direct">⚔️ Choisir une classe et un donjon</button><button class="btn alt" data-act="stats">📊 Statistiques</button></div>
@@ -83,6 +85,7 @@ export class TitleScene extends Scene {
       if (act === 'autoHero') settings.autoHero = !settings.autoHero;
       if (act === 'fast') settings.fast = !settings.fast;
       if (act === 'autoRooms') settings.autoRooms = !settings.autoRooms;
+      if (act === 'local' || act === 'online') { startCoop(this, act === 'online', () => this.settings()); return; }
       if (act === 'tuto') { hideScreen(); this.scene.start('Expedition', { dungeon: 'tuto' }); return; }
       if (act === 'direct') { this.classPicker(); return; }
       if (act === 'stats') { showStats(() => this.settings()); return; }

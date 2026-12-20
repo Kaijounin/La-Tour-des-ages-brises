@@ -116,3 +116,13 @@ body {
 #ui .st-bar span { width: 170px; text-align: left; } #ui .st-bar i { flex: 1; height: 10px; border-radius: 5px; background: #0008; overflow: hidden; }
 #ui .st-bar i b { display: block; height: 100%; background: linear-gradient(90deg, #f0b23a, #ffe08a); } #ui .st-bar em { width: 52px; text-align: right; font-style: normal; opacity: .8; }
 #ui .st-obs { text-align: left; line-height: 1.5; } #ui .st-list { width: 100%; font-size: 13px; border-collapse: collapse; } #ui .st-list td { padding: 4px 6px; border-bottom: 1px solid #ffffff14; text-align: left; }
+.own { display: inline-block; font-size: 10px; font-weight: 800; padding: 0 4px; border-radius: 5px; vertical-align: middle; color: #06121a; }
+.own.o0 { background: rgb(90, 200, 255); } .own.o1 { background: rgb(255, 169, 79); }
+.tli .own { position: relative; display: block; margin: 1px auto 0; width: fit-content; font-size: 9px; }
+#xNotice { position: absolute; left: 50%; top: 120px; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px; background: #5a1a1aee; font-weight: 700; opacity: 0; pointer-events: none; }
+#xNotice.on { animation: notice 2.6s ease forwards; }
+@keyframes notice { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+#ui .seg { display: inline-flex; gap: 4px; } #ui .seg button { padding: 6px 10px; border-radius: 8px; border: 1px solid #ffffff33; background: #ffffff10; color: inherit; cursor: pointer; font: inherit; font-weight: 700; font-size: 13px; }
+#ui .seg button.on.o0 { background: rgb(90, 200, 255); color: #06121a; } #ui .seg button.on.o1 { background: rgb(255, 169, 79); color: #2a1400; } #ui .seg button.on.o-1 { background: #ffffff33; }
+#ui .seg button:disabled { cursor: default; }
+#ui .netcode { font-family: ui-monospace, monospace; font-size: 46px; font-weight: 900; letter-spacing: .25em; color: #ffe9a8; margin: 6px 0; }
