@@ -35,6 +35,7 @@ export class WorldScene extends Scene {
   private props: GameObjects.GameObject[] = [];
   private labels = new Map<number, GameObjects.Text>();
   private busy = false;
+  private walking = false;
   /** La caméra suit le héros (coupé quand on la déplace à la main, rétabli dès qu'il marche). */
   private follow = true;
   private hover: { x: number; y: number } | null = null;
@@ -58,7 +59,7 @@ export class WorldScene extends Scene {
     if (!p.started) { this.scene.start('Title'); return; }
     this.world = C.genWorld(p.cur);
     this.me = { ...this.world.spawn };
-    this.busy = false; this.props = []; this.labels.clear();
+    this.busy = false; this.walking = false; this.props = []; this.labels.clear();
     this.ground = this.add.graphics();
     this.fx = this.add.graphics().setDepth(1);
     const hb = C.heroBuild(p);
@@ -158,12 +159,15 @@ export class WorldScene extends Scene {
     this.avatar.setPosition(sx, sy - 2).setDepth(10 + depthOf(this.view, this.me.x, this.me.y) * 10 + 5);
   }
 
-  update() {
-    const cam = this.cameras.main, { sx, sy } = toScreen(this.view, this.me.x, this.me.y);
-    if (this.follow) {        // la caméra suit le héros, sauf si on l'a déplacée à la main
-      cam.scrollX += (sx - cam.width / 2 - cam.scrollX) * 0.12;
-      cam.scrollY += (sy - cam.height / 2 - cam.scrollY) * 0.12;
+  update(time: number, dt: number) {
+    const cam = this.cameras.main, sx = this.avatar.x, sy = this.avatar.y;
+    if (this.follow) {        // la caméra suit le héros en douceur, sauf si on l'a déplacée à la main
+      const k = 1 - Math.exp(-Math.min(dt, 50) / 160);
+      cam.scrollX += (sx - cam.width / 2 - cam.scrollX) * k;
+      cam.scrollY += (sy - cam.height / 2 - cam.scrollY) * k;
     }
+    // respiration au repos
+    if (!this.walking && this.avatar instanceof GameObjects.Sprite) { const z = 2 * this.view.z; this.avatar.setScale(z, z * (1 + 0.03 * Math.sin(time / 420))); }
     const g = this.fx; g.clear();
     if (this.hover && !screenOpen()) {
       const o = this.objAt(this.hover.x, this.hover.y);
@@ -178,28 +182,41 @@ export class WorldScene extends Scene {
 
   // ------------------------------------------------------------ déplacements
 
-  private async walk(path: [number, number][]) {
-    if (path.length) this.follow = true;
+  /** Marche continue le long du chemin (comme en combat) : vitesse constante, rebond des pas,
+   *  de face ou de dos et tourné dans le sens de la marche, profondeur mise à jour en route. */
+  private walk(path: [number, number][]) {
+    if (!path.length) return Promise.resolve();
+    this.follow = true;
     const spr = this.avatar instanceof GameObjects.Sprite ? this.avatar : null;
     const base = spr ? spr.texture.key.replace(/^u_/, '').replace(/_back$/, '') : '';
-    for (const [x, y] of path) {
-      const from = { ...this.me };
-      if (spr) {
-        // de face ou de dos selon qu'on descend ou qu'on monte à l'écran, tourné dans le sens de la marche
-        const a = toScreen(this.view, from.x, from.y), b = toScreen(this.view, x, y), key = b.sy < a.sy ? `${base}_back` : base;
-        if (Math.abs(b.sx - a.sx) > 1) spr.setFlipX(b.sx < a.sx);
-        if (this.textures.exists(`u_${key}`) && spr.anims.currentAnim?.key !== `a_${key}`) { spr.setTexture(`u_${key}`); spr.play(`a_${key}`); }
+    const pts: [number, number][] = [[this.me.x, this.me.y], ...path], segs = path.length, per = 165;
+    let seg = -1;
+    this.walking = true;
+    return new Promise<void>(res => this.tweens.addCounter({
+      from: 0, to: segs, duration: per * segs, ease: segs > 1 ? 'Linear' : 'Sine.easeInOut',
+      onUpdate: tw => {
+        const v = tw.getValue() ?? 0, i = Math.min(segs - 1, Math.floor(v)), f = v - i, a = pts[i], b = pts[i + 1];
+        const x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f;
+        if (i !== seg) {
+          seg = i;
+          if (spr) {
+            const p = toScreen(this.view, a[0], a[1]), q = toScreen(this.view, b[0], b[1]), key = q.sy < p.sy - 0.5 ? `${base}_back` : base;
+            if (Math.abs(q.sx - p.sx) > 0.5) spr.setFlipX(q.sx < p.sx);
+            if (this.textures.exists(`u_${key}`) && spr.anims.currentAnim?.key !== `a_${key}`) { spr.setTexture(`u_${key}`); spr.play(`a_${key}`); }
+          }
+        }
+        // la case « occupée » change à mi-chemin, pour l'ordre d'affichage et la caméra
+        const near = f < 0.5 ? a : b; this.me = { x: near[0], y: near[1] };
+        const { sx, sy } = toScreen(this.view, x, y), bob = Math.abs(Math.sin(v * Math.PI * 2)) * 2.5;
+        this.avatar.setPosition(sx, sy - 2 - bob).setDepth(10 + depthOf(this.view, x, y) * 10 + 5);
+      },
+      onComplete: () => {
+        const e = pts[segs]; this.me = { x: e[0], y: e[1] }; this.placeAvatar(); this.walking = false;
+        if (spr) { spr.stop(); spr.setTexture(`u_${base}`, 0); }
+        res();
       }
-      await new Promise<void>(res => this.tweens.addCounter({
-        from: 0, to: 1, duration: 120,
-        onUpdate: tw => { const k = tw.getValue() ?? 0; const a = toScreen(this.view, from.x, from.y), b = toScreen(this.view, x, y); this.avatar.setPosition(a.sx + (b.sx - a.sx) * k, a.sy + (b.sy - a.sy) * k - 2); },
-        onComplete: () => res()
-      }));
-      this.me = { x, y }; this.placeAvatar();
-    }
-    if (spr) { spr.stop(); spr.setTexture(`u_${base}`, 0); }
+    }));
   }
-
   private async click(x: number, y: number) {
     if (this.busy) return;
     const o = this.objAt(x, y);
