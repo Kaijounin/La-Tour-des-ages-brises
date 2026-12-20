@@ -1,3 +1,10 @@
+// polices embarquées : Cinzel pour les titres, Alegreya Sans pour le texte
+import '@fontsource/cinzel/latin-700.css';
+import '@fontsource/cinzel/latin-900.css';
+import '@fontsource/alegreya-sans/latin-400.css';
+import '@fontsource/alegreya-sans/latin-500.css';
+import '@fontsource/alegreya-sans/latin-700.css';
+import '@fontsource/alegreya-sans/latin-800.css';
 import StartGame from './game/main';
 import { initFullscreenButton, setScreenListener } from './game/ui';
 import { crumb, initBugButton, initBugCapture, setReportSender } from './game/bugReport';

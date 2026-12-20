@@ -1,5 +1,6 @@
 // Monde extérieur (étage 1) : le hameau, la récolte, et les portails des donjons.
 // Cliquez une case pour marcher, un bâtiment ou un point de récolte pour vous en approcher et l'utiliser.
+import { kindOf, setAmbiance } from '../ambiance';
 import { Scene, type GameObjects } from 'phaser';
 import * as C from '../../core';
 import { DUNGEONS, KINDS, NODES, RECRUITS, RES, SPELLS, STANCES, DEFAULT_STANCE, STASH_MAX, TRAITS, WCONS, WRES, BAG_MAX } from '../../data';
@@ -99,7 +100,7 @@ export class WorldScene extends Scene {
     const b = this.world.board, g = this.ground, p2 = profile().cur === 2;
     g.clear();
     const th = this.theme, marsh = p2 ? th : DUNGEONS.marais.theme;
-    this.cameras.main.setBackgroundColor(th.bg[1]);
+    setAmbiance(kindOf(th), th);
     drawSkirt(g, this.view, b.cols, th, (x, y) => !!C.cell(b, x, y));
     for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) { const c = b.grid[y][x]; drawTile(g, this.view, c, x, y, c.dead || (c.t === 'm') ? marsh : th, !!c.dead); }
     for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) {

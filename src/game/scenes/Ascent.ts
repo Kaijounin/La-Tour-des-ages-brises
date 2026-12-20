@@ -1,5 +1,6 @@
 // L'Ascension : plateformes qui apparaissent et disparaissent à chaque battement.
 // Cliquez une case voisine (ou 2 cases plus loin pour sauter par-dessus un trou) ; ⏳ attend un battement.
+import { setAmbiance } from '../ambiance';
 import { Scene, type GameObjects } from 'phaser';
 import * as C from '../../core';
 import { DUNGEONS, KINDS } from '../../data';
@@ -27,7 +28,7 @@ export class AscentScene extends Scene {
     this.a = new C.Ascent();
     this.busy = false; this.labels = [];
     this.view.n = this.a.board.cols;
-    this.cameras.main.setBackgroundColor(DUNGEONS.gardien.theme.bg[1]);
+    setAmbiance('neon', DUNGEONS.gardien.theme);
     this.g = this.add.graphics();
     this.fx = this.add.graphics().setDepth(1);
     const hb = C.heroBuild(profile());

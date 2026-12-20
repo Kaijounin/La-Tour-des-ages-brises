@@ -10,7 +10,8 @@ const config: Types.Core.GameConfig = {
   width: window.innerWidth,
   height: window.innerHeight,
   parent: 'game-container',
-  backgroundColor: '#0b1418',
+  // canvas transparent : le fond d'ambiance (src/game/ambiance.ts) est dessiné dessous
+  transparent: true,
   scale: { mode: Scale.RESIZE },
   scene: [TitleScene, WorldScene, ExpeditionScene, AscentScene]
 };

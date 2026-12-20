@@ -1,5 +1,6 @@
 // Accueil : « ▶ Jouer » et « ⚙️ Paramètres ».
 // Première partie : la voix du prologue, puis le choix du nom et de la classe du héros.
+import { setAmbiance } from '../ambiance';
 import { Scene } from 'phaser';
 import * as C from '../../core';
 import { DUNGEONS, KINDS, PROLOGUE, RES, SPELLS } from '../../data';
@@ -17,6 +18,7 @@ export class TitleScene extends Scene {
 
   create() {
     document.getElementById('hud')!.innerHTML = '';
+    setAmbiance('titre');
     crumb('accueil');
     setReportContext(() => ({ scene: 'accueil', page: this.page }), () => (this.page === 'settings' ? this.settings() : this.home()));
     this.home();
@@ -29,7 +31,7 @@ export class TitleScene extends Scene {
     const p = profile(), h = p.started ? C.heroBuild(p) : null;
     showScreen(`<h1 class="title">La Tour<br>des Âges brisés</h1>
       <p class="sub">${h ? `${h.emoji ?? KINDS[h.kind].emoji} ${esc(h.name)} · niveau ${h.lvl} · étage ${p.cur}` : 'Tactique au tour par tour'}${bestScore() ? `<br>🏆 Meilleur score : ${bestScore().toLocaleString('fr-FR')}` : ''}</p>
-      <div class="menu"><button class="btn" data-default data-act="play">▶ Jouer</button><button class="btn alt" data-act="settings">⚙️ Paramètres</button></div>
+      <div class="menu home"><button class="btn" data-default data-act="play">▶ Jouer</button><button class="btn alt" data-act="settings">⚙️ Paramètres</button></div>
       ${this.versionHtml()}`,
     act => { if (act === 'play') this.play(); else if (act === 'update') updateNow(); else this.settings(); });
   }

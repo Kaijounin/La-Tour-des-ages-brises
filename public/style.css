@@ -224,3 +224,109 @@ body:not(:has(#menuBtn)):not(:has(#fsBtn)) #bugBtn { right: 10px; }
 #updBanner button { border: none; border-radius: 8px; padding: 6px 10px; font: inherit; font-weight: 800; cursor: pointer; background: #f0b23a; color: #3a2400; }
 #updBanner button[data-x] { background: #ffffff22; color: #fff; }
 @media (max-width: 600px) { #updBanner { left: 10px; right: 10px; transform: none; justify-content: space-between; } #updBanner span { white-space: normal; } }
+
+/* =====================================================================
+   AMBIANCE (src/game/ambiance.ts) : ciel, brume et particules sous le plateau
+   ===================================================================== */
+body { background: #05070a; }
+#amb { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+#game-container { z-index: 1; }
+#vig { position: fixed; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(130% 95% at 50% 45%, transparent 58%, rgba(0, 0, 0, .55) 100%); }
+#amb .sky { position: absolute; inset: 0; background: radial-gradient(120% 85% at 50% 28%, var(--bg0) 0%, var(--bg1) 52%, var(--bg2) 100%); }
+#amb .fog { position: absolute; inset: -25%; opacity: .55; filter: blur(30px); will-change: transform; }
+#amb .f1 { background: radial-gradient(40% 18% at 30% 70%, rgba(var(--fly), .10), transparent 70%), radial-gradient(35% 16% at 75% 40%, rgba(255, 255, 255, .06), transparent 70%); animation: ambDrift 70s ease-in-out infinite alternate; }
+#amb .f2 { background: radial-gradient(45% 20% at 65% 80%, rgba(255, 255, 255, .07), transparent 70%), radial-gradient(30% 14% at 20% 30%, rgba(var(--fly), .07), transparent 70%); animation: ambDrift 95s ease-in-out infinite alternate-reverse; }
+#amb .parts i { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: rgb(var(--fly)); box-shadow: 0 0 10px 2px rgba(var(--fly), .65); opacity: 0;
+  animation: ambFloat var(--d) ease-in-out infinite alternate, ambBlink var(--w) ease-in-out infinite; animation-delay: var(--dl); }
+@keyframes ambDrift { from { transform: translate3d(-6%, 0, 0); } to { transform: translate3d(6%, -3%, 0); } }
+@keyframes ambFloat { from { transform: translate(0, 0); } to { transform: translate(var(--dx), -60px); } }
+@keyframes ambBlink { 0%, 100% { opacity: 0; } 45%, 60% { opacity: .9; } }
+/* marais : bulles et spores qui montent lentement */
+#amb.amb-marais .parts i { background: transparent; border: 1px solid rgba(var(--fly), .55); box-shadow: 0 0 6px rgba(var(--fly), .35); animation: ambRise calc(var(--d) * 1.6) linear infinite, ambBlink var(--w) ease-in-out infinite; animation-delay: var(--dl); }
+#amb.amb-marais .fog { opacity: .8; }
+/* faille / Néo-Ombre : éclats carrés qui remontent, quadrillage néon */
+#amb.amb-neon .parts i { border-radius: 1px; animation: ambRise var(--d) linear infinite, ambBlink calc(var(--w) * .6) steps(3) infinite; animation-delay: var(--dl); }
+#amb.amb-neon .sky::after { content: ''; position: absolute; inset: 40% -20% -10%; background:
+  repeating-linear-gradient(90deg, rgba(var(--fly), .10) 0 1px, transparent 1px 48px), repeating-linear-gradient(0deg, rgba(var(--fly), .08) 0 1px, transparent 1px 48px);
+  transform: perspective(300px) rotateX(58deg); transform-origin: top; mask-image: linear-gradient(transparent, #000 40%); -webkit-mask-image: linear-gradient(transparent, #000 40%); }
+@keyframes ambRise { from { transform: translate(0, 30vh); } to { transform: translate(var(--dx), -80vh); } }
+/* accueil : braises et silhouette de la tour */
+#amb.amb-titre .parts i { background: #ffb15a; box-shadow: 0 0 8px 2px #ff8a3a99; animation: ambRise calc(var(--d) * 1.3) linear infinite, ambBlink var(--w) ease-in-out infinite; animation-delay: var(--dl); }
+#amb .tower { position: absolute; left: 50%; bottom: 0; height: min(78vh, 720px); transform: translateX(-50%); opacity: .95; filter: drop-shadow(0 0 30px #7a4ab855); }
+#amb .tower .frag { animation: ambFrag 6s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+#amb .tower .frag.b { animation-duration: 7.5s; } #amb .tower .frag.c { animation-duration: 5.2s; } #amb .tower .frag.d { animation-duration: 8.4s; }
+#amb .tower .win { animation: ambWin 4s ease-in-out infinite; } #amb .tower .w2 { animation-delay: -1.7s; }
+@keyframes ambFrag { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-9px) rotate(5deg); } }
+@keyframes ambWin { 0%, 100% { opacity: .9; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { #amb * { animation: none !important; } #amb .parts i { opacity: .5; } }
+
+/* =====================================================================
+   INTERFACE : polices, cadres et boutons
+   ===================================================================== */
+:root { --gold: #e8c271; --gold-hi: #ffe7a6; --gold-lo: #9a6a22; --ink: #f3ead6; --stone: #171c21; --stone-hi: #252d34; --edge: #e8c27140; }
+#ui, #hud, #updBanner, .infowin { font-family: 'Alegreya Sans', system-ui, sans-serif; }
+#ui { color: var(--ink); font-size: 16px; }
+#ui h1 { font-family: 'Cinzel', Georgia, serif; font-weight: 900; letter-spacing: .02em; color: var(--gold-hi);
+  text-shadow: 0 2px 0 #3a2400, 0 0 24px #e8c27155; }
+#ui h3 { font-family: 'Cinzel', Georgia, serif; font-weight: 700; font-size: 13px; letter-spacing: .12em; color: var(--gold); opacity: 1;
+  display: flex; align-items: center; gap: 10px; }
+#ui h3::before, #ui h3::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--edge), transparent); }
+#ui .list h3, #ui .panel > h3 { text-align: center; }
+#ui .screen { background: radial-gradient(120% 90% at 50% 40%, rgba(8, 10, 16, .55), rgba(3, 4, 8, .86)); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+/* le panneau devient un cadre de pierre bordé d'or */
+#ui .panel { position: relative; margin: auto; padding: 26px 28px 24px; border-radius: 18px;
+  background: linear-gradient(180deg, #1e252cf0, #11161bf2); border: 1px solid var(--edge);
+  box-shadow: 0 0 0 1px #000a inset, 0 0 0 4px #0008, 0 0 0 5px #e8c27126, 0 24px 60px #000a; }
+#ui .panel::before, #ui .panel::after { content: '✦'; position: absolute; top: 8px; color: var(--gold); opacity: .55; font-size: 13px; }
+#ui .panel::before { left: 12px; } #ui .panel::after { right: 12px; }
+#ui .screen:has(.voice) .panel, #ui .screen:has(.voice) { background: transparent; box-shadow: none; border: none; }
+#ui .screen:has(.voice) .panel::before, #ui .screen:has(.voice) .panel::after { display: none; }
+#ui .sub { color: #d9cfb9; opacity: .9; }
+/* boutons : or en relief pour l'action principale, pierre pour le reste */
+#ui button.btn { font-family: 'Alegreya Sans', sans-serif; font-weight: 800; letter-spacing: .02em; border-radius: 12px;
+  background: linear-gradient(180deg, #fff0c0 0%, #f2c45e 45%, #d99a2b 100%); color: #3a2200;
+  border: 1px solid #ffe7a6; border-bottom: 3px solid #8a5a16; box-shadow: 0 4px 14px #0007, inset 0 1px 0 #fff8; text-shadow: 0 1px 0 #fff6;
+  transition: transform .08s, filter .15s; }
+#ui button.btn:hover:not(:disabled) { filter: brightness(1.08); }
+#ui button.btn:active:not(:disabled) { transform: translateY(2px); border-bottom-width: 1px; }
+#ui button.btn.alt { background: linear-gradient(180deg, #2e3740, #1b2127); color: var(--ink); border: 1px solid #ffffff22; border-bottom: 3px solid #0b0e11; text-shadow: none; box-shadow: 0 4px 12px #0006, inset 0 1px 0 #ffffff14; }
+#ui .card, #ui .item { background: linear-gradient(180deg, #222a31, #171c21); border: 1px solid #ffffff1a; box-shadow: inset 0 1px 0 #ffffff0d, 0 3px 10px #0005; }
+#ui .card { border-width: 1px; }
+#ui .card:hover:not(:disabled) { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset, 0 6px 18px #0008, 0 0 18px #e8c27133; }
+#ui .card.on { border-color: var(--gold); background: linear-gradient(180deg, #2f3426, #1d2219); }
+#ui .card b, #ui .item b { color: #fff3d6; }
+#ui .door { background: linear-gradient(180deg, #4a3320, #2a1c11 70%, #1b120b); border: 1px solid #c8924a66; box-shadow: inset 0 0 0 4px #00000040, inset 0 10px 30px #00000066, 0 8px 22px #000a; }
+#ui .door i { font-family: 'Cinzel', Georgia, serif; font-size: 14px; }
+#ui .tabs button { font-family: inherit; background: linear-gradient(180deg, #262e35, #1a1f24); border-color: #ffffff22; }
+#ui .tabs button.on { background: linear-gradient(180deg, #5a4520, #3a2c14); border-color: var(--gold); color: var(--gold-hi); }
+#ui input.name { background: #0c1014; border: 1px solid var(--edge); box-shadow: inset 0 2px 6px #000a; }
+#ui .voice { font-family: 'Alegreya Sans', serif; font-size: clamp(19px, 2.8vw, 26px); text-shadow: 0 2px 8px #000; }
+#ui .xclose { background: linear-gradient(180deg, #2e3740, #1b2127); border-color: var(--edge); color: var(--gold-hi); }
+/* boutons du coin et barre du haut */
+#menuBtn, #fsBtn, #bugBtn { background: linear-gradient(180deg, #252d34e8, #13181de8); border: 1px solid var(--edge); color: var(--gold-hi); box-shadow: 0 3px 10px #0007; }
+#hud .chips i { background: linear-gradient(180deg, #1c2329dd, #0f1418dd); border: 1px solid #ffffff14; }
+#hud .chips b, #hud > b, #hud .ttl { font-family: 'Cinzel', Georgia, serif; }
+/* barre de combat : emplacements de sorts façon « objets » */
+.cb { font-family: 'Alegreya Sans', sans-serif; background: radial-gradient(120% 90% at 50% 20%, #2c353d, #171c21 75%); border: 1px solid #ffffff24;
+  box-shadow: inset 0 0 0 1px #000a, inset 0 -6px 12px #0006, 0 3px 8px #0007; }
+.cb:hover:not(:disabled) { border-color: var(--gold); }
+.cb.sel { border-color: var(--gold-hi); background: radial-gradient(120% 90% at 50% 20%, #6a5022, #2f2410 75%); box-shadow: 0 0 0 1px var(--gold) inset, 0 0 16px #e8c27188; }
+.cb.cons { background: radial-gradient(120% 90% at 50% 20%, #2c4a32, #142118 75%); border-color: #7fe38a55; }
+.cb.end { background: linear-gradient(180deg, #c98a35, #8a5512 70%, #6a400c); border: 1px solid #ffcf80; color: #fff4dc; text-shadow: 0 1px 2px #0008; font-family: 'Cinzel', Georgia, serif; font-weight: 900; }
+.cb.ai { background: linear-gradient(180deg, #2e3740, #1b2127); }
+.cb em { color: var(--gold-hi); }
+#xLine { font-family: 'Alegreya Sans', sans-serif; font-size: 15px; }
+.cb.fire { font-family: 'Alegreya Sans', sans-serif; }
+@media (max-width: 600px) {
+  #ui .panel { padding: 22px 14px 18px; width: calc(100% - 16px); border-radius: 14px; }
+}
+/* accueil : pas de cadre, le titre flotte devant la tour */
+#ui .screen:has(.menu.home) { background: linear-gradient(180deg, rgba(3, 4, 8, .1), rgba(3, 4, 8, .1) 55%, rgba(3, 4, 8, .75)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+#ui .screen:has(.menu.home) .panel { background: none; border: none; box-shadow: none; margin: 0 auto; min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; padding-top: max(70px, 9vh); padding-bottom: 28px; }
+#ui .screen:has(.menu.home) .panel::before, #ui .screen:has(.menu.home) .panel::after { display: none; }
+#ui .screen:has(.menu.home) h1 { font-size: clamp(34px, 7vw, 58px); line-height: 1.05; text-shadow: 0 3px 0 #2a1800, 0 0 30px #e8c27166, 0 0 2px #000; }
+#ui .screen:has(.menu.home) .menu { margin-top: auto; }
+#amb .moon { position: absolute; left: 50%; top: 14%; width: min(46vh, 380px); aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%;
+  background: radial-gradient(circle at 42% 40%, #ffe9c7 0%, #f2c98a 35%, #b9805a00 62%); opacity: .5; filter: blur(2px); }
+#amb .halo { position: absolute; left: 50%; top: 6%; width: min(90vh, 760px); aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle, #8a5ac844, transparent 65%); }
+@media (orientation: landscape) and (min-width: 700px) { #amb .tower, #amb .moon, #amb .halo { left: 80%; } #amb .moon { top: 10%; } }

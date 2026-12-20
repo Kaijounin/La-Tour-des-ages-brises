@@ -1,6 +1,7 @@
 // Scène principale : une expédition complète dans un donjon.
 // Le moteur (src/core) calcule tout et émet des événements ; la scène les rejoue un à un,
 // puis affiche l'écran de la phase en cours (niveau, portes, feu de camp, événement, forge…).
+import { kindOf, setAmbiance } from '../ambiance';
 import { Scene, type GameObjects } from 'phaser';
 import * as C from '../../core';
 import { CONS, DEFAULT_STANCE, DUNGEONS, FLOOR2_VOICE, RES, ROOMS, RULES, SPELLS, STANCES } from '../../data';
@@ -252,7 +253,7 @@ export class ExpeditionScene extends Scene {
     this.view.n = b.board.cols;
     this.cameras.main.setScroll(0, 0);
     this.layout();
-    this.cameras.main.setBackgroundColor(DUNGEONS[this.exp.dungeon].theme.bg[1]);
+    { const th = DUNGEONS[this.exp.dungeon].theme; setAmbiance(kindOf(th), th); }
     this.selectSpell(null);
     for (const e of b.ents) this.addDisp(e);
     this.drawGround();
