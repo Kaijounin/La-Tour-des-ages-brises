@@ -10,7 +10,11 @@ export function showScreen(html: string, onAct: (act: string, el: HTMLElement) =
   const r = root();
   // un ✕ toujours accessible en haut à droite, qui fait la même chose que le bouton de sortie du bas
   const close = /data-back/.test(html) ? '<button class="xclose" data-x aria-label="Fermer" title="Fermer (Échap)">✕</button>' : '';
+  // même écran redessiné (un interrupteur des paramètres, un onglet…) : on garde la position de défilement
+  const old = r.querySelector<HTMLElement>('.screen'), oldTitle = r.querySelector('h1')?.textContent ?? null;
+  const keep = old ? old.scrollTop : 0;
   r.innerHTML = `<div class="screen">${close}<div class="panel">${html}</div></div>`;
+  if (keep && oldTitle !== null && r.querySelector('h1')?.textContent === oldTitle) r.querySelector<HTMLElement>('.screen')!.scrollTop = keep;
   r.querySelector<HTMLElement>('[data-x]')?.addEventListener('click', ev => { ev.stopPropagation(); r.querySelector<HTMLElement>('.panel [data-back]')?.click(); });
   onScreen?.(r.querySelector('h1')?.textContent ?? '');
   r.querySelectorAll<HTMLElement>('[data-act]').forEach(el => el.addEventListener('click', ev => {
