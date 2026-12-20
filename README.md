@@ -52,6 +52,21 @@ reference/   prototype HTML d'origine
 - [x] IA des monstres et des compagnons (intentions, postures), combats simulables de bout en bout
 - [x] IA : achever les têtes d'Hydre au feu (corrigé aussi dans le prototype)
 - [x] Première scène Phaser : combat jouable salle après salle (formes simples, en attendant les sprites)
-- [ ] Écrans : atelier, portes, niveaux ; caméra (zoom, rotation) ; sons et effets
+- [x] Expédition complète : salles, portes à indices, niveaux, feu de camp, événements, forgeron itinérant, équipement, victoire/défaite
+- [x] Caméra : zoom (molette, + −) et rotation (R, T) ; IA sur le héros (P) ; vitesse ×2,5 (V)
+- [ ] Sons
 - [ ] Sprites
 - [ ] Monde extérieur, sauvegarde, réseau
+
+## Commandes en jeu
+
+| Touche | Effet |
+|---|---|
+| Clic sur une case éclairée | se déplacer |
+| 1 à 9, puis clic | lancer un sort (clic droit ou Échap pour annuler) |
+| E ou Espace | finir le tour |
+| Molette, + et − | zoom |
+| R et T | tourner la carte |
+| P | l'IA joue aussi votre héros (mode test) |
+| V | animations ×2,5 |
+| 1 à 9, Entrée, Échap | choisir sur les écrans entre les salles |

@@ -1,4 +1,4 @@
-import { BattleScene } from './scenes/Battle';
+import { ExpeditionScene } from './scenes/Expedition';
 import { AUTO, Game, Scale, type Types } from 'phaser';
 
 const config: Types.Core.GameConfig = {
@@ -8,7 +8,7 @@ const config: Types.Core.GameConfig = {
   parent: 'game-container',
   backgroundColor: '#0b1418',
   scale: { mode: Scale.FIT, autoCenter: Scale.CENTER_BOTH },
-  scene: [BattleScene]
+  scene: [ExpeditionScene]
 };
 
 const StartGame = (parent: string) => new Game({ ...config, parent });

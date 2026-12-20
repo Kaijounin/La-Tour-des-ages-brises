@@ -13,3 +13,31 @@ body {
     justify-content: center;
     align-items: center;
 }
+
+/* ---------- interface HTML par-dessus le canvas (src/game/ui.ts) ---------- */
+#ui { position: fixed; inset: 0; pointer-events: none; z-index: 10; font-family: system-ui, "Segoe UI", sans-serif; color: #f1ece0; }
+#ui .screen { position: absolute; inset: 0; display: flex; overflow-y: auto; background: rgba(5, 10, 14, .72); pointer-events: auto; }
+#ui .panel { margin: auto; padding: 22px 26px; max-width: 860px; width: calc(100% - 32px); text-align: center; }
+#ui h1 { font-family: Georgia, serif; font-size: clamp(26px, 5vw, 40px); margin: 0 0 6px; color: #ffe9a8; text-shadow: 0 3px 0 #0008; }
+#ui .sub { opacity: .8; margin: 0 0 16px; line-height: 1.5; }
+#ui .cards { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+#ui .card { width: 220px; padding: 14px; border-radius: 14px; border: 2px solid #ffffff22; background: #1b2a30; color: inherit; cursor: pointer; text-align: left; font: inherit; }
+#ui .card:hover:not(:disabled) { border-color: #ffd85a; transform: translateY(-2px); }
+#ui .card:disabled { opacity: .4; cursor: default; }
+#ui .card .ic { font-size: 34px; } #ui .card b { display: block; margin: 4px 0; font-size: 16px; } #ui .card small { opacity: .8; line-height: 1.4; display: block; }
+#ui .door { width: 200px; min-height: 210px; text-align: center; background: linear-gradient(#3a2a1c, #22180f); border-radius: 18px 18px 8px 8px; }
+#ui .door .ic { font-size: 52px; } #ui .door i { display: block; margin-top: 10px; font-family: Georgia, serif; color: #ffe9c8; line-height: 1.4; }
+#ui .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 14px 0 4px; }
+#ui button.btn { padding: 11px 18px; border-radius: 12px; border: none; background: linear-gradient(#ffe08a, #f0b23a); color: #3a2400; font-weight: 800; font-size: 15px; cursor: pointer; }
+#ui button.btn.alt { background: #2b3d44; color: #f1ece0; }
+#ui button.btn:disabled { opacity: .4; cursor: default; }
+#ui .res { display: inline-flex; gap: 10px; flex-wrap: wrap; justify-content: center; font-weight: 700; }
+#ui .list { display: grid; gap: 8px; text-align: left; max-width: 640px; margin: 0 auto; }
+#ui .item { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 12px; background: #1b2a30; }
+#ui .item .grow { flex: 1; } #ui .item small { opacity: .75; display: block; }
+#ui .item.sel { outline: 2px solid #ffd85a; }
+#ui .miss { color: #ff8a7a; }
+#ui .tabs { display: flex; gap: 6px; justify-content: center; margin-bottom: 12px; flex-wrap: wrap; }
+#ui .tabs button { padding: 7px 12px; border-radius: 10px; border: 1px solid #ffffff33; background: #ffffff10; color: inherit; cursor: pointer; font: inherit; }
+#ui .tabs button.on { background: #ffd85a33; border-color: #ffd85a; }
+#ui h3 { margin: 16px 0 8px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }

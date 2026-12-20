@@ -1,13 +1,47 @@
-// Conversion grille ↔ écran en vue isométrique.
+// Conversion grille ↔ écran en vue isométrique, avec zoom et rotation par quarts de tour.
 export const TW = 64, TH = 32;
 
-export interface IsoView { ox: number; oy: number }
+export interface IsoView {
+  ox: number; oy: number;
+  /** Zoom (1 = taille normale). */ z: number;
+  /** Rotation : 0 à 3 quarts de tour. */ rot: number;
+  /** Taille de la grille (carrée). */ n: number;
+}
 
-export const toScreen = (v: IsoView, x: number, y: number) => ({ sx: v.ox + (x - y) * TW / 2, sy: v.oy + (x + y) * TH / 2 });
+/** Coordonnées de grille après rotation. */
+export function rotate(v: IsoView, x: number, y: number): [number, number] {
+  const m = v.n - 1;
+  switch (v.rot & 3) {
+    case 1: return [m - y, x];
+    case 2: return [m - x, m - y];
+    case 3: return [y, m - x];
+    default: return [x, y];
+  }
+}
+function unrotate(v: IsoView, rx: number, ry: number): [number, number] {
+  const m = v.n - 1;
+  switch (v.rot & 3) {
+    case 1: return [ry, m - rx];
+    case 2: return [m - rx, m - ry];
+    case 3: return [m - ry, rx];
+    default: return [rx, ry];
+  }
+}
+
+/** Profondeur d'affichage (ce qui est « devant » est dessiné après). */
+export const depthOf = (v: IsoView, x: number, y: number) => { const [rx, ry] = rotate(v, x, y); return rx + ry; };
+
+export function toScreen(v: IsoView, x: number, y: number) {
+  const [rx, ry] = rotate(v, x, y), c = (v.n - 1) / 2;
+  return { sx: v.ox + (rx - ry) * (TW / 2) * v.z, sy: v.oy + (rx + ry - 2 * c) * (TH / 2) * v.z };
+}
 
 /** Case sous un point de l'écran (null hors de la grille). */
-export function toCell(v: IsoView, px: number, py: number, cols: number, rows: number) {
-  const a = (px - v.ox) / (TW / 2), b = (py - v.oy) / (TH / 2);
-  const x = Math.round((a + b) / 2), y = Math.round((b - a) / 2);
-  return x >= 0 && y >= 0 && x < cols && y < rows ? { x, y } : null;
+export function toCell(v: IsoView, px: number, py: number) {
+  const c = (v.n - 1) / 2;
+  const a = (px - v.ox) / ((TW / 2) * v.z), b = (py - v.oy) / ((TH / 2) * v.z) + 2 * c;
+  const rx = Math.round((a + b) / 2), ry = Math.round((b - a) / 2);
+  if (rx < 0 || ry < 0 || rx >= v.n || ry >= v.n) return null;
+  const [x, y] = unrotate(v, rx, ry);
+  return { x, y };
 }
