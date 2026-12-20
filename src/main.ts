@@ -1,10 +1,13 @@
 import StartGame from './game/main';
 import { initFullscreenButton, setScreenListener } from './game/ui';
-import { crumb, initBugButton, initBugCapture } from './game/bugReport';
+import { crumb, initBugButton, initBugCapture, setReportSender } from './game/bugReport';
+import { REPORT_URL } from './game/reportConfig';
 
 document.addEventListener('DOMContentLoaded', () => {
 
     initBugCapture();
+    // envoi direct vers la feuille Google (réponse illisible depuis le navigateur : on considère l'envoi réussi s'il part)
+    if (REPORT_URL) setReportSender(async r => { await fetch(REPORT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(r) }); return true; });
     setScreenListener(t => crumb(`écran : ${t}`));
     StartGame('game-container');
     initFullscreenButton();
