@@ -40,7 +40,15 @@ for color in ('Blue', 'Yellow', 'Purple'):
     unit(f'lancer_{c}', 320, {'idle': (U + 'Lancer/Lancer_Idle.png', 10, True), 'run': (U + 'Lancer/Lancer_Run.png', 12, True), 'attack': (U + 'Lancer/Lancer_Right_Attack.png', 12, False)}, 1.0, units)
     unit(f'warrior2_{c}', 192, {'idle': (U + 'Warrior/Warrior_Idle.png', 9, True), 'run': (U + 'Warrior/Warrior_Run.png', 12, True), 'attack': (U + 'Warrior/Warrior_Attack1.png', 14, False)}, 1.0, units)
     unit(f'archer2_{c}', 192, {'idle': (U + 'Archer/Archer_Idle.png', 9, True), 'run': (U + 'Archer/Archer_Run.png', 12, True), 'attack': (U + 'Archer/Archer_Shoot.png', 14, False)}, 1.0, units)
+# bâtiments du hameau
+buildings = {}
+os.makedirs(os.path.join(DEST, 'buildings'), exist_ok=True)
+for k, f in {'barracks': 'Barracks', 'archery': 'Archery', 'monastery': 'Monastery', 'house2': 'House2', 'house3': 'House3', 'tower': 'Tower', 'castle2': 'Castle'}.items():
+    im = Image.open(os.path.join(SRC, 'Buildings', 'Blue Buildings', f + '.png')).convert('RGBA'); im = im.crop(im.getbbox())
+    im.save(os.path.join(DEST, 'buildings', k + '.png')); buildings[k] = {'w': im.width, 'h': im.height}
+# bâtiment de chaque lieu du hameau (remplace celui de la version libre)
+places = {'barracks': 'barracks', 'dummy': 'archery', 'alch': 'monastery', 'smith': 'house2', 'pigeon': 'tower'}
 # quel type de combattant prend quelle image (remplace la correspondance par défaut du jeu)
 kinds = {'lame': 'warrior2_blue', 'tank': 'lancer_blue', 'prie': 'monk_blue'}
-json.dump({'units': units, 'kinds': kinds, 'credit': 'Tiny Swords (Pixel Frog) — version actuelle'}, open(os.path.join(DEST, 'manifest.json'), 'w'), indent=1)
+json.dump({'units': units, 'kinds': kinds, 'buildings': buildings, 'places': places, 'credit': 'Tiny Swords (Pixel Frog) — version actuelle'}, open(os.path.join(DEST, 'manifest.json'), 'w'), indent=1)
 print('ok :', len(units), 'personnages ->', DEST)

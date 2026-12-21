@@ -30,7 +30,7 @@ export const DUNGEONS: Record<string, DungeonDef> = {
     icon: "🌲",
     stars: 1,
     res: ["laine", "plume", "herbe", "pierre", "cristal"],
-    desc: "Le donjon d'apprentissage. Bouftors, archers gobelins et chamans.",
+    desc: "Le donjon d'apprentissage. Bouftors, gobelins dynamiteurs et chamans gobelins.",
     rule: "Aucune règle particulière.",
     mobs: ["bouf", "arch", "sham"],
     boss: "Golem ancien (salle 5) · Golem primordial (salle 10)",

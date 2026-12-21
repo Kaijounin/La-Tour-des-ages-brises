@@ -4,7 +4,7 @@ import type { KindDef } from './types';
 
 export const KINDS: Record<string, KindDef> = {
   lame: {
-    name: "Lame",
+    name: "Guerrier",
     cls: "Dégâts",
     emoji: "🗡️",
     hp: 70,
@@ -15,9 +15,9 @@ export const KINDS: Record<string, KindDef> = {
     desc: "Frappe fort au corps à corps et à distance. Fragile."
   },
   tank: {
-    name: "Gardien",
+    name: "Lancier",
     cls: "Tank",
-    emoji: "🛡️",
+    emoji: "🔱",
     hp: 105,
     en: 7,
     pa: 4,
@@ -27,9 +27,9 @@ export const KINDS: Record<string, KindDef> = {
     desc: "Encaisse, provoque les monstres et protège l'équipe."
   },
   prie: {
-    name: "Prêtresse",
-    cls: "Soigneuse",
-    emoji: "✨",
+    name: "Moine",
+    cls: "Soigneur",
+    emoji: "📿",
     hp: 55,
     en: 8,
     pa: 5,
@@ -38,17 +38,8 @@ export const KINDS: Record<string, KindDef> = {
     desc: "Soigne et pose des boucliers. Dégâts modestes."
   },
   bouf: { name: "Bouftor", emoji: "🐑", hp: 26, pa: 4, pm: 3, spells: ["bite"], ai: "melee", xp: 20 },
-  arch: { name: "Gobelin archer", emoji: "🏹", hp: 18, pa: 5, pm: 2, spells: ["arrow"], ai: "ranged", xp: 22 },
-  sham: {
-    name: "Chaman sylvestre",
-    emoji: "🔮",
-    hp: 21,
-    pa: 5,
-    pm: 2,
-    spells: ["mend", "bolt"],
-    ai: "support",
-    xp: 24
-  },
+  arch: { name: "Gobelin dynamiteur", emoji: "🧨", hp: 18, pa: 5, pm: 2, spells: ["arrow"], ai: "ranged", xp: 22 },
+  sham: { name: "Chaman gobelin", emoji: "👺", hp: 21, pa: 5, pm: 2, spells: ["mend", "bolt"], ai: "support", xp: 24 },
   golem: {
     name: "Golem ancien",
     emoji: "🗿",

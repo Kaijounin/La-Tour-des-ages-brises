@@ -35,15 +35,15 @@ export const RECRUITS: Record<number, RecruitDef[]> = {
       rid: "r_brann",
       kind: "tank",
       name: "Brann",
-      title: "Gardien du hameau",
+      title: "Lancier du hameau",
       trait: "rempart",
       cost: { w_bois: 4, w_eau: 2 }
     },
     {
       rid: "r_ilya",
       kind: "prie",
-      name: "Sœur Ilya",
-      title: "Prêtresse errante",
+      name: "Frère Ilya",
+      title: "Moine errant",
       trait: "priere",
       cost: { w_fleur: 4, w_eau: 2 }
     },

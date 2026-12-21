@@ -1,6 +1,6 @@
 // Monde extérieur (étage 1) : le hameau, la récolte, et les portails des donjons.
 // Cliquez une case pour marcher, un bâtiment ou un point de récolte pour vous en approcher et l'utiliser.
-import { spriteOf, TS, UNITS } from '../sprites';
+import { BUILDINGS, PLACE_BUILDING, spriteOf, TS, UNITS } from '../sprites';
 import { TileLayer } from '../tiles';
 import { kindOf, setAmbiance } from '../ambiance';
 import { GameObjects, Scene } from 'phaser';
@@ -17,6 +17,8 @@ import { crumb, setReportContext } from '../bugReport';
 import { startCoop } from '../coopStart';
 import { esc, hideScreen, screenOpen, setMenuButton, showScreen } from '../ui';
 
+/** Nom affiché sous les bâtiments en vue de dessus. */
+const PLACE_NAME: Record<string, string> = { alch: 'Alchimiste', barracks: 'Caserne', smith: 'Forgeron', chest: 'Coffre', pigeon: 'Pigeonnier', dummy: 'Mannequin', board: 'Exploits' };
 const ICON: Record<string, string> = { alch: '⚗️', barracks: '⚔️', smith: '🔨', chest: '📦', board: '📜', rift: '🌀', dummy: '🎯', pigeon: '🕊️' };
 const NAME: Record<string, string> = { alch: "L'Alchimiste", barracks: 'La Caserne', smith: 'Le Forgeron', chest: 'Le Coffre', board: 'Tableau des exploits', rift: 'La Faille', dummy: "Mannequin d'entraînement", pigeon: 'Le Pigeonnier' };
 const NODE_COLOR: Record<string, number> = { herbe: 0x8be37a, champi: 0xff6a5a, fleur: 0xc9b0ff, eau: 0x9ad8ff, bois: 0xa07a4a };
@@ -135,6 +137,23 @@ export class WorldScene extends Scene {
       base.fillStyle(0x000000, 0.25); base.fillEllipse(sx, sy + 2, 40, 18);
       base.fillStyle(col, o.type === 'node' ? 0.5 : 0.85); base.fillEllipse(sx, sy - 2, 34, 15);
       this.props.push(base);
+      // vue de dessus : un vrai bâtiment Tiny Swords à la place de l'icône (sauf ressources, Faille et lieux sans image)
+      const bk = PROJ === 'top' ? PLACE_BUILDING[o.type === 'portal' ? `portal:${o.dg}` : o.type] : undefined;
+      if (bk && this.textures.exists(`b_${bk}`)) {
+        base.clear(); base.fillStyle(0x000000, 0.22); base.fillEllipse(sx, sy + 20 * this.view.z, 70 * this.view.z, 22 * this.view.z);
+        const B = BUILDINGS[bk], k = (bk === 'castle' || bk === 'castle2' ? 0.42 : bk === 'gold' ? 0.75 : 0.6) * this.view.z * (64 / 64);
+        const im = this.add.image(sx, sy + 26 * this.view.z, `b_${bk}`).setOrigin(0.5, 1).setScale(k).setDepth(d);
+        if (o.type === 'portal' && this.lockOf(o)) im.setAlpha(0.5).setTint(0x9a9a9a);
+        this.props.push(im);
+        // petit écriteau sous le bâtiment
+        const name = o.type === 'portal' ? '' : PLACE_NAME[o.type] ?? '';
+        if (name) this.props.push(this.add.text(sx, sy + 28 * this.view.z, name, { fontFamily: 'Alegreya Sans, system-ui, sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#fff3d6', backgroundColor: '#1a120bcc', padding: { x: 5, y: 1 } }).setOrigin(0.5, 0).setDepth(d + 1));
+        if (o.type === 'portal') {
+          const step = o.dg === 'foret' ? '① ' : o.dg === 'marais' ? '② ' : '', locked = !!this.lockOf(o);
+          this.props.push(this.add.text(sx, sy + 26 * this.view.z - B.h * k - 4, `${step}${DUNGEONS[o.dg!].name}${locked ? ' 🔒' : ''}`, { fontFamily: 'Alegreya Sans, system-ui, sans-serif', fontSize: '13px', fontStyle: 'bold', color: locked ? '#b8b8b8' : '#ffe9a8', backgroundColor: '#0b1418cc', padding: { x: 6, y: 3 } }).setOrigin(0.5, 1).setDepth(d + 1));
+        }
+        continue;
+      }
       const icon = o.type === 'node' ? WRES[NODES[o.kind!].res].i : o.type === 'portal' ? DUNGEONS[o.dg!].icon : o.type === 'locked' ? o.icon! : ICON[o.type];
       const t = this.add.text(sx, sy + 4, icon, { fontFamily: 'system-ui, "Segoe UI Emoji", "Apple Color Emoji", sans-serif', fontSize: o.type === 'node' ? '24px' : '32px' }).setOrigin(0.5, 1).setDepth(d);
       this.props.push(t); this.labels.set(o.idx, t);
@@ -155,6 +174,18 @@ export class WorldScene extends Scene {
 
   private refreshNodes() {
     const p = profile(), now = Date.now();
+    // quelques moutons qui paissent près du hameau (décor)
+    if (PROJ === 'top' && this.textures.exists('u_ts_sheep') && p.cur !== 2) {
+      const b = this.world.board, spots: [number, number][] = [];
+      for (let y = 6; y < Math.min(b.rows, 18); y++) for (let x = 0; x < Math.min(b.cols, 12); x++) {
+        const c = b.grid[y][x];
+        if (c.t === 'g' && C.cell(b, x, y) && !this.world.objs.some(o => Math.abs(o.x - x) + Math.abs(o.y - y) < 2) && ((x * 7 + y * 13) % 11 === 0)) spots.push([x, y]);
+      }
+      for (const [x, y] of spots.slice(0, 4)) {
+        const q = toScreen(this.view, x, y), u = TS.sheep;
+        this.props.push(this.add.sprite(q.sx, q.sy + 18 * this.view.z, 'u_ts_sheep').setOrigin(0.5, u.foot / u.h).setScale(this.view.z * 0.9).setDepth(10 + depthOf(this.view, x, y) * 10 + 4).setFlipX((x + y) % 2 === 0).play({ key: 'a_ts_sheep_idle', startFrame: (x + y) % 8 }));
+      }
+    }
     for (const o of this.world.objs) if (o.type === 'node') this.labels.get(o.idx)?.setAlpha(C.nodeReady(p, o.id!, now) ? 1 : 0.3);
   }
 

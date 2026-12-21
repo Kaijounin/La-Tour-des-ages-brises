@@ -87,7 +87,7 @@ export class TitleScene extends Scene {
   private classPicker() {
     this.page = 'class';
     const cards = ['tank', 'prie', 'lame'].map((k, i) => { const K = KINDS[k]; return `<button class="card" data-key data-act="c:${k}" style="width:230px"><div class="ic">${K.emoji}</div><b>${i + 1}. ${esc(K.name)}</b><small>${esc(K.cls ?? '')} — ${esc(K.desc ?? '')}</small><small>${K.spells.map(x => SPELLS[x].icon).join(' ')} · ❤ ${K.hp} PV · ⚡ ${K.en} par tour</small></button>`; }).join('');
-    showScreen(`<h1>Choisissez votre héros</h1><p class="sub">Un héros seul, niveau 1. Rien n'est sauvegardé, mais la partie compte dans les statistiques.</p><div class="cards">${cards}<button class="card" data-key data-act="c:team" style="width:230px"><div class="ic">👥</div><b>4. Équipe de démonstration</b><small>Kael (vous), Brann et Sœur Ilya joués par l'IA.</small></button></div><div class="row"><button class="btn alt" data-back data-act="back">↩ Retour</button></div>`,
+    showScreen(`<h1>Choisissez votre héros</h1><p class="sub">Un héros seul, niveau 1. Rien n'est sauvegardé, mais la partie compte dans les statistiques.</p><div class="cards">${cards}<button class="card" data-key data-act="c:team" style="width:230px"><div class="ic">👥</div><b>4. Équipe de démonstration</b><small>Kael (vous), Brann et Frère Ilya joués par l'IA.</small></button></div><div class="row"><button class="btn alt" data-back data-act="back">↩ Retour</button></div>`,
       act => { if (act === 'back') this.settings(); else this.dungeonPicker(act.slice(2)); });
   }
   private dungeonPicker(solo: string) {

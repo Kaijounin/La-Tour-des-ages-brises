@@ -144,7 +144,7 @@ export function createRoom(o: RoomOptions): { board: Board; order: Entity[] } {
   return { board, order };
 }
 
-/** Salle du tutoriel : carte fixe, le héros en (2, 6), un Bouftor affaibli et un Gobelin archer. */
+/** Salle du tutoriel : carte fixe, le héros en (2, 6), un Bouftor affaibli et un Gobelin dynamiteur. */
 export function createTutoRoom(o: RoomOptions): { board: Board; order: Entity[] } {
   const n = ROOM_SIZE, grid: Cell[][] = [];
   for (let y = 0; y < n; y++) {

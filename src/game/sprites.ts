@@ -18,6 +18,12 @@ const KIND_SPRITE: Record<string, string> = {
 /** Vue de dessus : personnages Tiny Swords (Pixel Frog). Ceux qui manquent gardent leur image isométrique. */
 export interface TsSheet { w: number; h: number; n: number; foot: number; top: number; scale: number; anims: Record<string, [number, number, number, boolean]> }
 export const TS = tsManifest.units as unknown as Record<string, TsSheet>;
+/** Bâtiments (image fixe) et bâtiment de chaque lieu du hameau ; le pack privé peut les remplacer. */
+export const BUILDINGS: Record<string, { w: number; h: number }> = { ...(tsManifest as unknown as { buildings: Record<string, { w: number; h: number }> }).buildings };
+export const PLACE_BUILDING: Record<string, string> = {
+  barracks: 'castle', alch: 'house_purple', smith: 'house_yellow', pigeon: 'tower_blue', chest: 'gold',
+  'portal:foret': 'goblin_house', 'portal:marais': 'goblin_ruin'
+};
 const KIND_TS: Record<string, string> = {
   lame: 'warrior_blue', tank: 'warrior_yellow', prie: 'pawn_blue',
   bouf: 'sheep', arch: 'tnt_red', sham: 'torch_red'
@@ -25,18 +31,30 @@ const KIND_TS: Record<string, string> = {
 /** Clé de texture du sprite d'un type de combattant (préfixe ts_ en vue de dessus), ou undefined. */
 export const spriteOf = (kind: string): string | undefined => (PROJ === 'top' && KIND_TS[kind] ? `ts_${KIND_TS[kind]}` : KIND_SPRITE[kind]);
 
+interface PrivateManifest { units?: Record<string, TsSheet>; kinds?: Record<string, string>; buildings?: Record<string, { w: number; h: number }>; places?: Record<string, string> }
+let privateManifest: PrivateManifest | null = null;
+/** Cherche le manifeste des images privées avant le lancement du jeu (absent en local : rien ne change). */
+export async function loadPrivateManifest() {
+  try {
+    const r = await fetch('assets/private/manifest.json', { cache: 'no-cache' });
+    if (r.ok && (r.headers.get('content-type') ?? '').includes('json')) privateManifest = await r.json();
+  } catch { /* pas d'images privées */ }
+}
+
 /** À appeler dans le preload de la première scène. */
 export function preloadSprites(scene: Scene) {
   for (const [k, u] of Object.entries(UNITS)) scene.load.spritesheet(`u_${k}`, `assets/units/${k}.png`, { frameWidth: u.w, frameHeight: u.h });
   scene.load.spritesheet('tiles', 'assets/tiles.png', { frameWidth: 32, frameHeight: 32 });
   for (const [k, u] of Object.entries(TS)) scene.load.spritesheet(`u_ts_${k}`, `assets/ts/units/${k}.png`, { frameWidth: u.w, frameHeight: u.h });
   // images de la version actuelle de Tiny Swords : présentes seulement sur le site publié (dépôt privé), facultatives
-  scene.load.json('priv_manifest', 'assets/private/manifest.json');
-  scene.load.once('filecomplete-json-priv_manifest', (_k: string, _t: string, data: { units?: Record<string, TsSheet>; kinds?: Record<string, string> }) => {
-    if (!data?.units) return;
+  const data = privateManifest;
+  if (data?.units) {
+    for (const [k, b] of Object.entries(data.buildings ?? {})) { BUILDINGS[k] = b; scene.load.image(`b_${k}`, `assets/private/buildings/${k}.png`); }
+    Object.assign(PLACE_BUILDING, data.places ?? {});
     for (const [k, u] of Object.entries(data.units)) { TS[k] = u; scene.load.spritesheet(`u_ts_${k}`, `assets/private/units/${k}.png`, { frameWidth: u.w, frameHeight: u.h }); }
     Object.assign(KIND_TS, data.kinds ?? {});
-  });
+  }
+  for (const k of Object.keys(BUILDINGS)) scene.load.image(`b_${k}`, `assets/ts/buildings/${k}.png`);
   scene.load.spritesheet('ts_flat', 'assets/ts/flat.png', { frameWidth: 64, frameHeight: 64 });
   scene.load.image('ts_water', 'assets/ts/water.png');
   scene.load.spritesheet('ts_foam', 'assets/ts/foam.png', { frameWidth: 192, frameHeight: 192 });

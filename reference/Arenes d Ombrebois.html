@@ -301,7 +301,7 @@ h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(36px,8vw,66px);li
       <div class="setrow"><span>⏩ Accélérer les parties (×2,5)</span><button class="tog" id="setFast"></button></div>
       <button class="btn lock setbtn" id="bStats">📊 Historique et analyse des parties</button>
       <details class="setdet"><summary>❔ Aide et commandes</summary><div class="help" style="text-align:left">
-      <b>⚡ Énergie</b> : 8 ⚡ par tour, à dépenser comme vous voulez. 1 ⚡ par case, le coût du sort pour attaquer. Jusqu'à 2 ⚡ non utilisés sont gardés pour le tour suivant. Chaque sort a un nombre de lancers limité par tour. Les monstres utilisent la même règle.<br><b>🏰 Donjons</b> : 10 salles, un boss en salle 5, un boss final en salle 10. Battez-le pour la victoire, puis continuez en mode sans fin si vous voulez.<br><b>👥 Mode Héros</b> : dirigez un Gardien 🛡️, une Prêtresse ✨ et une Lame 🗡️. Chacun joue à son tour avec sa propre énergie. Un héros tombé revient à la vague suivante.<br><b>🔮 Intentions</b> : chaque monstre affiche ce qu'il fera au prochain tour. Survolez-le pour voir son trajet et sa cible, puis esquivez !<br><b>Souris / tactile</b> : cliquez une case verte pour vous déplacer, un sort puis une cible pour attaquer.<br>
+      <b>⚡ Énergie</b> : 8 ⚡ par tour, à dépenser comme vous voulez. 1 ⚡ par case, le coût du sort pour attaquer. Jusqu'à 2 ⚡ non utilisés sont gardés pour le tour suivant. Chaque sort a un nombre de lancers limité par tour. Les monstres utilisent la même règle.<br><b>🏰 Donjons</b> : 10 salles, un boss en salle 5, un boss final en salle 10. Battez-le pour la victoire, puis continuez en mode sans fin si vous voulez.<br><b>👥 Mode Héros</b> : dirigez un Lancier 🔱, un Moine 📿 et un Guerrier 🗡️. Chacun joue à son tour avec sa propre énergie. Un héros tombé revient à la vague suivante.<br><b>🔮 Intentions</b> : chaque monstre affiche ce qu'il fera au prochain tour. Survolez-le pour voir son trajet et sa cible, puis esquivez !<br><b>Souris / tactile</b> : cliquez une case verte pour vous déplacer, un sort puis une cible pour attaquer.<br>
       Sur mobile : touchez une fois pour prévisualiser, une seconde fois pour confirmer.<br>
       <b>🔎 Fiches</b> : <b>clic droit</b> (appui long sur mobile, <kbd>F</kbd> au clavier) sur une case, un monstre ou un élément du décor pour ouvrir sa fiche détaillée.<br><b>Caméra</b> : glisser pour déplacer · molette / pincer pour zoomer · <kbd>R</kbd>/<kbd>Maj+R</kbd> ou ⟲ ⟳ pour pivoter · <kbd>+</kbd> <kbd>−</kbd> zoom · <kbd>C</kbd> recentrer<br>
       <b>Clavier</b> : <kbd>↑↓←→</kbd>/<kbd>ZQSD</kbd> curseur · <kbd>Entrée</kbd> valider · <kbd>1</kbd>–<kbd>5</kbd> sorts · <kbd>Tab</kbd> cible suivante · <kbd>Échap</kbd> annuler · <kbd>E</kbd> fin du tour · <kbd>I</kbd> plans ennemis · <kbd>M</kbd> son
@@ -478,7 +478,7 @@ h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(36px,8vw,66px);li
       <div><b>🌟 Niveaux</b>Les monstres donnent de l'XP. À chaque niveau, choisissez une statistique ; tous les 3 niveaux, un nouveau sort propre à votre classe.</div>
       <div><b>⚒️ Atelier</b>Entre deux salles, fabriquez de l'équipement avec le butin. Refabriquer un objet l'améliore jusqu'à ★★★, et la Fusion combine deux objets.</div>
       <div><b>🎒 Consommables</b>Potions, bombes, élixirs : ils apparaissent en vert à côté de vos sorts.</div>
-      <div><b>👥 Mode Héros</b>Dirigez un Gardien 🛡️ (tank), une Prêtresse ✨ (soins) et une Lame 🗡️ (dégâts) à la fois.</div>
+      <div><b>👥 Mode Héros</b>Dirigez un Lancier 🔱 (tank), un Moine 📿 (soins) et un Guerrier 🗡️ (dégâts) à la fois.</div>
       <div><b>🔮 Conseil</b>Lisez toujours les intentions des monstres avant de finir votre tour : une bonne case vaut mieux qu'un bon sort.</div>
     </div>
     <div class="modes" style="margin-top:18px">
@@ -653,10 +653,10 @@ const SPELLS = {
   bless:{perTurn:1, name:'Bénédiction', icon:'🌟', cost:4, minR:0, maxR:4, cd:2, heal:[8,11], area:{t:'circle',r:1}, fx:'heal', target:'cell', desc:'Soigne tous les alliés dans la zone. Recharge : 2 tours.'},
   aegis:{perTurn:1, name:'Égide', icon:'🔆', cost:2, minR:0, maxR:5, cd:2, shield:[10,14], fx:'shield', target:'ally', desc:'Bouclier de 10–14 PV sur un allié jusqu\'à votre prochain tour. Recharge : 2 tours.'},
   // --- Gardien ---
-  swap:  {perTurn:1, name:'Interposition', icon:'🔄', cost:2, minR:1, maxR:4, cd:2, effect:'swap', fx:'shield', target:'ally', desc:'Échange votre place avec un allié et gagnez un bouclier de 10 PV. Parfait pour sortir la Prêtresse d\'un encerclement.'},
+  swap:  {perTurn:1, name:'Interposition', icon:'🔄', cost:2, minR:1, maxR:4, cd:2, effect:'swap', fx:'shield', target:'ally', desc:'Échange votre place avec un allié et gagnez un bouclier de 10 PV. Parfait pour sortir le Moine d\'un encerclement.'},
   guard: {perTurn:1, name:'Protection', icon:'🤝', cost:2, minR:1, maxR:3, cd:2, effect:'guard', fx:'shield', target:'ally', desc:'Jusqu\'à votre prochain tour, vous encaissez la moitié des dégâts subis par cet allié.'},
   defi:  {perTurn:1, name:'Défi', icon:'🗯️', cost:4, minR:0, maxR:0, cd:3, area:{t:'circle',r:2}, effect:'taunt', fx:'taunt', target:'self', desc:'Provoque tous les ennemis à 2 cases ou moins. Recharge : 3 tours.'},
-  // --- Prêtresse ---
+  // --- Moine ---
   hymn:  {perTurn:1, name:'Hymne de force', icon:'🎶', cost:2, minR:0, maxR:5, cd:2, effect:'rage', buff:.35, fx:'heal', target:'ally', desc:'Un allié inflige +35 % de dégâts jusqu\'à votre prochain tour.'},
   regen: {perTurn:1, name:'Régénération', icon:'⏳', cost:3, minR:0, maxR:5, cd:2, effect:'hot', fx:'heal', target:'ally', desc:'L\'allié récupère 7 PV au début de chacun de ses 3 prochains tours.'},
   roots: {perTurn:1, name:'Racines', icon:'🌿', cost:3, minR:1, maxR:5, los:true, cd:2, effect:'root', fx:'roots', target:'enemy', desc:'Immobilise un ennemi : il ne pourra pas se déplacer à son prochain tour (il peut encore attaquer à portée).'},
@@ -684,7 +684,7 @@ const SPELLS = {
   vial: {perTurn:1, item:true, name:'Fiole de pierre', icon:'🔰', cost:1, minR:0, maxR:0, shield:[20,20], fx:'shield', target:'self', desc:'Bouclier de 20 PV jusqu\'à votre prochain tour.'},
   heal: {perTurn:1, name:'Second souffle', icon:'💚', cost:2, minR:0, maxR:0, cd:4, heal:[12,16], fx:'heal', target:'self', desc:'Vous soigne. Recharge : 4 tours.'},
   bite: {perTurn:2, name:'Morsure', cost:4, minR:1, maxR:1, dmg:[6,9], fx:'slash', target:'enemy'},
-  arrow:{perTurn:2, name:'Tir', cost:3, minR:2, maxR:5, los:true, dmg:[5,8], fx:'arrow', target:'enemy'},
+  arrow:{perTurn:2, name:'Dynamite', cost:3, minR:2, maxR:5, los:true, dmg:[5,8], fx:'arrow', target:'enemy'},
   bolt: {perTurn:2, name:'Éclair', cost:3, minR:1, maxR:4, dmg:[4,7], fx:'bolt', target:'enemy'},
   mend: {perTurn:1, name:'Soin', cost:2, minR:0, maxR:3, cd:2, heal:[7,11], fx:'heal', target:'ally'},
   smash:{perTurn:2, name:'Écrasement', cost:4, minR:1, maxR:1, dmg:[11,15], fx:'slash', target:'enemy'},
@@ -692,12 +692,12 @@ const SPELLS = {
 };
 for(const k in SPELLS) SPELLS[k].id = k;
 const KINDS = {
-  lame: {name:'Lame', cls:'Dégâts', emoji:'🗡️', hp:70, en:8, pa:5, pm:3, spells:['slash','fire','leap','quake','exec'], desc:'Frappe fort au corps à corps et à distance. Fragile.'},
-  tank: {name:'Gardien', cls:'Tank', emoji:'🛡️', hp:105, en:7, pa:4, pm:3, spells:['bash','taunt','wall','charge'], size:1.06, desc:'Encaisse, provoque les monstres et protège l\'équipe.'},
-  prie: {name:'Prêtresse', cls:'Soigneuse', emoji:'✨', hp:55, en:8, pa:5, pm:3, spells:['smite','cure','bless','aegis'], desc:'Soigne et pose des boucliers. Dégâts modestes.'},
+  lame: {name:'Guerrier', cls:'Dégâts', emoji:'🗡️', hp:70, en:8, pa:5, pm:3, spells:['slash','fire','leap','quake','exec'], desc:'Frappe fort au corps à corps et à distance. Fragile.'},
+  tank: {name:'Lancier', cls:'Tank', emoji:'🔱', hp:105, en:7, pa:4, pm:3, spells:['bash','taunt','wall','charge'], size:1.06, desc:'Encaisse, provoque les monstres et protège l\'équipe.'},
+  prie: {name:'Moine', cls:'Soigneur', emoji:'📿', hp:55, en:8, pa:5, pm:3, spells:['smite','cure','bless','aegis'], desc:'Soigne et pose des boucliers. Dégâts modestes.'},
   bouf: {name:'Bouftor', emoji:'🐑', hp:26, pa:4, pm:3, spells:['bite'], ai:'melee', xp:20},
-  arch: {name:'Gobelin archer', emoji:'🏹', hp:18, pa:5, pm:2, spells:['arrow'], ai:'ranged', xp:22},
-  sham: {name:'Chaman sylvestre', emoji:'🔮', hp:21, pa:5, pm:2, spells:['mend','bolt'], ai:'support', xp:24},
+  arch: {name:'Gobelin dynamiteur', emoji:'🧨', hp:18, pa:5, pm:2, spells:['arrow'], ai:'ranged', xp:22},
+  sham: {name:'Chaman gobelin', emoji:'👺', hp:21, pa:5, pm:2, spells:['mend','bolt'], ai:'support', xp:24},
   golem:{name:'Golem ancien', emoji:'🗿', hp:95, pa:7, pm:2, spells:['stomp','smash'], ai:'melee', size:1.35, boss:true, xp:120},
   w_golem:{name:'Gardien · forme de Golem', emoji:'🗿', hp:150, pa:7, pm:2, spells:['stomp','smash'], ai:'melee', size:1.6, boss:true, xp:150, draw:'golem', next:'w_toad', info:'🌀 Première forme du Gardien des Âges. À sa chute, il renaît en Crapaud-roi.'},
   w_toad:{name:'Gardien · forme de Crapaud-roi', emoji:'👑', hp:140, pa:6, pm:2, spells:['tongue','belly'], ai:'melee', size:1.6, boss:true, xp:150, draw:'toad', next:'w_hydra', summon:['tadpole','tadpole'], info:'🌀 Deuxième forme : vous attire à lui et appelle des têtards. À sa chute, il renaît en Hydre.'},
@@ -833,7 +833,7 @@ const DUNGEONS = {
     desc:'Un combat guidé pour apprendre les bases.', rule:'', mobs:['bouf','arch'], boss:'—',
     theme:{gH:88, gS:44, gL:33, bg:['#1c3a3a','#0d1f24','#050b0e'], fly:'230,255,140', tree:'oak', water:198, skirt:25}},
   foret: {name:'Forêt d\'Ombrebois', icon:'🌲', stars:1, res:['laine','plume','herbe','pierre','cristal'],
-    desc:'Le donjon d\'apprentissage. Bouftors, archers gobelins et chamans.', rule:'Aucune règle particulière.',
+    desc:'Le donjon d\'apprentissage. Bouftors, gobelins dynamiteurs et chamans gobelins.', rule:'Aucune règle particulière.',
     mobs:['bouf','arch','sham'], boss:'Golem ancien (salle 5) · Golem primordial (salle 10)',
     theme:{gH:88, gS:44, gL:33, bg:['#1c3a3a','#0d1f24','#050b0e'], fly:'230,255,140', tree:'oak', water:198, skirt:25}},
   gardien: {name:'Antre du Gardien', icon:'🌀', stars:3, rooms:1, hidden:true, res:['laine','plume','herbe','pierre','cristal'],
@@ -1634,7 +1634,7 @@ function intentText(e){
 }
 function intentIcon(it){
   if(!it) return null;
-  if(it.kind==='attack') return it.sp.fx==='arrow' ? '🏹' : it.sp.fx==='bolt' ? '⚡' : it.sp.area ? '💥' : '⚔️';
+  if(it.kind==='attack') return it.sp.fx==='arrow' ? '🧨' : it.sp.fx==='bolt' ? '⚡' : it.sp.area ? '💥' : '⚔️';
   return it.kind==='heal' ? '💚' : it.kind==='summon' ? '🐣' : it.kind==='move' ? '👣' : '💤';
 }
 function updateThreat(){
@@ -2319,8 +2319,8 @@ $('#aiBtn').addEventListener('click', ()=>{ initAudio(); toggleAI(); });
 /* --- héros persistants : le héros unique et ses recrues --- */
 let runPersist = false;
 const RECRUITS = {
-  1: [ {rid:'r_brann', kind:'tank', name:'Brann', title:'Gardien du hameau', trait:'rempart', cost:{w_bois:4, w_eau:2}},
-       {rid:'r_ilya', kind:'prie', name:'Sœur Ilya', title:'Prêtresse errante', trait:'priere', cost:{w_fleur:4, w_eau:2}},
+  1: [ {rid:'r_brann', kind:'tank', name:'Brann', title:'Lancier du hameau', trait:'rempart', cost:{w_bois:4, w_eau:2}},
+       {rid:'r_ilya', kind:'prie', name:'Frère Ilya', title:'Moine errant', trait:'priere', cost:{w_fleur:4, w_eau:2}},
        {rid:'r_vex', kind:'lame', name:'Vex', title:'Lame sans maître', trait:'opportun', cost:{w_champi:3, w_herbe:3}} ],
   2: [ {rid:'r_k7', kind:'tank', name:'Unité K-7', emoji:'🤖', title:'Androïde de sécurité · an 2147', trait:'blindage', cost:{w_bois:6, w_eau:3}},
        {rid:'r_nyx', kind:'prie', name:'Docteure Nyx', emoji:'💉', title:'Technomédic · an 2147', trait:'nanobots', cost:{w_fleur:6, w_eau:3}},
@@ -2664,13 +2664,13 @@ const TUTO_STEPS = [
   {t:'Votre <b>énergie ⚡</b> (en bas à gauche) sert à tout : <b>1 ⚡ par case</b> parcourue, et chaque sort coûte le nombre indiqué sur sa <b>pastille jaune</b>. Vous avez 8 ⚡ par tour, à dépenser comme vous voulez.', next:true, hl:'#res'},
   {t:'Déplacez-vous sur la case marquée <b>⭐</b> : cliquez dessus (sur mobile, touchez-la deux fois). Le coût s\'affiche au-dessus du chemin.', cell:TUTO_STAR, done:()=>hero.x===TUTO_STAR.x && hero.y===TUTO_STAR.y},
   {t:'Les monstres <b>annoncent leur prochain tour</b> ! Survolez (ou touchez) le <b>Bouftor 🐑</b> : sa bulle et ses pointillés montrent où il ira et qui il frappera.', mob:'bouf', next:true, done:()=>tuto.f.hoverBouf},
-  {t:'<b>Attaque à distance</b> : choisissez <b>🔥 Flèche ardente</b> (touche 2), puis cliquez sur le <b>Gobelin archer 🏹</b>. Les cases bleues montrent la portée. Il faut une <b>ligne de vue</b> dégagée (pas de rocher ni d\'arbre entre vous).', mob:'arch', hl:'.sp[data-i="1"]', done:()=>tuto.f.fire},
+  {t:'<b>Attaque à distance</b> : choisissez <b>🔥 Flèche ardente</b> (touche 2), puis cliquez sur le <b>Gobelin dynamiteur 🧨</b>. Les cases bleues montrent la portée. Il faut une <b>ligne de vue</b> dégagée (pas de rocher ni d\'arbre entre vous).', mob:'arch', hl:'.sp[data-i="1"]', done:()=>tuto.f.fire},
   {t:'Votre énergie est presque vide. <b>Terminez votre tour</b> (bouton « Fin du tour » ou touche E). L\'énergie non dépensée, jusqu\'à 2 ⚡, est gardée pour le tour suivant.', hl:'#end', done:()=>tuto.f.endturn},
   {t:'Les monstres jouent… regardez : ils font exactement ce que leurs bulles annonçaient.', done:()=>tuto.f.turn2},
   {t:'<b>Corps à corps</b> : <b>⚔️ Entaille</b> (touche 1) frappe une case adjacente. Approchez-vous du Bouftor si besoin, puis frappez-le.', mob:'bouf', hl:'.sp[data-i="0"]', done:()=>tuto.f.slash || !(tMob('bouf')||{}).alive},
   {t:'Le Bouftor est affaibli : un <b>💀</b> apparaît au-dessus des monstres sous 40 % de PV. <b>💀 Exécution</b> (touche 5) leur inflige ×2,5 dégâts et vous <b>rend 2 ⚡</b> si elle tue ! (Pas de 💀 ? Frappez encore avec Entaille.)', mob:'bouf', hl:'.sp[data-i="4"]', done:()=>!(tMob('bouf')||{}).alive},
   {t:'<b>Les objets</b> : la <b>🧪 Potion de soin</b> (bouton vert) rend 25 PV pour 1 ⚡. Buvez-la maintenant (cliquez le bouton, puis sur votre héros). Si vous n\'avez plus d\'énergie, finissez votre tour d\'abord.', hl:'.sp.cons', done:()=>tuto.f.potion},
-  {t:'Dernière étape : <b>achevez le Gobelin archer</b> ! Astuce : survolez-le pour voir s\'il compte reculer, et gardez de l\'énergie pour le poursuivre.', mob:'arch', done:()=>!(tMob('arch')||{}).alive}
+  {t:'Dernière étape : <b>achevez le Gobelin dynamiteur</b> ! Astuce : survolez-le pour voir s\'il compte reculer, et gardez de l\'énergie pour le poursuivre.', mob:'arch', done:()=>!(tMob('arch')||{}).alive}
 ];
 function tutoStart(){ tuto = {i:0, f:{}}; bag.potion = 1; bagOwn.potion = [-1]; $('#tuto').classList.add('on'); tutoRender(); }
 function tutoStop(){ tuto = null; $('#tuto').classList.remove('on'); document.querySelectorAll('.tuto-hl').forEach(x=>x.classList.remove('tuto-hl')); }
@@ -3169,7 +3169,7 @@ const TERRAIN = {
   r:{n:()=>'Rocher', i:'🪨', d:['<b>Infranchissable.</b>','<b>Bloque la ligne de vue</b> : impossible de tirer à travers.','Un ennemi repoussé contre lui subit des dégâts de choc.']},
   t:{n:()=>dungeon==='marais'?'Arbre mort':'Arbre', i:'🌳', d:['<b>Infranchissable.</b>','<b>Bloque la ligne de vue.</b>','Devient translucide quand il cache un personnage.']}
 };
-const STAT_LABELS = {lame:'Lame', tank:'Gardien', prie:'Prêtresse'};
+const STAT_LABELS = {lame:'Guerrier', tank:'Lancier', prie:'Moine'};
 function spellLine(c, sid){
   const sp = SPELLS[sid]; if(!sp) return '';
   const mul = (c.dmgMul||1) + (c.buff||0), R2 = spellRange(c, sp);
@@ -3437,7 +3437,7 @@ $('#bClr').addEventListener('click', ()=>{
   setTimeout(()=>{ if(Date.now()-clrArm>=2900) $('#bClr').textContent='🗑️ Effacer'; }, 3000);
 });
 const SP_NAMES = new Proxy({}, {get:(_,k)=>SPELLS[k] ? `${SPELLS[k].icon} ${SPELLS[k].name}` : undefined, has:(_,k)=>!!SPELLS[k], ownKeys:()=>[], getOwnPropertyDescriptor:()=>undefined});
-const KIND_NAMES = {bouf:'🐑 Bouftor', arch:'🏹 Gobelin archer', sham:'🔮 Chaman', golem:'🗿 Golem'};
+const KIND_NAMES = {bouf:'🐑 Bouftor', arch:'🧨 Gobelin dynamiteur', sham:'👺 Chaman gobelin', golem:'🗿 Golem'};
 function analyze(games){
   // une partie abandonnée : la vague en cours n'est pas comptée
   const T = games.flatMap(g=>g.turns.filter(t=>!(g.result==='abandon' && t.w===g.wave))), nT = T.length || 1, nG = games.length;

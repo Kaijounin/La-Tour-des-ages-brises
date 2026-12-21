@@ -191,7 +191,7 @@ export const SPELLS: Record<string, SpellDef> = {
     effect: "swap",
     fx: "shield",
     target: "ally",
-    desc: "Échange votre place avec un allié et gagnez un bouclier de 10 PV. Parfait pour sortir la Prêtresse d'un encerclement."
+    desc: "Échange votre place avec un allié et gagnez un bouclier de 10 PV. Parfait pour sortir le Moine d'un encerclement."
   },
   guard: {
     perTurn: 1,
@@ -517,7 +517,17 @@ export const SPELLS: Record<string, SpellDef> = {
     desc: "Vous soigne. Recharge : 4 tours."
   },
   bite: { perTurn: 2, name: "Morsure", cost: 4, minR: 1, maxR: 1, dmg: [6, 9], fx: "slash", target: "enemy" },
-  arrow: { perTurn: 2, name: "Tir", cost: 3, minR: 2, maxR: 5, los: true, dmg: [5, 8], fx: "arrow", target: "enemy" },
+  arrow: {
+    perTurn: 2,
+    name: "Dynamite",
+    cost: 3,
+    minR: 2,
+    maxR: 5,
+    los: true,
+    dmg: [5, 8],
+    fx: "arrow",
+    target: "enemy"
+  },
   bolt: { perTurn: 2, name: "Éclair", cost: 3, minR: 1, maxR: 4, dmg: [4, 7], fx: "bolt", target: "enemy" },
   mend: { perTurn: 1, name: "Soin", cost: 2, minR: 0, maxR: 3, cd: 2, heal: [7, 11], fx: "heal", target: "ally" },
   smash: { perTurn: 2, name: "Écrasement", cost: 4, minR: 1, maxR: 1, dmg: [11, 15], fx: "slash", target: "enemy" },

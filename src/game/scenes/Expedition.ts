@@ -181,7 +181,7 @@ export class ExpeditionScene extends Scene {
     };
     const hero = mk('lame', 'Kael', false, undefined, 'tenace');
     this.applyAuto(hero);
-    return [hero, mk('tank', 'Brann', true, 'protecteur', 'rempart'), mk('prie', 'Sœur Ilya', true, 'soutien', 'priere')];
+    return [hero, mk('tank', 'Brann', true, 'protecteur', 'rempart'), mk('prie', 'Frère Ilya', true, 'soutien', 'priere')];
   }
 
   /** Animations accélérées ×2,5 (touche V), retenu d'une partie à l'autre. */

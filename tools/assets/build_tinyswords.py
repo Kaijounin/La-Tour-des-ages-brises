@@ -56,7 +56,16 @@ def main():
     deco = Image.new('RGBA', (64 * 18, 64))
     for i in range(18): deco.alpha_composite(L(f'Deco/{i + 1:02d}.png'), (i * 64, 0))
     deco.save(f'{OUT}/deco.png')
-    json.dump({'units': units}, open(os.path.join(HERE, '..', '..', 'src', 'game', 'ts.generated.json'), 'w'), indent=1)
+    # bâtiments (une image chacun, coupée au plus juste)
+    B = 'Factions/Knights/Buildings/'; GB = 'Factions/Goblins/Buildings/'
+    blds = {'castle': B + 'Castle/Castle_Blue.png', 'house_purple': B + 'House/House_Purple.png', 'house_yellow': B + 'House/House_Yellow.png',
+            'house_red': B + 'House/House_Red.png', 'tower_blue': B + 'Tower/Tower_Blue.png', 'goblin_house': GB + 'Wood_House/Goblin_House.png',
+            'goblin_ruin': GB + 'Wood_Tower/Wood_Tower_Destroyed.png', 'gold': 'Resources/Resources/G_Idle.png', 'mine': 'Resources/Gold Mine/GoldMine_Active.png'}
+    buildings = {}
+    os.makedirs(f'{OUT}/buildings', exist_ok=True)
+    for k, path in blds.items():
+        im = L(path); im = im.crop(im.getbbox()); im.save(f'{OUT}/buildings/{k}.png'); buildings[k] = {'w': im.width, 'h': im.height}
+    json.dump({'units': units, 'buildings': buildings}, open(os.path.join(HERE, '..', '..', 'src', 'game', 'ts.generated.json'), 'w'), indent=1)
     print('ok :', len(units), 'personnages')
 
 if __name__ == '__main__': main()
