@@ -3,7 +3,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { Cell } from '../core';
 import type { DungeonTheme } from '../data/types';
-import { depthOf, toScreen, type IsoView } from './iso';
+import { depthOf, PROJ, toScreen, type IsoView } from './iso';
 import { tileFrame } from './sprites';
 
 /** Teintes par ambiance : la forêt garde les couleurs d'origine, le marais s'assombrit, la Faille vire au violet. */
@@ -14,14 +14,15 @@ function tints(th: DungeonTheme, marsh: boolean) {
 }
 
 export class TileLayer {
-  private imgs: GameObjects.Image[] = [];
-  constructor(private scene: Scene) {}
+  imgs: (GameObjects.Image | GameObjects.Sprite | GameObjects.TileSprite | GameObjects.Graphics)[] = [];
+  constructor(public scene: Scene) {}
 
   clear() { for (const i of this.imgs) i.destroy(); this.imgs = []; }
 
   /** Redessine tout le sol. `deco` : dessiner aussi arbres et rochers (sinon la scène s'en charge). */
   draw(v: IsoView, grid: Cell[][], th: DungeonTheme, opts: { marsh?: boolean; marshAt?: (c: Cell) => boolean; deco?: boolean; depthBase?: number } = {}) {
     this.clear();
+    if (PROJ === 'top') return this.drawTop(v, grid, th, opts);
     if (!this.scene.textures.exists('tiles')) return false;
     const n = grid.length, k = 2 * v.z;
     // ordre du peintre : de l'arrière vers l'avant selon la rotation courante
@@ -63,6 +64,78 @@ export class TileLayer {
     return true;
   }
 }
+
+export interface TopOpts { marsh?: boolean; marshAt?: (c: Cell) => boolean; deco?: boolean; depthBase?: number }
+
+/** Vue de dessus (Tiny Swords) : île d'herbe auto-tuilée sur l'eau, écume, plaques de sable, arbres animés. */
+TileLayer.prototype.drawTop = function (this: TileLayer, v: IsoView, grid: Cell[][], th: DungeonTheme, opts: TopOpts = {}) {
+  const sc = this.scene, imgs = this.imgs;
+  if (!sc.textures.exists('ts_flat')) return false;
+  const n = grid.length, z = v.z, C = 64 * z;
+  const at = (x: number, y: number) => (x >= 0 && y >= 0 && y < n && x < n ? grid[y][x] : null);
+  const land = (x: number, y: number) => { const c = at(x, y); return !!c && c.t !== 'w' && c.t !== 'v'; };
+  const sand = (x: number, y: number) => { const c = at(x, y); return !!c && (c.t === 'd' || c.t === 'm'); };
+  const neon = th.tree === 'neon';
+  const tintOf = (c: Cell) => (neon ? 0xb7a2f0 : opts.marsh || opts.marshAt?.(c) ? 0x9aa87a : 0xffffff);
+  // eau sur tout le plateau et une marge autour
+  const mid = toScreen(v, (n - 1) / 2, (n - 1) / 2), span = (n + 6) * 64;
+  const wat = sc.add.tileSprite(mid.sx, mid.sy, span, span, 'ts_water').setScale(z).setDepth(-14);
+  if (neon) wat.setTint(0x6a58b0); else if (opts.marsh) wat.setTint(0x7f9e8a);
+  imgs.push(wat);
+  // auto-tuile 3×3 : colonne et ligne selon les voisins (3 = bande d'une seule case)
+  const frameFor = (x: number, y: number, isIn: (x: number, y: number) => boolean, base: number) => {
+    const Lf = isIn(x - 1, y), R = isIn(x + 1, y), U = isIn(x, y - 1), D = isIn(x, y + 1);
+    const col = Lf && R ? 1 : R ? 0 : Lf ? 2 : 3, row = U && D ? 1 : D ? 0 : U ? 2 : 3;
+    return row * 10 + base + col;
+  };
+  // la rotation de la vue change le sens des voisins à l'écran : on raisonne en coordonnées affichées
+  const scr = (x: number, y: number) => toScreen(v, x, y);
+  const nb = (x: number, y: number, dx: number, dy: number) => {
+    // voisin situé à (dx, dy) à l'écran
+    const p = scr(x, y);
+    for (const [ax, ay] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as [number, number][]) {
+      const q = scr(ax, ay);
+      if (Math.round((q.sx - p.sx) / C) === dx && Math.round((q.sy - p.sy) / C) === dy) return [ax, ay] as [number, number];
+    }
+    return [x + dx, y + dy] as [number, number];
+  };
+  const viewMask = (x: number, y: number, isIn: (x: number, y: number) => boolean) => (dx: number, dy: number) => { const [a, b] = nb(x, y, dx, dy); return isIn(a, b); };
+  const frameView = (x: number, y: number, isIn: (x: number, y: number) => boolean, base: number) => {
+    const m = viewMask(x, y, isIn);
+    return frameFor(0, 0, (a, b) => m(a, b), base);
+  };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    if (!land(x, y)) continue;
+    const c = grid[y][x], p = scr(x, y);
+    // écume sous les bords de l'île
+    if (!land(x + 1, y) || !land(x - 1, y) || !land(x, y + 1) || !land(x, y - 1)) {
+      const f = sc.add.sprite(p.sx, p.sy, 'ts_foam', 0).setScale(z).setDepth(-13).play({ key: 'a_ts_foam', startFrame: (x * 3 + y) % 8 });
+      if (neon) f.setTint(0xc8b8ff);
+      imgs.push(f);
+    }
+    imgs.push(sc.add.image(p.sx, p.sy, 'ts_flat', frameView(x, y, land, 0)).setScale(z).setDepth(-12).setTint(c.t === 'p' ? 0xc080e0 : tintOf(c)));
+    if (sand(x, y)) imgs.push(sc.add.image(p.sx, p.sy, 'ts_flat', frameView(x, y, sand, 5)).setScale(z).setDepth(-11).setTint(c.t === 'm' ? 0xa07a58 : neon ? 0x9a8ad0 : 0xffffff));
+    const val = (c.v as number) ?? 0.5;
+    if (c.t === 'g' && !neon && val > 0.84) imgs.push(sc.add.image(p.sx + (val - 0.9) * 200 * z, p.sy, 'ts_deco', val > 0.95 ? 6 : val > 0.9 ? 0 : 9).setScale(z * 0.8).setDepth(-9).setTint(tintOf(c)));
+    if (opts.deco && (c.t === 't' || c.t === 'r')) {
+      const d = (opts.depthBase ?? 1000) + depthOf(v, x, y) * 10 - 1;
+      if (c.t === 't' && !neon) {
+        const t = sc.add.sprite(p.sx, p.sy + 26 * z, 'ts_tree', 0).setOrigin(0.5, 0.86).setScale(z * 0.9).setDepth(d).play({ key: 'a_ts_tree', startFrame: (x + y) % 4 });
+        if (opts.marsh || opts.marshAt?.(c)) t.setTint(0x7d8a6a);
+        imgs.push(t);
+      } else {
+        imgs.push(sc.add.image(p.sx, p.sy + 14 * z, 'ts_deco', c.t === 't' ? 8 : val > 0.6 ? 5 : 4).setOrigin(0.5, 0.8).setScale(z * (c.t === 't' ? 1.3 : 1.5)).setDepth(d).setTint(neon ? 0xb39aff : 0xffffff));
+      }
+    }
+  }
+  // quadrillage discret pour la lecture tactique
+  const g = sc.add.graphics().setDepth(-8); g.lineStyle(1, 0x1e2a12, 0.28);
+  const o = scr(0, 0), h = C / 2;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (land(x, y)) { const p = scr(x, y); g.strokeRect(p.sx - h, p.sy - h, C, C); }
+  void o; imgs.push(g);
+  return true;
+};
+declare module './tiles' { interface TileLayer { drawTop(v: IsoView, grid: Cell[][], th: DungeonTheme, opts?: TopOpts): boolean } }
 
 /** Assombrit ou éclaircit une teinte de quelques points. */
 function shade(c: number, d: number) {

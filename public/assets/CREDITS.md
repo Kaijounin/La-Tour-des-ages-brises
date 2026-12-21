@@ -1,5 +1,11 @@
 # Crédits des images et des polices
 
+## Vue de dessus (graphismes principaux)
+- **Tiny Swords**, par **Pixel Frog** — https://pixelfrog-assets.itch.io/tiny-swords
+  Le dossier `public/assets/ts/` ne contient que l'ancienne version du pack (« Update 010 », CC0).
+  Les éléments de la version actuelle (licence Pixel Frog : utilisation et modification permises,
+  redistribution interdite) ne doivent pas être ajoutés à ce dépôt public : voir docs/IMAGES-PRIVEES.md.
+
 ## Décor et héros
 - **Tiny Tactics – Battle Kit I**, par Gabriel « tiopalada » Lima — CC0 1.0
   https://opengameart.org/content/tiny-tactics-battle-kit-i

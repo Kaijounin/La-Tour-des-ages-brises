@@ -2,6 +2,8 @@
 // Les planches sont fabriquées par tools/assets/build_sprites.py (voir public/assets/CREDITS.md).
 import { Textures, type Scene } from 'phaser';
 import manifest from './sprites.generated.json';
+import tsManifest from './ts.generated.json';
+import { PROJ } from './iso';
 
 export interface UnitSheet { w: number; h: number; n: number; fps: number; mode: 'walk' | 'idle' | 'pose'; foot: number; top: number }
 export const UNITS = manifest.units as Record<string, UnitSheet>;
@@ -13,12 +15,33 @@ const KIND_SPRITE: Record<string, string> = {
   bouf: 'minotaur', arch: 'gob_archer', sham: 'gob_shaman',
   tadpole: 'slime', leech: 'leech', witch: 'witch', hydra: 'wyvern', w_hydra: 'wyvern'
 };
-export const spriteOf = (kind: string): string | undefined => KIND_SPRITE[kind];
+/** Vue de dessus : personnages Tiny Swords (Pixel Frog). Ceux qui manquent gardent leur image isométrique. */
+export interface TsSheet { w: number; h: number; n: number; foot: number; top: number; scale: number; anims: Record<string, [number, number, number, boolean]> }
+export const TS = tsManifest.units as unknown as Record<string, TsSheet>;
+const KIND_TS: Record<string, string> = {
+  lame: 'warrior_blue', tank: 'warrior_yellow', prie: 'pawn_blue',
+  bouf: 'sheep', arch: 'tnt_red', sham: 'torch_red'
+};
+/** Clé de texture du sprite d'un type de combattant (préfixe ts_ en vue de dessus), ou undefined. */
+export const spriteOf = (kind: string): string | undefined => (PROJ === 'top' && KIND_TS[kind] ? `ts_${KIND_TS[kind]}` : KIND_SPRITE[kind]);
 
 /** À appeler dans le preload de la première scène. */
 export function preloadSprites(scene: Scene) {
   for (const [k, u] of Object.entries(UNITS)) scene.load.spritesheet(`u_${k}`, `assets/units/${k}.png`, { frameWidth: u.w, frameHeight: u.h });
   scene.load.spritesheet('tiles', 'assets/tiles.png', { frameWidth: 32, frameHeight: 32 });
+  for (const [k, u] of Object.entries(TS)) scene.load.spritesheet(`u_ts_${k}`, `assets/ts/units/${k}.png`, { frameWidth: u.w, frameHeight: u.h });
+  // images de la version actuelle de Tiny Swords : présentes seulement sur le site publié (dépôt privé), facultatives
+  scene.load.json('priv_manifest', 'assets/private/manifest.json');
+  scene.load.once('filecomplete-json-priv_manifest', (_k: string, _t: string, data: { units?: Record<string, TsSheet>; kinds?: Record<string, string> }) => {
+    if (!data?.units) return;
+    for (const [k, u] of Object.entries(data.units)) { TS[k] = u; scene.load.spritesheet(`u_ts_${k}`, `assets/private/units/${k}.png`, { frameWidth: u.w, frameHeight: u.h }); }
+    Object.assign(KIND_TS, data.kinds ?? {});
+  });
+  scene.load.spritesheet('ts_flat', 'assets/ts/flat.png', { frameWidth: 64, frameHeight: 64 });
+  scene.load.image('ts_water', 'assets/ts/water.png');
+  scene.load.spritesheet('ts_foam', 'assets/ts/foam.png', { frameWidth: 192, frameHeight: 192 });
+  scene.load.spritesheet('ts_tree', 'assets/ts/tree.png', { frameWidth: 192, frameHeight: 192 });
+  scene.load.spritesheet('ts_deco', 'assets/ts/deco.png', { frameWidth: 64, frameHeight: 64 });
 }
 
 /** Filtrage « au plus proche » (pixels nets) et animations, une seule fois par partie. */
@@ -26,6 +49,7 @@ export function initSprites(scene: Scene) {
   const tex = scene.textures;
   if (!tex.exists('tiles') || scene.anims.exists('a_fighter')) return;
   tex.get('tiles').setFilter(Textures.FilterMode.NEAREST);
+  if (tex.exists('ts_flat')) initTs(scene);
   for (const [k, u] of Object.entries(UNITS)) {
     tex.get(`u_${k}`).setFilter(Textures.FilterMode.NEAREST);
     if (u.mode === 'pose') {
@@ -35,6 +59,15 @@ export function initSprites(scene: Scene) {
     }
     scene.anims.create({ key: `a_${k}`, frames: scene.anims.generateFrameNumbers(`u_${k}`, { start: 0, end: u.n - 1 }), frameRate: u.fps, repeat: -1, yoyo: u.mode === 'idle' });
   }
+}
+
+/** Animations Tiny Swords (repos, course, attaque) et arbres qui ondulent. */
+function initTs(scene: Scene) {
+  for (const [k, u] of Object.entries(TS))
+    for (const [a, [s0, s1, fps, loop]] of Object.entries(u.anims))
+      scene.anims.create({ key: `a_ts_${k}_${a}`, frames: scene.anims.generateFrameNumbers(`u_ts_${k}`, { start: s0, end: s1 }), frameRate: fps, repeat: loop ? -1 : 0 });
+  scene.anims.create({ key: 'a_ts_tree', frames: scene.anims.generateFrameNumbers('ts_tree', { start: 0, end: 3 }), frameRate: 6, repeat: -1 });
+  scene.anims.create({ key: 'a_ts_foam', frames: scene.anims.generateFrameNumbers('ts_foam', { start: 0, end: 7 }), frameRate: 8, repeat: -1 });
 }
 
 export const tileFrame = (name: string) => Math.max(0, TILE_KEYS.indexOf(name));

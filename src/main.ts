@@ -10,6 +10,8 @@ import { initFullscreenButton, setScreenListener } from './game/ui';
 import { crumb, initBugButton, initBugCapture, setReportSender } from './game/bugReport';
 import { REPORT_URL } from './game/reportConfig';
 import { initVersionCheck } from './game/version';
+import { setProjection } from './game/iso';
+import { settings } from './game/save';
 
 document.addEventListener('DOMContentLoaded', () => {
 
@@ -17,6 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // envoi direct vers la feuille Google (réponse illisible depuis le navigateur : on considère l'envoi réussi s'il part)
     if (REPORT_URL) setReportSender(async r => { await fetch(REPORT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(r) }); return true; });
     setScreenListener(t => crumb(`écran : ${t}`));
+    setProjection(settings.view);
     StartGame('game-container');
     initFullscreenButton();
     initBugButton();

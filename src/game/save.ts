@@ -19,6 +19,9 @@ export const settings = {
   set autoHero(v: boolean) { store.set('tour_autohero', v ? '1' : '0'); },
   get fast() { return store.get('tour_fast') === '1'; },
   set fast(v: boolean) { store.set('tour_fast', v ? '1' : '0'); },
+  /** Vue du plateau : de dessus (Tiny Swords) ou isométrique. */
+  get view(): 'top' | 'iso' { return store.get('tour_view') === 'iso' ? 'iso' : 'top'; },
+  set view(v: 'top' | 'iso') { store.set('tour_view', v); },
   /** Effets d'ambiance animés (brume, particules) : 'auto' les coupe si l'appareil peine. */
   get fx(): 'auto' | 'on' | 'off' { const v = store.get('tour_fx'); return v === 'on' || v === 'off' ? v : 'auto'; },
   set fx(v: 'auto' | 'on' | 'off') { store.set('tour_fx', v); },

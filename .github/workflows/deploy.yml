@@ -19,8 +19,21 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # images privées (dépôt Kaijounin/la-tour-images) : seulement si le secret IMAGES_TOKEN existe
+      HAS_IMAGES: ${{ secrets.IMAGES_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
+      - name: Images privées (facultatif)
+        if: env.HAS_IMAGES == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: Kaijounin/la-tour-images
+          token: ${{ secrets.IMAGES_TOKEN }}
+          path: images-privees
+      - name: Copier les images privées dans le site
+        if: env.HAS_IMAGES == 'true'
+        run: mkdir -p public/assets && cp -r images-privees/public/assets/private public/assets/
       - uses: actions/setup-node@v4
         with:
           node-version: 22

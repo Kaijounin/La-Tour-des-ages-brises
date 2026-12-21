@@ -1,6 +1,6 @@
 // Monde extérieur (étage 1) : le hameau, la récolte, et les portails des donjons.
 // Cliquez une case pour marcher, un bâtiment ou un point de récolte pour vous en approcher et l'utiliser.
-import { spriteOf, UNITS } from '../sprites';
+import { spriteOf, TS, UNITS } from '../sprites';
 import { TileLayer } from '../tiles';
 import { kindOf, setAmbiance } from '../ambiance';
 import { GameObjects, Scene } from 'phaser';
@@ -9,7 +9,7 @@ import { DUNGEONS, KINDS, NODES, RECRUITS, RES, SPELLS, STANCES, DEFAULT_STANCE,
 import type { Entity, World, WorldObj } from '../../core';
 import { drawObstacle, drawSkirt, drawTile, diamondPath } from '../draw';
 import { ForgeUI, type ForgeView } from '../forgeUi';
-import { depthOf, toCell, toScreen, type IsoView } from '../iso';
+import { depthOf, toCell, toScreen, type IsoView, PROJ } from '../iso';
 import { attachGestures } from '../gestures';
 import { bestScore, profile, saveProfile } from '../save';
 import { showStats } from '../statsScreen';
@@ -55,6 +55,8 @@ export class WorldScene extends Scene {
 
   create() {
     this.tilesL = new TileLayer(this);
+    // vue de dessus : cases carrées plus grandes, on recule un peu la caméra
+    this.view.z = PROJ === 'top' ? (window.matchMedia('(pointer: coarse)').matches ? 0.62 : 0.75) : 1;
     const p = profile();
     if (!p.started) { this.scene.start('Title'); return; }
     this.world = C.genWorld(p.cur);
@@ -65,7 +67,9 @@ export class WorldScene extends Scene {
     const hb = C.heroBuild(p);
     const sk = spriteOf(hb.kind);
     this.avatar = sk && this.textures.exists(`u_${sk}`)
-      ? this.add.sprite(0, 0, `u_${sk}`, 0).setOrigin(0.5, UNITS[sk].foot / UNITS[sk].h).setScale(2 * this.view.z)
+      ? (sk.startsWith('ts_')
+        ? this.add.sprite(0, 0, `u_${sk}`, 0).setOrigin(0.5, TS[sk.slice(3)].foot / TS[sk.slice(3)].h).setScale(this.view.z).play(`a_${sk}_idle`)
+        : this.add.sprite(0, 0, `u_${sk}`, 0).setOrigin(0.5, UNITS[sk].foot / UNITS[sk].h).setScale(2 * this.view.z))
       : this.add.text(0, 0, hb.emoji ?? KINDS[hb.kind].emoji, { fontFamily: 'system-ui, "Segoe UI Emoji", "Apple Color Emoji", sans-serif', fontSize: '30px' }).setOrigin(0.5, 1);
     this.drawAll();
     const cam = this.cameras.main;
@@ -118,7 +122,7 @@ export class WorldScene extends Scene {
     }
     for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) {
       const c = b.grid[y][x];
-      if ((c.t === 't' || c.t === 'r') && !(tiled && (c.t === 'r' || (!p2 && !c.dead)))) {
+      if ((c.t === 't' || c.t === 'r') && !(tiled && (PROJ === 'top' || c.t === 'r' || (!p2 && !c.dead)))) {
         const og = this.add.graphics().setDepth(10 + depthOf(this.view, x, y) * 10);
         drawObstacle(og, this.view, x, y, c.t, p2 ? 'neon' : c.dead ? 'dead' : 'oak', (c.v as number) ?? 0.5);
         this.props.push(og);
@@ -154,9 +158,11 @@ export class WorldScene extends Scene {
     for (const o of this.world.objs) if (o.type === 'node') this.labels.get(o.idx)?.setAlpha(C.nodeReady(p, o.id!, now) ? 1 : 0.3);
   }
 
+  /** Décalage des pieds : sous le centre de la case en vue de dessus. */
+  private footY() { return PROJ === 'top' ? 18 * this.view.z : -2; }
   private placeAvatar() {
     const { sx, sy } = toScreen(this.view, this.me.x, this.me.y);
-    this.avatar.setPosition(sx, sy - 2).setDepth(10 + depthOf(this.view, this.me.x, this.me.y) * 10 + 5);
+    this.avatar.setPosition(sx, sy + this.footY()).setDepth(10 + depthOf(this.view, this.me.x, this.me.y) * 10 + 5);
   }
 
   update(time: number, dt: number) {
@@ -167,7 +173,7 @@ export class WorldScene extends Scene {
       cam.scrollY += (sy - cam.height / 2 - cam.scrollY) * k;
     }
     // respiration au repos
-    if (!this.walking && this.avatar instanceof GameObjects.Sprite) { const z = 2 * this.view.z; this.avatar.setScale(z, z * (1 + 0.03 * Math.sin(time / 420))); }
+    if (!this.walking && this.avatar instanceof GameObjects.Sprite && !this.avatar.texture.key.startsWith('u_ts_')) { const z = 2 * this.view.z; this.avatar.setScale(z, z * (1 + 0.03 * Math.sin(time / 420))); }
     const g = this.fx; g.clear();
     if (this.hover && !screenOpen()) {
       const o = this.objAt(this.hover.x, this.hover.y);
@@ -188,7 +194,7 @@ export class WorldScene extends Scene {
     if (!path.length) return Promise.resolve();
     this.follow = true;
     const spr = this.avatar instanceof GameObjects.Sprite ? this.avatar : null;
-    const base = spr ? spr.texture.key.replace(/^u_/, '').replace(/_back$/, '') : '';
+    const base = spr ? spr.texture.key.replace(/^u_/, '').replace(/_back$/, '') : '', ts = base.startsWith('ts_');
     const pts: [number, number][] = [[this.me.x, this.me.y], ...path], segs = path.length, per = 165;
     let seg = -1;
     this.walking = true;
@@ -202,17 +208,18 @@ export class WorldScene extends Scene {
           if (spr) {
             const p = toScreen(this.view, a[0], a[1]), q = toScreen(this.view, b[0], b[1]), key = q.sy < p.sy - 0.5 ? `${base}_back` : base;
             if (Math.abs(q.sx - p.sx) > 0.5) spr.setFlipX(q.sx < p.sx);
-            if (this.textures.exists(`u_${key}`) && spr.anims.currentAnim?.key !== `a_${key}`) { spr.setTexture(`u_${key}`); spr.play(`a_${key}`); }
+            if (ts) { if (spr.anims.currentAnim?.key !== `a_${base}_run`) spr.play(`a_${base}_run`); }
+            else if (this.textures.exists(`u_${key}`) && spr.anims.currentAnim?.key !== `a_${key}`) { spr.setTexture(`u_${key}`); spr.play(`a_${key}`); }
           }
         }
         // la case « occupée » change à mi-chemin, pour l'ordre d'affichage et la caméra
         const near = f < 0.5 ? a : b; this.me = { x: near[0], y: near[1] };
         const { sx, sy } = toScreen(this.view, x, y), bob = Math.abs(Math.sin(v * Math.PI * 2)) * 2.5;
-        this.avatar.setPosition(sx, sy - 2 - bob).setDepth(10 + depthOf(this.view, x, y) * 10 + 5);
+        this.avatar.setPosition(sx, sy + this.footY() - bob).setDepth(10 + depthOf(this.view, x, y) * 10 + 5);
       },
       onComplete: () => {
         const e = pts[segs]; this.me = { x: e[0], y: e[1] }; this.placeAvatar(); this.walking = false;
-        if (spr) { spr.stop(); spr.setTexture(`u_${base}`, 0); }
+        if (spr) { if (ts) spr.play(`a_${base}_idle`); else { spr.stop(); spr.setTexture(`u_${base}`, 0); } }
         res();
       }
     }));

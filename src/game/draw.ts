@@ -3,7 +3,7 @@
 import type { GameObjects } from 'phaser';
 import type { Cell } from '../core';
 import type { DungeonTheme } from '../data/types';
-import { TH, TW, toScreen, type IsoView } from './iso';
+import { TH, TW, toScreen, type IsoView, PROJ } from './iso';
 
 /** Couleur HSL (degrés, %, %) en entier 0xRRGGBB. */
 export function hsl(h: number, s: number, l: number): number {
@@ -19,6 +19,8 @@ export const cssColor = (c: string) => parseInt(c.replace('#', ''), 16);
 
 export function diamondPath(g: GameObjects.Graphics, v: IsoView, x: number, y: number, k = 1) {
   const { sx, sy } = toScreen(v, x, y), w = (TW / 2) * k * v.z, h = (TH / 2) * k * v.z;
+  // vue de dessus : la « case » est un carré aux coins arrondis
+  if (PROJ === 'top') { const r = Math.min(w, h) * 0.25; g.beginPath(); g.moveTo(sx - w + r, sy - h); g.lineTo(sx + w - r, sy - h); g.lineTo(sx + w, sy - h + r); g.lineTo(sx + w, sy + h - r); g.lineTo(sx + w - r, sy + h); g.lineTo(sx - w + r, sy + h); g.lineTo(sx - w, sy + h - r); g.lineTo(sx - w, sy - h + r); g.closePath(); return; }
   g.beginPath(); g.moveTo(sx, sy - h); g.lineTo(sx + w, sy); g.lineTo(sx, sy + h); g.lineTo(sx - w, sy); g.closePath();
 }
 export function diamond(g: GameObjects.Graphics, v: IsoView, x: number, y: number, k = 1) { diamondPath(g, v, x, y, k); g.fillPath(); }

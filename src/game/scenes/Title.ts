@@ -1,5 +1,6 @@
 // Accueil : « ▶ Jouer » et « ⚙️ Paramètres ».
 // Première partie : la voix du prologue, puis le choix du nom et de la classe du héros.
+import { setProjection } from '../iso';
 import { initSprites, preloadSprites } from '../sprites';
 import { applyFx, setAmbiance } from '../ambiance';
 import { Scene } from 'phaser';
@@ -50,7 +51,8 @@ export class TitleScene extends Scene {
     const L = (t: string, u: string) => `<a href="${u}" target="_blank" rel="noopener" style="color:var(--gold-hi)">${t}</a>`;
     const row = (i: string, n: string, d: string) => `<div class="item"><span style="font-size:24px">${i}</span><span class="grow"><b>${n}</b><small>${d}</small></span></div>`;
     showScreen(`<h1>📜 Crédits</h1><p class="sub">Merci aux artistes qui partagent leur travail librement.</p><div class="list">
-      ${row('🌳', 'Décor et héros', `${L('Tiny Tactics – Battle Kit I', 'https://opengameart.org/content/tiny-tactics-battle-kit-i')}, par Gabriel « tiopalada » Lima · CC0`)}
+      ${row('⚔️', 'Vue de dessus : décors, héros et gobelins', `${L('Tiny Swords', 'https://pixelfrog-assets.itch.io/tiny-swords')}, par Pixel Frog`)}
+      ${row('🌳', 'Vue isométrique : décor et héros', `${L('Tiny Tactics – Battle Kit I', 'https://opengameart.org/content/tiny-tactics-battle-kit-i')}, par Gabriel « tiopalada » Lima · CC0`)}
       ${row('👹', 'Monstres', `${L('Flare', 'https://github.com/flareteam/flare-game')} : Clint Bellanger, Justin Jacobs, Stefan Beller, Vwolfdog et les artistes de Flare · CC-BY-SA 3.0`)}
       ${row('🔮', 'Chaman gobelin', `${L('FLARE Mod – Goblin Shaman', 'https://opengameart.org/content/flare-mod-goblin-shaman')}, par Short-Ribs · CC-BY 3.0`)}
       ${row('🟢', 'Slime et sangsue', `${L('Slime Flare sprite sheets', 'https://opengameart.org/content/slime-flare-sprite-sheets')}, par ryan.dansie · CC-BY 3.0`)}
@@ -104,6 +106,7 @@ export class TitleScene extends Scene {
       <h3>Mode test</h3>
       ${row('autoHero', settings.autoHero, '🤖 L\'IA joue aussi votre héros', 'Aussi en jeu avec la touche P.')}
       ${row('fast', settings.fast, '⏩ Animations ×2,5', 'Aussi en jeu avec la touche V.')}
+      <div class="item"><span class="grow"><b>🗺️ Vue du plateau</b><small>De dessus (nouveaux graphismes Tiny Swords) ou isométrique (l'ancienne vue).</small></span><span class="tabs" style="margin:0">${(['top', 'iso'] as const).map(v => `<button class="${settings.view === v ? 'on' : ''}" data-act="view:${v}">${v === 'top' ? 'De dessus' : 'Isométrique'}</button>`).join('')}</span></div>
       <div class="item"><span class="grow"><b>✨ Effets d'ambiance</b><small>Brume et particules animées. « Auto » les coupe si l'appareil a du mal à suivre.</small></span><span class="tabs" style="margin:0">${(['auto', 'on', 'off'] as const).map(v => `<button class="${settings.fx === v ? 'on' : ''}" data-act="fx:${v}">${v === 'auto' ? 'Auto' : v === 'on' ? 'Oui' : 'Non'}</button>`).join('')}</span></div>
       ${row('autoRooms', settings.autoRooms, '🚪 Choix automatiques entre les salles', 'Quand l\'IA joue toute l\'équipe : portes, feu de camp et événements choisis au hasard.')}
       <h3>Jouer à deux</h3><div class="row"><button class="btn alt" data-act="local">🤝 Coop locale</button><button class="btn alt" data-act="online">🌐 Coop en ligne</button></div>
@@ -125,6 +128,7 @@ export class TitleScene extends Scene {
       if (act === 'autoHero') settings.autoHero = !settings.autoHero;
       if (act === 'fast') settings.fast = !settings.fast;
       if (act.startsWith('fx:')) { settings.fx = act.slice(3) as 'auto'; applyFx(); }
+      if (act.startsWith('view:')) { settings.view = act.slice(5) as 'top'; setProjection(settings.view); }
       if (act === 'autoRooms') settings.autoRooms = !settings.autoRooms;
       if (act === 'local' || act === 'online') { startCoop(this, act === 'online', () => this.settings()); return; }
       if (act === 'tuto') { hideScreen(); this.scene.start('Expedition', { dungeon: 'tuto' }); return; }

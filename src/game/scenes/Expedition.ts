@@ -2,14 +2,14 @@
 // Le moteur (src/core) calcule tout et émet des événements ; la scène les rejoue un à un,
 // puis affiche l'écran de la phase en cours (niveau, portes, feu de camp, événement, forge…).
 import { TileLayer } from '../tiles';
-import { spriteOf, UNITS } from '../sprites';
+import { spriteOf, TS, UNITS } from '../sprites';
 import { kindOf, setAmbiance } from '../ambiance';
 import { Scene, type GameObjects } from 'phaser';
 import * as C from '../../core';
 import { CONS, DEFAULT_STANCE, DUNGEONS, FLOOR2_VOICE, RES, ROOMS, RULES, SPELLS, STANCES } from '../../data';
 const RULES_LIMITS = RULES.limits;
 import type { Battle, BattleEvent, Entity } from '../../core';
-import { depthOf, TH, TW, toCell, toScreen, type IsoView } from '../iso';
+import { depthOf, TH, TW, toCell, toScreen, type IsoView, PROJ } from '../iso';
 import { attachGestures } from '../gestures';
 import { esc, hideScreen, playVoice, screenOpen, setMenuButton, showScreen } from '../ui';
 import { crumb, setReportContext } from '../bugReport';
@@ -285,7 +285,8 @@ export class ExpeditionScene extends Scene {
     const sk = spriteOf(e.kind);
     if (sk && this.textures.exists(`u_${sk}`)) {
       d.sk = sk; d.spr = this.add.sprite(0, 0, `u_${sk}`, 0).setOrigin(0.5, 1);
-      if (UNITS[sk].mode === 'idle') d.spr.play({ key: `a_${sk}`, startFrame: e.id % UNITS[sk].n });
+      if (sk.startsWith('ts_')) d.spr.play({ key: `a_${sk}_idle`, startFrame: e.id % 4 });
+      else if (UNITS[sk].mode === 'idle') d.spr.play({ key: `a_${sk}`, startFrame: e.id % UNITS[sk].n });
       d.emoji.setVisible(false);
     }
     this.disp.set(e.id, d);
@@ -562,7 +563,9 @@ export class ExpeditionScene extends Scene {
   private playArea() {
     const W = this.scale.width, H = this.scale.height;
     const top = this.portrait ? 118 : window.innerWidth < 700 ? 92 : 100;
-    const bot = (document.getElementById('xBot')?.offsetHeight ?? 110) + 14;
+    // on garde la plus grande hauteur de barre vue : le plateau ne change pas de taille à chaque tour
+    const bot = Math.max(this.maxBot, (document.getElementById('xBot')?.offsetHeight ?? 110) + 14);
+    this.maxBot = bot;
     return { W, H, top, bot, cx: W / 2, cy: top + Math.max(80, H - top - bot) / 2 };
   }
   private get portrait() { return this.scale.height > this.scale.width * 1.15; }
@@ -571,15 +574,22 @@ export class ExpeditionScene extends Scene {
   /** Place et dimensionne le plateau selon l'écran (zoom automatique, sauf s'il a été réglé à la main). */
   private layout() {
     const a = this.playArea(), n = this.view.n;
+    this.lastBot = a.bot;
     const fitW = (a.W - 16) / (n * TW), fitH = (a.H - a.top - a.bot - 30) / (n * TH);
     // en portrait, le plateau (deux fois plus large que haut) serait minuscule s'il tenait en largeur :
     // on le grossit et la caméra suit le personnage actif (glisser pour regarder ailleurs, « Ajuster » pour tout voir)
-    const fit = this.portrait ? Math.min(fitH, fitW * 1.9) : Math.min(fitW, fitH);
-    if (!this.userZoom) this.view.z = +Math.max(0.45, Math.min(1.5, Math.max(fit, this.coarse ? 0.72 : 0.5))).toFixed(2);
-    this.view.ox = a.cx; this.view.oy = a.cy + 10 * this.view.z;
+    // vue de dessus : le plateau carré tient en entier (12 cases ≈ la largeur d'un téléphone)
+    const top = PROJ === 'top';
+    const fit = top ? Math.min(fitW, fitH) : this.portrait ? Math.min(fitH, fitW * 1.9) : Math.min(fitW, fitH);
+    const floor = top ? 0.3 : this.coarse ? 0.72 : 0.5;
+    if (!this.userZoom) this.view.z = Math.floor(Math.max(top ? 0.3 : 0.45, Math.min(top ? 1.2 : 1.5, Math.max(fit, floor))) * 100) / 100;
+    this.view.ox = a.cx; this.view.oy = a.cy + (top ? 0 : 10 * this.view.z);
     this.drawGround();
+    // le plateau tient maintenant à l'écran : la caméra revient au centre ; sinon elle reste sur le héros actif
+    if (this.boardFits()) { this.camFollow = null; this.camGoal = { x: 0, y: 0 }; }
+    else if (this.battle?.cur) this.focusOn(this.battle.cur.x, this.battle.cur.y);
   }
-  private onResize() { this.cameras.resize(this.scale.width, this.scale.height); this.layout(); this.refreshBar(); }
+  private onResize() { this.maxBot = 0; this.cameras.resize(this.scale.width, this.scale.height); this.layout(); this.refreshBar(); }
 
   /** Le plateau dépasse-t-il de l'écran ? Alors on centre la vue sur ce qui compte. */
   /** Cible de la caméra : elle y glisse en douceur (voir update), sans à-coup. */
@@ -654,7 +664,17 @@ export class ExpeditionScene extends Scene {
   }
 
   /** Barre du héros dont c'est le tour : énergie, sorts, fin du tour. */
+  /** Hauteur de la barre du bas au dernier cadrage : si elle change (sorts, visée), on recadre le plateau. */
+  private lastBot = -1;
+  private maxBot = 0;
+  private checkBarHeight() {
+    requestAnimationFrame(() => {
+      const bot = this.playArea().bot;
+      if (Math.abs(bot - this.lastBot) > 4 && this.battle) { this.lastBot = bot; this.layout(); }
+    });
+  }
   private refreshBar() {
+    this.checkBarHeight();
     const line = document.getElementById('xLine'), bar = document.getElementById('xBar');
     if (!line || !bar) return;
     const b = this.battle, h = b?.cur;
@@ -1192,7 +1212,7 @@ export class ExpeditionScene extends Scene {
     const items: { d: number; draw: () => void }[] = [];
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
       const t = b.board.grid[y][x].t;
-      if ((t === 'r' || t === 't') && !(this.tileImgs && (t === 'r' || DUNGEONS[this.exp.dungeon].theme.tree === 'oak'))) items.push({ d: depthOf(this.view, x, y), draw: () => this.drawObstacle(ge, x, y, t) });
+      if ((t === 'r' || t === 't') && !(this.tileImgs && (PROJ === 'top' || t === 'r' || DUNGEONS[this.exp.dungeon].theme.tree === 'oak'))) items.push({ d: depthOf(this.view, x, y), draw: () => this.drawObstacle(ge, x, y, t) });
     }
     for (const e of b.ents) {
       const d = this.disp.get(e.id); if (!d) continue;
@@ -1219,6 +1239,7 @@ export class ExpeditionScene extends Scene {
 
   /** Sprite d'un combattant : marche (face ou dos), poses d'attaque et de coup reçu, élan, rebond. Renvoie la hauteur. */
   private drawSprite(e: Entity, d: Disp, sx: number, sy: number, s: number, a: number, depth: number) {
+    if (d.sk!.startsWith('ts_')) return this.drawTs(e, d, sx, sy, s, a, depth);
     const spr = d.spr!, base = d.sk!, u0 = UNITS[base], now = this.time.now, k = 2 * s;
     const moving = (d.walkT ?? 0) > now, posing = !!d.pose && (d.poseT ?? 0) > now, poses = UNITS[`${base}_act`];
     let key = base, anim: string | null = null, frame = 0;
@@ -1254,6 +1275,28 @@ export class ExpeditionScene extends Scene {
     return (u.foot - u.top) * k + 10;
   }
 
+  /** Vue de dessus (Tiny Swords) : repos, course, attaque ; regard vers la marche, l'attaque ou les adversaires. */
+  private drawTs(e: Entity, d: Disp, sx: number, sy: number, s: number, a: number, depth: number) {
+    const spr = d.spr!, key = d.sk!, u = TS[key.slice(3)], now = this.time.now;
+    const moving = (d.walkT ?? 0) > now, posing = !!d.pose && (d.poseT ?? 0) > now;
+    const anim = `a_${key}_${posing && d.pose === 'attack' ? 'attack' : moving ? 'run' : 'idle'}`;
+    if (!posing) d.pose = undefined;
+    if (spr.anims.currentAnim?.key !== anim || (!spr.anims.isPlaying && anim.endsWith('idle'))) spr.play(anim);
+    const left = moving || posing ? (d.left ?? e.team === 'mob') : this.facesLeft(e, sx);
+    let ox = 0, oy = 0;
+    if (d.lunge) {
+      const t = (now - d.lunge.t0) / d.lunge.dur;
+      if (t >= 1) d.lunge = undefined;
+      else { const m = Math.sin(t * Math.PI), p = toScreen(this.view, d.x + d.lunge.x * m, d.y + d.lunge.y * m); ox = p.sx - sx; oy = p.sy - sy; }
+    }
+    if (d.pose === 'hurt') ox += Math.sin(now / 22) * 1.5 * s;
+    // une case de 64 px au zoom 1 : le personnage garde sa taille d'origine, pieds un peu sous le centre de la case
+    const k = s * u.scale;
+    spr.setPosition(sx + ox, sy + oy + 18 * s).setOrigin(0.5, u.foot / u.h).setScale(k).setAlpha(a).setDepth(1000 + depth * 10).setFlipX(left);
+    if (d.pose === 'hurt') spr.setTint(0xff8a8a); else spr.clearTint();
+    return (u.foot - u.top) * k + 4;
+  }
+
   /** Un combattant regarde vers le camp adverse (moyenne des positions à l'écran). */
   private facesLeft(e: Entity, sx: number) {
     const foes = this.battle!.ents.filter(o => o.alive && o.team !== e.team);
@@ -1276,11 +1319,12 @@ export class ExpeditionScene extends Scene {
     }
     const a = d.alive ? 1 : d.alpha, depth = depthOf(this.view, d.x, d.y);
     if (this.battle?.cur === e && d.alive) { g.lineStyle(3, 0xffe27a, 0.9); g.strokeEllipse(sx, sy, 44 * s, 22 * s); }
-    g.fillStyle(0x000000, 0.3 * a); g.fillEllipse(sx, sy + 2, 36 * s, 16 * s);
+    const fy = PROJ === 'top' ? 17 * s : 2;   // pieds : sous le centre de la case en vue de dessus
+    g.fillStyle(0x000000, 0.3 * a); g.fillEllipse(sx, sy + fy, 36 * s, 16 * s);
     let top = 52 * s;
     if (d.spr) {
       // sprite pixel art : anneau de couleur d'équipe au sol, image nette agrandie ×2 (32 px → une case de 64)
-      g.lineStyle(2, e.team === 'hero' ? 0x6fb4ff : e.boss || e.elite ? 0xff4a4a : 0xff8a6a, 0.75 * a); g.strokeEllipse(sx, sy + 1, 34 * s, 15 * s);
+      g.lineStyle(2, e.team === 'hero' ? 0x6fb4ff : e.boss || e.elite ? 0xff4a4a : 0xff8a6a, 0.75 * a); g.strokeEllipse(sx, sy + fy - 1, (PROJ === 'top' ? 40 : 34) * s, 15 * s);
       top = this.drawSprite(e, d, sx, sy, s, a, depth);
     } else {
       g.fillStyle(e.team === 'hero' ? 0x3a7bd5 : e.boss || e.elite ? 0x9a2a2a : 0x8a4a3a, 0.85 * a); g.fillCircle(sx, sy - 14 * s, 15 * s);

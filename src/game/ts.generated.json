@@ -1,0 +1,256 @@
+{
+ "units": {
+  "warrior_blue": {
+   "w": 174,
+   "h": 115,
+   "n": 18,
+   "foot": 112,
+   "top": 21,
+   "scale": 1.0,
+   "anims": {
+    "idle": [
+     0,
+     5,
+     9,
+     true
+    ],
+    "run": [
+     6,
+     11,
+     12,
+     true
+    ],
+    "attack": [
+     12,
+     17,
+     14,
+     false
+    ]
+   }
+  },
+  "warrior_yellow": {
+   "w": 174,
+   "h": 115,
+   "n": 18,
+   "foot": 112,
+   "top": 21,
+   "scale": 1.0,
+   "anims": {
+    "idle": [
+     0,
+     5,
+     9,
+     true
+    ],
+    "run": [
+     6,
+     11,
+     12,
+     true
+    ],
+    "attack": [
+     12,
+     17,
+     14,
+     false
+    ]
+   }
+  },
+  "warrior_purple": {
+   "w": 174,
+   "h": 115,
+   "n": 18,
+   "foot": 112,
+   "top": 21,
+   "scale": 1.0,
+   "anims": {
+    "idle": [
+     0,
+     5,
+     9,
+     true
+    ],
+    "run": [
+     6,
+     11,
+     12,
+     true
+    ],
+    "attack": [
+     12,
+     17,
+     14,
+     false
+    ]
+   }
+  },
+  "pawn_blue": {
+   "w": 120,
+   "h": 77,
+   "n": 18,
+   "foot": 77,
+   "top": 18,
+   "scale": 1.0,
+   "anims": {
+    "idle": [
+     0,
+     5,
+     9,
+     true
+    ],
+    "run": [
+     6,
+     11,
+     12,
+     true
+    ],
+    "attack": [
+     12,
+     17,
+     14,
+     false
+    ]
+   }
+  },
+  "archer_blue": {
+   "w": 92,
+   "h": 114,
+   "n": 20,
+   "foot": 114,
+   "top": 39,
+   "scale": 1.0,
+   "anims": {
+    "idle": [
+     0,
+     5,
+     9,
+     true
+    ],
+    "run": [
+     6,
+     11,
+     12,
+     true
+    ],
+    "attack": [
+     12,
+     19,
+     14,
+     false
+    ]
+   }
+  },
+  "torch_red": {
+   "w": 160,
+   "h": 111,
+   "n": 19,
+   "foot": 109,
+   "top": 30,
+   "scale": 1.0,
+   "anims": {
+    "idle": [
+     0,
+     6,
+     9,
+     true
+    ],
+    "run": [
+     7,
+     12,
+     12,
+     true
+    ],
+    "attack": [
+     13,
+     18,
+     14,
+     false
+    ]
+   }
+  },
+  "torch_purple": {
+   "w": 160,
+   "h": 111,
+   "n": 19,
+   "foot": 109,
+   "top": 30,
+   "scale": 1.0,
+   "anims": {
+    "idle": [
+     0,
+     6,
+     9,
+     true
+    ],
+    "run": [
+     7,
+     12,
+     12,
+     true
+    ],
+    "attack": [
+     13,
+     18,
+     14,
+     false
+    ]
+   }
+  },
+  "tnt_red": {
+   "w": 98,
+   "h": 81,
+   "n": 19,
+   "foot": 81,
+   "top": 13,
+   "scale": 1.0,
+   "anims": {
+    "idle": [
+     0,
+     5,
+     9,
+     true
+    ],
+    "run": [
+     6,
+     11,
+     12,
+     true
+    ],
+    "attack": [
+     12,
+     18,
+     14,
+     false
+    ]
+   }
+  },
+  "sheep": {
+   "w": 56,
+   "h": 51,
+   "n": 20,
+   "foot": 51,
+   "top": 13,
+   "scale": 1.5,
+   "anims": {
+    "idle": [
+     0,
+     7,
+     9,
+     true
+    ],
+    "run": [
+     8,
+     13,
+     12,
+     true
+    ],
+    "attack": [
+     14,
+     19,
+     14,
+     false
+    ]
+   }
+  }
+ }
+}
