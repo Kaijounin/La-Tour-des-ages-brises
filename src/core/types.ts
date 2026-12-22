@@ -3,7 +3,8 @@
 import type { ItemInstance, SlotId, Team } from '../data/types';
 
 /** Type de case : g herbe, m boue, p poison, d chemin, w eau, r rocher, t arbre, v vide. */
-export type Terrain = 'g' | 'm' | 'p' | 'd' | 'w' | 'r' | 't' | 'v';
+/** g herbe · m boue · p poison · d chemin · w eau · r rocher · t arbre · v vide · s escalier (carte du monde). */
+export type Terrain = 'g' | 'm' | 'p' | 'd' | 'w' | 'r' | 't' | 'v' | 's';
 export interface Cell { t: Terrain; obj?: number | null; [extra: string]: unknown }
 
 /** Dégâts sur la durée (poison, saignement). */

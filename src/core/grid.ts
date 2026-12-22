@@ -11,7 +11,23 @@ export function cell(b: Board, x: number, y: number): Cell | null {
 }
 export function walkable(b: Board, x: number, y: number) {
   const c = cell(b, x, y);
-  return !!c && c.obj == null && (c.t === 'g' || c.t === 'm' || c.t === 'p' || c.t === 'd');
+  return !!c && c.obj == null && (c.t === 'g' || c.t === 'm' || c.t === 'p' || c.t === 'd' || c.t === 's') && !cliffAt(b, x, y);
+}
+
+// ---- relief (carte du monde) : hauteur `h` par case (0 si absente), falaises et escaliers
+export const heightAt = (b: Board, x: number, y: number) => (cell(b, x, y)?.h as number | undefined) ?? 0;
+/** Pied de falaise : la case juste au nord est plus haute (sauf escalier). On n'y marche pas. */
+export function cliffAt(b: Board, x: number, y: number) {
+  const c = cell(b, x, y);
+  return !!c && c.t !== 's' && heightAt(b, x, y - 1) > heightAt(b, x, y) && !!cell(b, x, y - 1);
+}
+/** Peut-on passer d'une case à sa voisine ? Même hauteur, ou par un escalier vers la case juste au nord (une hauteur de plus). */
+export function canStep(b: Board, x: number, y: number, nx: number, ny: number) {
+  const ha = heightAt(b, x, y), hb = heightAt(b, nx, ny);
+  if (ha === hb) return true;
+  if (Math.abs(ha - hb) !== 1) return false;
+  const [lx, ly] = ha < hb ? [x, y] : [nx, ny], [hx, hy] = ha < hb ? [nx, ny] : [x, y];
+  return cell(b, lx, ly)?.t === 's' && hx === lx && hy === ly - 1;
 }
 export function blocksLos(b: Board, x: number, y: number) { const c = cell(b, x, y); return !!c && (c.t === 'r' || c.t === 't'); }
 export function entAt(b: Board, x: number, y: number): Entity | null {
@@ -49,7 +65,7 @@ export function bfs(b: Board, sx: number, sy: number, max: number,
       if (d > dist.get(K(x, y))!) continue;
       for (const [dx, dy] of DIRS) {
         const nx = x + dx, ny = y + dy, nk = K(nx, ny);
-        if (nx < 0 || ny < 0 || nx >= b.cols || ny >= b.rows || !pass(nx, ny)) continue;
+        if (nx < 0 || ny < 0 || nx >= b.cols || ny >= b.rows || !pass(nx, ny) || !canStep(b, x, y, nx, ny)) continue;
         const nd = d + cost(nx, ny);
         if (nd > max || (dist.has(nk) && dist.get(nk)! <= nd)) continue;
         dist.set(nk, nd); par.set(nk, K(x, y)); open.push([nd, nx, ny]);
@@ -63,7 +79,7 @@ export function bfs(b: Board, sx: number, sy: number, max: number,
     if (d >= max) continue;
     for (const [dx, dy] of DIRS) {
       const nx = x + dx, ny = y + dy, nk = K(nx, ny);
-      if (nx < 0 || ny < 0 || nx >= b.cols || ny >= b.rows || dist.has(nk) || !pass(nx, ny)) continue;
+      if (nx < 0 || ny < 0 || nx >= b.cols || ny >= b.rows || dist.has(nk) || !pass(nx, ny) || !canStep(b, x, y, nx, ny)) continue;
       dist.set(nk, d + 1); par.set(nk, K(x, y)); q.push([nx, ny]);
     }
   }

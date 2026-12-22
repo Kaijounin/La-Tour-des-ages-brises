@@ -42,7 +42,8 @@ async function loadPrivate() {
 
 const TERRAIN: [string, string, string][] = [
   ['g', 'Herbe', '#6f9c3e'], ['d', 'Chemin', '#d9b56a'], ['w', 'Eau', '#3f9bb5'], ['m', 'Marais', '#5d6b35'],
-  ['p', 'Flaque de poison', '#7a3f8f'], ['t', 'Arbre', '#2f6b3a'], ['X', 'Arbre mort', '#4b4030'], ['r', 'Rocher', '#8a9aa0']
+  ['p', 'Flaque de poison', '#7a3f8f'], ['t', 'Arbre', '#2f6b3a'], ['X', 'Arbre mort', '#4b4030'], ['r', 'Rocher', '#8a9aa0'],
+  ['s', 'Escalier', '#8a7a68']
 ];
 const PLACES: [string, string, string][] = [
   ['alch', "Alchimiste", '⚗️'], ['smith', 'Forgeron', '🔨'], ['barracks', 'Caserne', '⚔️'], ['chest', 'Coffre', '📦'], ['board', 'Tableau des exploits', '📜'],
@@ -102,6 +103,26 @@ function drawTerrain() {
     const col = base === 'g' ? `hsl(88,44%,${31 + v * 6}%)` : base === 'd' ? `hsl(42,58%,${60 + v * 5}%)` : base === 'w' ? `hsl(194,48%,${44 + v * 4}%)`
       : base === 'm' ? `hsl(70,30%,${26 + v * 5}%)` : base === 'p' ? `hsl(285,38%,${36 + v * 5}%)` : '#555';
     ctx.fillStyle = col; ctx.fillRect(x * CS, y * CS, CS + 0.5, CS + 0.5);
+  }
+  // relief : pierre du plateau, herbe dessus (bord de pierre visible), falaise ou escalier juste au sud
+  const elev = img('assets/ts/elevation.png'), maxH = Math.max(0, ...(data.height ?? []).flatMap(r => Array.from(r, Number)));
+  if (elev) for (let L = 1; L <= maxH; L++) {
+    const inL = (x: number, y: number) => hOf(x, y) >= L, col = (a: boolean, b: boolean) => (a && b ? 1 : b ? 0 : a ? 2 : 3);
+    const tile = (f: number, x: number, y: number) => ctx.drawImage(elev, (f % 4) * 64, Math.floor(f / 4) * 64, 64, 64, x * CS, y * CS, CS + 0.5, CS + 0.5);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      if (inL(x, y)) {
+        const U = inL(x, y - 1), D = inL(x, y + 1), row = U && D ? 1 : D ? 0 : U ? 2 : 4;
+        tile(row * 4 + col(inL(x - 1, y), inL(x + 1, y)), x, y);
+        // dessus du plateau : la couleur du terrain, en retrait côté pierre
+        const m = CS * 0.12, l = inL(x - 1, y) ? 0 : m, r = inL(x + 1, y) ? 0 : m, t = U ? 0 : m, bb = D ? 0 : m * 1.6;
+        const ch = data.rows[y][x], v = vOf(x, y), base = ch === 'X' ? 'm' : ch === 't' || ch === 'r' ? 'g' : ch;
+        ctx.fillStyle = base === 'd' ? `hsl(42,58%,${60 + v * 5}%)` : base === 'w' ? `hsl(194,48%,${44 + v * 4}%)` : base === 'm' ? `hsl(70,30%,${26 + v * 5}%)` : `hsl(88,46%,${36 + v * 6}%)`;
+        ctx.fillRect(x * CS + l, y * CS + t, CS - l - r + 0.5, CS - t - bb + 0.5);
+      } else if (inL(x, y - 1) && hOf(x, y) === L - 1) {
+        const edge = (a: number) => inL(a, y - 1) && !inL(a, y), st = (a: number) => edge(a) && data.rows[y][a] === 's';
+        tile(data.rows[y][x] === 's' ? 7 * 4 + col(st(x - 1), st(x + 1)) : (inL(x, y - 2) ? 3 : 5) * 4 + col(edge(x - 1) && !st(x - 1), edge(x + 1) && !st(x + 1)), x, y);
+      }
+    }
   }
   // arbres et rochers du terrain
   const tree = img('assets/ts/tree.png'), deco = img('assets/ts/deco.png');
@@ -228,6 +249,12 @@ function setCell(x: number, y: number, ch: string) {
   const r = data.rows[y]; if (r[x] === ch) return false;
   data.rows[y] = r.slice(0, x) + ch + r.slice(x + 1); return true;
 }
+const hOf = (x: number, y: number) => (x < 0 || y < 0 || x >= data.size || y >= data.size ? -1 : +(data.height?.[y]?.[x] ?? 0) || 0);
+function setH(x: number, y: number, h: number) {
+  if (x < 0 || y < 0 || x >= data.size || y >= data.size || hOf(x, y) === h) return false;
+  data.height ??= Array.from({ length: data.size }, () => '0'.repeat(data.size));
+  const r = data.height[y] ?? '0'.repeat(data.size); data.height[y] = r.slice(0, x) + h + r.slice(x + 1); return true;
+}
 const objAt = (x: number, y: number) => data.objs.findIndex(o => o.x === x && o.y === y);
 function nextNodeId() { let m = -1; for (const o of data.objs) { const k = /^[ne](\d+)$/.exec(o.id ?? ''); if (k) m = Math.max(m, +k[1]); } return 'n' + (m + 1); }
 
@@ -322,7 +349,7 @@ cv.addEventListener('pointerup', () => { if (drag?.mode === 'move') { if (!drag.
 cv.addEventListener('pointerleave', () => { hover = null; draw(); });
 function paint(cx: number, cy: number, ch: string) {
   let did = false; const o = Math.floor((brush - 1) / 2);
-  for (let y = cy - o; y < cy - o + brush; y++) for (let x = cx - o; x < cx - o + brush; x++) did = setCell(x, y, ch) || did;
+  for (let y = cy - o; y < cy - o + brush; y++) for (let x = cx - o; x < cx - o + brush; x++) did = (ch.startsWith('h') ? setH(x, y, +ch[1]) : setCell(x, y, ch)) || did;
   return did;
 }
 $('wrap').addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
@@ -367,6 +394,8 @@ function buildTools() {
     <h2>Outils</h2><div class="grid">${btn('Choisir / déplacer', 'select', '✋')}${btn('Gomme', 'erase', '🧽')}${btn('Départ du héros', 'spawn', '🚩')}</div>
     <h2>Terrain</h2><div class="row">Pinceau : ${[1, 2, 3].map(b => `<button data-brush="${b}" class="${b === brush ? 'on' : ''}">${b}×${b}</button>`).join('')}</div>
     <div class="grid">${TERRAIN.map(([c, n, col]) => btn(n, 't:' + c, `<span class="sw" style="background:${col}"></span>`)).join('')}</div>
+    <h2>Relief</h2><p class="muted">Peignez la hauteur. Une falaise apparaît sous chaque bord sud ; posez un <b>Escalier</b> (terrain) au pied de la falaise pour monter.</p>
+    <div class="grid">${btn('Sol (0)', 't:h0', '<span class="sw" style="background:#6f9c3e"></span>')}${btn('Plateau (1)', 't:h1', '<span class="sw" style="background:#8fbf5a;box-shadow:inset 0 -6px #7a9aa0"></span>')}${btn('Haut plateau (2)', 't:h2', '<span class="sw" style="background:#a8d070;box-shadow:inset 0 -9px #7a9aa0"></span>')}</div>
     <h2>Lieux</h2><div class="grid">${PLACES.map(([c, n, e]) => { const b = BUILD[PLACE[c]]; return btn(n, 'o:' + c, b ? `<img src="${b.src}">` : e); }).join('')}</div>
     <h2>Récoltes</h2><div class="grid">${Object.entries(NODES).map(([k, N]) => btn(N.n, 'n:' + k, `<img src="assets/ts/nodes/${k}.png">`)).join('')}</div>
     <h2>Décor : personnages et animaux</h2><div class="grid">${decoUnits.map(k => btn(UNIT_NAME[k] ?? k, 'u:' + k, unitIcon(k))).join('')}</div>
@@ -390,6 +419,7 @@ function help() {
   h.textContent = tool === 'select' ? 'Touchez un élément pour le régler, glissez pour le déplacer. Suppr : effacer.'
     : tool === 'erase' ? 'Touchez ou glissez pour effacer décor et lieux (le terrain reste).'
     : tool === 'spawn' ? 'Touchez la case où le héros arrive.'
+    : tool.startsWith('t:h') ? 'Maintenez et glissez pour monter ou descendre le terrain. N\'oubliez pas un escalier pour accéder au plateau.'
     : tool.startsWith('t:') ? 'Maintenez et glissez pour peindre. Clic droit : effacer.'
     : tool.startsWith('w:') ? (walkDraft == null ? 'Touchez le point de départ du trajet.' : `Trajet : ${(data.deco[walkDraft] as Extract<WorldDeco, { t: 'walk' }>).pts.length} point(s). Touchez le suivant, Entrée pour finir.`)
     : 'Touchez la carte pour poser. Avec ✋ vous pourrez le déplacer et le régler.';
@@ -486,7 +516,7 @@ $('reset').onclick = () => { localStorage.removeItem('tour_map1'); toast('Le jeu
 /** Même mise en forme que src/data/monde1.json : une ligne par rangée, lieu ou décor. */
 function serialize(d: WorldData) {
   const one = (x: unknown) => JSON.stringify(x).replace(/,"/g, ', "').replace(/":/g, '": ');
-  return `{\n "version": 1,\n "name": ${JSON.stringify(d.name ?? "Terres d'Ombrebois")},\n "size": ${d.size},\n "spawn": ${JSON.stringify(d.spawn)},\n "rows": [\n${d.rows.map(r => '  ' + JSON.stringify(r)).join(',\n')}\n ],\n "objs": [\n${d.objs.map(o => '  ' + one(o)).join(',\n')}\n ],\n "deco": [\n${d.deco.map(o => '  ' + one(o)).join(',\n')}\n ]\n}\n`;
+  return `{\n "version": 1,\n "name": ${JSON.stringify(d.name ?? "Terres d'Ombrebois")},\n "size": ${d.size},\n "spawn": ${JSON.stringify(d.spawn)},\n "rows": [\n${d.rows.map(r => '  ' + JSON.stringify(r)).join(',\n')}\n ],\n${d.height?.some(r => /[1-9]/.test(r)) ? ` "height": [\n${d.height.map(r => '  ' + JSON.stringify(r)).join(',\n')}\n ],\n` : ''} "objs": [\n${d.objs.map(o => '  ' + one(o)).join(',\n')}\n ],\n "deco": [\n${d.deco.map(o => '  ' + one(o)).join(',\n')}\n ]\n}\n`;
 }
 
 // ------------------------------------------------------------------ démarrage

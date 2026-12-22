@@ -67,6 +67,7 @@ export function preloadSprites(scene: Scene) {
   }
   for (const k of Object.keys(BUILDINGS)) scene.load.image(`b_${k}`, `assets/ts/buildings/${k}.png`);
   scene.load.spritesheet('ts_flat', 'assets/ts/flat.png', { frameWidth: 64, frameHeight: 64 });
+  scene.load.spritesheet('ts_elev', 'assets/ts/elevation.png', { frameWidth: 64, frameHeight: 64 });
   scene.load.image('ts_water', 'assets/ts/water.png');
   scene.load.spritesheet('ts_foam', 'assets/ts/foam.png', { frameWidth: 192, frameHeight: 192 });
   scene.load.spritesheet('ts_tree', 'assets/ts/tree.png', { frameWidth: 192, frameHeight: 192 });

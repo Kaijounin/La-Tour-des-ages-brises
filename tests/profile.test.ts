@@ -148,3 +148,17 @@ describe('initiative', () => {
     expect(order.map(o => o.kind)).toEqual(['spider', 'arc', 'tank', 'shark', 'bouf']);
   });
 });
+
+describe('relief de la carte (plateaux, falaises, escaliers)', () => {
+  it('on monte sur le plateau du quartier par l\'escalier, jamais par la falaise', () => {
+    const w = C.genWorld(1), r = C.worldReach(w, w.spawn.x, w.spawn.y), k = (x: number, y: number) => C.key(w.board, x, y);
+    expect(w.board.grid[7][6].t).toBe('s');
+    expect(C.cliffAt(w.board, 3, 7)).toBe(true);
+    expect(r.dist.has(k(3, 7))).toBe(false);          // pied de falaise : on n'y marche pas
+    expect(r.dist.has(k(6, 3))).toBe(true);           // le haut du plateau est accessible…
+    const path = C.worldPath(w, r, 3, 4)!;
+    expect(path.some(([x, y]) => x === 6 && y === 7)).toBe(true);   // …en passant par l'escalier
+    expect(C.canStep(w.board, 3, 7, 3, 6)).toBe(false);
+    expect(C.canStep(w.board, 6, 7, 6, 6)).toBe(true);
+  });
+});

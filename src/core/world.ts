@@ -1,7 +1,7 @@
 // Carte du monde extérieur (étage 1, Terres d'Ombrebois) : toujours la même, graine fixe.
 // Forêt au nord-est, marais au sud-est, prairie à l'ouest, hameau à gauche du centre.
 import { WORLD_SIZE } from '../data/constants';
-import { bfs, cell, DIRS, key, walkable, type Reach } from './grid';
+import { bfs, canStep, cell, DIRS, key, walkable, type Reach } from './grid';
 import { Rng } from './rng';
 import MONDE1 from '../data/monde1.json';
 import type { Board, Cell, Terrain } from './types';
@@ -19,12 +19,14 @@ export type WorldDeco =
 /** Carte de l'étage 1 telle que l'éditeur l'écrit (src/data/monde1.json). Terrain : une lettre par case. */
 export interface WorldData {
   version: number; name?: string; size: number; spawn: [number, number];
-  /** g herbe · d chemin · w eau · m marais · p flaque de poison · t arbre · X arbre mort · r rocher */
+  /** g herbe · d chemin · w eau · m marais · p flaque de poison · t arbre · X arbre mort · r rocher · s escalier */
   rows: string[];
+  /** Relief (facultatif) : un chiffre par case, 0 = sol, 1 et 2 = plateaux. Falaise sous chaque bord sud ; on monte par un escalier. */
+  height?: string[];
   objs: { type: WorldObjType; x: number; y: number; dg?: string; kind?: string; id?: string; fl?: number }[];
   deco: WorldDeco[];
 }
-export const TERRAIN_CHARS = 'gdwmptXr';
+export const TERRAIN_CHARS = 'gdwmptXrs';
 let customWorld: WorldData | null = null;
 /** Remplace la carte de l'étage 1 (carte d'essai venue de l'éditeur), ou revient à l'officielle avec null. */
 export function setWorldData(d: WorldData | null) { customWorld = d; }
@@ -39,7 +41,8 @@ export function buildWorld(d: WorldData): World {
     const row: Cell[] = [];
     for (let x = 0; x < n; x++) {
       const ch = d.rows[y]?.[x] ?? 'g', v = r.next();
-      row.push({ t: (ch === 'X' ? 't' : TERRAIN_CHARS.includes(ch) ? ch : 'g') as Terrain, v, obj: null, ...(ch === 'X' ? { dead: true } : {}) });
+      const h = +(d.height?.[y]?.[x] ?? 0) || 0;
+      row.push({ t: (ch === 'X' ? 't' : TERRAIN_CHARS.includes(ch) ? ch : 'g') as Terrain, v, obj: null, ...(ch === 'X' ? { dead: true } : {}), ...(h ? { h } : {}) });
     }
     grid.push(row);
   }
@@ -73,6 +76,8 @@ export function checkWorld(d: WorldData): { level: 'bloquant' | 'conseil'; msg: 
   for (const o of d.objs) { const k = o.x + ',' + o.y; if (seen.has(k)) bad(`Deux objets sur la même case (${k}).`); seen.add(k); }
   if (sp && walkable(w.board, d.spawn[0], d.spawn[1]))
     for (const o of w.objs) if (!approach(w, w.spawn.x, w.spawn.y, o)) (o.type === 'house' ? tip : bad)(`${o.type === 'node' ? 'Récolte' : o.type === 'house' ? 'Maison' : 'Lieu'} en ${o.x},${o.y} : impossible d'y accéder depuis le départ.`);
+  for (let y = 0; y < d.size; y++) for (let x = 0; x < d.size; x++)
+    if (d.rows[y][x] === 's' && !(+(d.height?.[y - 1]?.[x] ?? 0) === +(d.height?.[y]?.[x] ?? 0) + 1)) tip(`Escalier en ${x},${y} : il doit être juste au sud d'un plateau d'une hauteur de plus (sinon il ne mène nulle part).`);
   if (!d.objs.some(o => o.type === 'node')) tip('Aucun point de récolte : on ne pourra rien fabriquer chez l\'Alchimiste.');
   return out;
 }
@@ -143,6 +148,7 @@ export function approach(w: World, fromX: number, fromY: number, o: WorldObj): {
   let best: { x: number; y: number; path: [number, number][] } | null = null, bd = Infinity;
   for (const [dx, dy] of DIRS) {
     const x = o.x + dx, y = o.y + dy;
+    if (!canStep(w.board, x, y, o.x, o.y)) continue;   // pas d'action par-dessus une falaise
     if (x === fromX && y === fromY) return { x, y, path: [] };
     const d = r.dist.get(key(w.board, x, y));
     if (d != null && d < bd) { bd = d; best = { x, y, path: worldPath(w, r, x, y)! }; }

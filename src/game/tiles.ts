@@ -91,7 +91,7 @@ TileLayer.prototype.drawTop = function (this: TileLayer, v: IsoView, grid: Cell[
   if (!sc.textures.exists('ts_flat')) return false;
   const n = grid.length, z = v.z, C = 64 * z;
   const at = (x: number, y: number) => (x >= 0 && y >= 0 && y < n && x < n ? grid[y][x] : null);
-  const land = (x: number, y: number) => { const c = at(x, y); return !!c && c.t !== 'w' && c.t !== 'v'; };
+  const land = (x: number, y: number) => { const c = at(x, y); return !!c && c.t !== 'w' && c.t !== 'v'; };   // l'escalier 's' compte comme terre
   const sand = (x: number, y: number) => { const c = at(x, y); return !!c && (c.t === 'd' || c.t === 'm'); };
   const neon = th.tree === 'neon';
   const tintOf = (c: Cell) => (neon ? 0xb7a2f0 : opts.marsh || opts.marshAt?.(c) ? 0x9aa87a : 0xffffff);
@@ -147,10 +147,36 @@ TileLayer.prototype.drawTop = function (this: TileLayer, v: IsoView, grid: Cell[
       }
     }
   }
-  // quadrillage discret pour la lecture tactique
+  // relief (carte du monde) : plateaux de pierre recouverts d'herbe, falaise sous chaque bord sud, escaliers
+  const hOf = (x: number, y: number) => (at(x, y)?.h as number | undefined) ?? 0;
+  const cliff = (x: number, y: number) => at(x, y)?.t !== 's' && hOf(x, y - 1) > hOf(x, y) && !!at(x, y - 1);
+  const maxH = Math.max(0, ...grid.flat().map(c => (c.h as number | undefined) ?? 0));
+  if (maxH > 0 && sc.textures.exists('ts_elev')) for (let L = 1; L <= maxH; L++) {
+    const dz = -10.6 + L * 0.5, inL = (x: number, y: number) => hOf(x, y) >= L;
+    const col = (Lf: boolean, R: boolean) => (Lf && R ? 1 : R ? 0 : Lf ? 2 : 3);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const p = scr(x, y), c = grid[y][x];
+      if (inL(x, y)) {
+        const U = inL(x, y - 1), D = inL(x, y + 1), row = U && D ? 1 : D ? 0 : U ? 2 : 4;
+        imgs.push(sc.add.image(p.sx, p.sy, 'ts_elev', row * 4 + col(inL(x - 1, y), inL(x + 1, y))).setScale(z).setDepth(dz).setTint(tintOf(c)));
+        if (land(x, y)) {
+          const top = (a: number, b: number) => inL(a, b) && land(a, b);
+          imgs.push(sc.add.image(p.sx, p.sy, 'ts_flat', frameFor(0, 0, (a, b) => top(x + a, y + b), 0)).setScale(z).setDepth(dz + 0.1).setTint(c.t === 'p' ? 0xc080e0 : tintOf(c)));
+          if (sand(x, y)) imgs.push(sc.add.image(p.sx, p.sy, 'ts_flat', frameFor(0, 0, (a, b) => top(x + a, y + b) && sand(x + a, y + b), 5)).setScale(z).setDepth(dz + 0.15).setTint(c.t === 'm' ? 0xa07a58 : 0xffffff));
+        }
+      } else if (inL(x, y - 1) && hOf(x, y) === L - 1) {
+        // juste au sud du plateau : falaise, ou escalier pour y monter
+        const edge = (a: number) => inL(a, y - 1) && !inL(a, y), stair = (a: number) => edge(a) && at(a, y)?.t === 's';
+        const isStair = at(x, y)?.t === 's';
+        const fr = isStair ? 7 * 4 + col(stair(x - 1), stair(x + 1)) : (inL(x, y - 2) ? 3 : 5) * 4 + col(edge(x - 1) && !stair(x - 1), edge(x + 1) && !stair(x + 1));
+        imgs.push(sc.add.image(p.sx, p.sy, 'ts_elev', fr).setScale(z).setDepth(dz - 0.05).setTint(tintOf(c)));
+      }
+    }
+  }
+  // quadrillage discret pour la lecture tactique (pas sur les falaises)
   const g = sc.add.graphics().setDepth(-8); g.lineStyle(1, 0x1e2a12, 0.28);
   const o = scr(0, 0), h = C / 2;
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (land(x, y)) { const p = scr(x, y); g.strokeRect(p.sx - h, p.sy - h, C, C); }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (land(x, y) && !cliff(x, y)) { const p = scr(x, y); g.strokeRect(p.sx - h, p.sy - h, C, C); }
   void o; imgs.push(g);
   return true;
 };

@@ -50,6 +50,7 @@ def main():
     # décor : tuiles du sol (grille de 64), eau, arbre animé, petits décors
     os.makedirs(f'{OUT}', exist_ok=True)
     L('Terrain/Ground/Tilemap_Flat.png').save(f'{OUT}/flat.png')
+    L('Terrain/Ground/Tilemap_Elevation.png').save(f'{OUT}/elevation.png')   # relief : plateaux, falaises, escaliers
     L('Terrain/Water/Water.png').save(f'{OUT}/water.png')
     L('Terrain/Water/Foam/Foam.png').save(f'{OUT}/foam.png')
     L('Resources/Trees/Tree.png').crop((0, 0, 768, 192)).save(f'{OUT}/tree.png')
