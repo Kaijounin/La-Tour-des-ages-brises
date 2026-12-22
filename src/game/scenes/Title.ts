@@ -113,7 +113,7 @@ export class TitleScene extends Scene {
       <h3>Jouer à deux</h3><div class="row"><button class="btn alt" data-act="local">🤝 Coop locale</button><button class="btn alt" data-act="online">🌐 Coop en ligne</button></div>
       <h3>Apprendre</h3><div class="row"><button class="btn alt" data-act="tuto">🎓 Tutoriel</button></div>
       <h3>Accès direct (héros temporaire, la progression n'est pas gardée)</h3>
-      <div class="row"><button class="btn alt" data-act="direct">⚔️ Choisir une classe et un donjon</button><button class="btn alt" data-act="stats">📊 Statistiques</button><button class="btn alt" data-act="credits">📜 Crédits</button></div>
+      <div class="row"><button class="btn alt" data-act="direct">⚔️ Choisir une classe et un donjon</button><button class="btn alt" data-act="stats">📊 Statistiques</button><button class="btn alt" data-act="credits">📜 Crédits</button><button class="btn alt" data-act="editor">🗺️ Éditeur de carte</button></div>
       <h3>Aventure</h3>
       <p class="sub" style="text-align:left">${p.started ? `Expéditions : ${p.stats.runs} · victoires : ${p.stats.wins}` : 'Aucune aventure commencée.'}</p>
       <h3>Version</h3>
@@ -134,6 +134,7 @@ export class TitleScene extends Scene {
       if (act === 'local' || act === 'online') { startCoop(this, act === 'online', () => this.settings()); return; }
       if (act === 'tuto') { hideScreen(); this.scene.start('Expedition', { dungeon: 'tuto' }); return; }
       if (act === 'direct') { this.classPicker(); return; }
+      if (act === 'editor') { window.open('editeur.html', '_blank'); return; }
       if (act === 'stats') { showStats(() => this.settings()); return; }
       if (act === 'credits') { this.credits(); return; }
       if (act === 'wipe') {

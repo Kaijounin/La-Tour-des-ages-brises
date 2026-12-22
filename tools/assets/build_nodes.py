@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Points de récolte de la carte du monde (vue de dessus), à partir de Tiny Swords « Update 010 » (CC0).
 Usage : python3 tools/assets/build_nodes.py "<dossier Tiny Swords (Update 010)>"
-Sortie : public/assets/ts/nodes/{herbe,champi,fleur,bois,eau}.png (images CC0, ou dessinées ici)."""
+Sortie : public/assets/ts/nodes/{herbe,champi,fleur,bois,eau}.png (images CC0, ou dessinées ici)
+         et public/assets/ts/props/{sign1,sign2,scarecrow}.png."""
 import os, sys
 from PIL import Image, ImageDraw
 
@@ -42,4 +43,7 @@ for (box, a) in (((8, 44, 88, 76), 150), ((18, 48, 78, 72), 210)): d.ellipse(box
 for (x, y) in ((24, 40), (70, 42), (30, 70), (66, 72), (48, 38)): d.ellipse((x, y, x + 4, y + 4), outline=(235, 250, 255, 220), width=1)
 bottom(c, trim(L('Deco/05.png')), 48, 66)
 c.save(f'{OUT}/eau.png')
+# petits décors libres en plus (panneaux, épouvantail), utilisables dans l'éditeur de carte
+PR = os.path.join(OUT, '..', 'props'); os.makedirs(PR, exist_ok=True)
+for k, f in (('sign1', 'Deco/16.png'), ('sign2', 'Deco/17.png'), ('scarecrow', 'Deco/18.png')): trim(L(f)).save(os.path.join(PR, k + '.png'))
 print('ok ->', OUT)

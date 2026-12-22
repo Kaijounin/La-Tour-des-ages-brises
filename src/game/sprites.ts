@@ -1,5 +1,6 @@
 // Images des personnages et du décor (pixel art) : chargement, animations, et quel sprite pour quel combattant.
 // Les planches sont fabriquées par tools/assets/build_sprites.py (voir public/assets/CREDITS.md).
+import { PLACE_DEFAULT } from './placeArt';
 import { Textures, type Scene } from 'phaser';
 import manifest from './sprites.generated.json';
 import tsManifest from './ts.generated.json';
@@ -20,11 +21,7 @@ export interface TsSheet { w: number; h: number; n: number; foot: number; top: n
 export const TS = tsManifest.units as unknown as Record<string, TsSheet>;
 /** Bâtiments (image fixe) et bâtiment de chaque lieu du hameau ; le pack privé peut les remplacer. */
 export const BUILDINGS: Record<string, { w: number; h: number }> = { ...(tsManifest as unknown as { buildings: Record<string, { w: number; h: number }> }).buildings };
-export const PLACE_BUILDING: Record<string, string> = {
-  barracks: 'castle', alch: 'house_purple', smith: 'house_yellow', pigeon: 'tower_blue', chest: 'gold',
-  'portal:foret': 'goblin_house', 'portal:marais': 'goblin_ruin',
-  'house:a': 'house_red', 'house:b': 'house_yellow', 'house:c': 'house_purple', 'house:d': 'house_red', 'house:e': 'house_yellow', 'house:f': 'house_purple'
-};
+export const PLACE_BUILDING: Record<string, string> = { ...PLACE_DEFAULT };
 const KIND_TS: Record<string, string> = {
   lame: 'warrior_blue', tank: 'warrior_yellow', prie: 'pawn_blue',
   bouf: 'sheep', arch: 'tnt_red', sham: 'torch_red'
@@ -37,6 +34,8 @@ export const SPELL_FX: Record<string, SpellFx> = {};
 /** Décor du hameau (images privées) : planche horizontale, animée si n > 1. */
 export interface DecoSheet { w: number; h: number; n: number; fps: number }
 export const DECO: Record<string, DecoSheet> = {};
+/** Petits décors libres (CC0) toujours disponibles, en plus des 15 de la planche ts_deco (clés cc0 à cc14). */
+export const PUBLIC_PROPS = ['sign1', 'sign2', 'scarecrow'];
 /** Clé de texture du sprite d'un type de combattant (préfixe ts_ en vue de dessus), ou undefined. */
 export const spriteOf = (kind: string): string | undefined => (PROJ === 'top' && KIND_TS[kind] ? `ts_${KIND_TS[kind]}` : KIND_SPRITE[kind]);
 
@@ -73,6 +72,7 @@ export function preloadSprites(scene: Scene) {
   scene.load.spritesheet('ts_tree', 'assets/ts/tree.png', { frameWidth: 192, frameHeight: 192 });
   scene.load.spritesheet('ts_deco', 'assets/ts/deco.png', { frameWidth: 64, frameHeight: 64 });
   for (const k of ['herbe', 'champi', 'fleur', 'bois', 'eau']) scene.load.image(`n_${k}`, `assets/ts/nodes/${k}.png`);
+  for (const k of PUBLIC_PROPS) scene.load.image(`pd_${k}`, `assets/ts/props/${k}.png`);
 }
 
 /** Filtrage « au plus proche » (pixels nets) et animations, une seule fois par partie. */

@@ -1,77 +1,87 @@
 // Carte du monde extérieur (étage 1, Terres d'Ombrebois) : toujours la même, graine fixe.
 // Forêt au nord-est, marais au sud-est, prairie à l'ouest, hameau à gauche du centre.
 import { WORLD_SIZE } from '../data/constants';
-import { bfs, cell, DIRS, key, manh, walkable, type Reach } from './grid';
+import { bfs, cell, DIRS, key, walkable, type Reach } from './grid';
 import { Rng } from './rng';
+import MONDE1 from '../data/monde1.json';
 import type { Board, Cell, Terrain } from './types';
 
 export type WorldObjType = 'alch' | 'barracks' | 'smith' | 'chest' | 'board' | 'portal' | 'rift' | 'node' | 'dummy' | 'pigeon' | 'locked' | 'house';
 export interface WorldObj { idx: number; type: WorldObjType; x: number; y: number; dg?: string; kind?: string; id?: string; fl?: number; icon?: string; n?: string }
 export interface World { board: Board; objs: WorldObj[]; spawn: { x: number; y: number } }
 
-/** Carte de l'étage `floor` (1 : Terres d'Ombrebois, 2 : Néo-Ombre). */
-export function genWorld(floor = 1): World {
-  if (floor === 2) return genWorld2();
-  const n = WORLD_SIZE, r = new Rng(424242);
+/** Décor de la carte (vue de dessus) : personnage immobile, image, arbre, ou personnage qui fait des allers-retours. */
+export type WorldDeco =
+  | { t: 'unit'; k: string; x: number; y: number; flip?: boolean; s?: number }
+  | { t: 'img'; k: string; x: number; y: number; s: number }
+  | { t: 'tree'; x: number; y: number; s: number }
+  | { t: 'walk'; k: string; pts: [number, number][]; speed: number; pause: number };
+/** Carte de l'étage 1 telle que l'éditeur l'écrit (src/data/monde1.json). Terrain : une lettre par case. */
+export interface WorldData {
+  version: number; name?: string; size: number; spawn: [number, number];
+  /** g herbe · d chemin · w eau · m marais · p flaque de poison · t arbre · X arbre mort · r rocher */
+  rows: string[];
+  objs: { type: WorldObjType; x: number; y: number; dg?: string; kind?: string; id?: string; fl?: number }[];
+  deco: WorldDeco[];
+}
+export const TERRAIN_CHARS = 'gdwmptXr';
+let customWorld: WorldData | null = null;
+/** Remplace la carte de l'étage 1 (carte d'essai venue de l'éditeur), ou revient à l'officielle avec null. */
+export function setWorldData(d: WorldData | null) { customWorld = d; }
+export const worldData = (): WorldData => customWorld ?? (MONDE1 as unknown as WorldData);
+export const customWorldActive = () => customWorld != null;
+
+/** Construit une carte à partir de ses données (graine fixe pour les nuances du sol). */
+export function buildWorld(d: WorldData): World {
+  const n = d.size, r = new Rng(424242);
   const grid: Cell[][] = [];
   for (let y = 0; y < n; y++) {
     const row: Cell[] = [];
-    for (let x = 0; x < n; x++) row.push({ t: 'g', v: r.next(), obj: null });
+    for (let x = 0; x < n; x++) {
+      const ch = d.rows[y]?.[x] ?? 'g', v = r.next();
+      row.push({ t: (ch === 'X' ? 't' : TERRAIN_CHARS.includes(ch) ? ch : 'g') as Terrain, v, obj: null, ...(ch === 'X' ? { dead: true } : {}) });
+    }
     grid.push(row);
   }
   const board: Board = { cols: n, rows: n, grid, ents: [] };
-  const C = (x: number, y: number) => cell(board, x, y);
-  const set = (x: number, y: number, t: Terrain) => { const c = C(x, y); if (c) c.t = t; };
-  const blob = (t: Terrain, cx: number, cy: number, rad: number, p = 0.85) => {
-    for (let y = cy - rad; y <= cy + rad; y++) for (let x = cx - rad; x <= cx + rad; x++)
-      if (C(x, y) && manh(x, y, cx, cy) <= rad && r.next() < p) set(x, y, t);
-  };
-  for (let i = 0; i < 26; i++) set(r.int(12, 21), r.int(0, 8), 't');
-  for (let i = 0; i < 6; i++) set(r.int(11, 21), r.int(0, 9), 'r');
-  blob('m', 16, 16, 3, 0.7); blob('m', 13, 19, 2, 0.7); blob('w', 18, 18, 1, 1); blob('w', 14, 15, 1, 0.8);
-  for (let i = 0; i < 9; i++) { const c = C(r.int(12, 21), r.int(12, 21)); if (c && c.t !== 'w') { c.t = 't'; c.dead = true; } }
-  blob('w', 10, 11, 1, 1);
-  for (let i = 0; i < 7; i++) {
-    const x = r.int(0, 8), y = r.int(0, 21), c = C(x, y);
-    if (c && !(x >= 3 && x <= 9 && y >= 8 && y <= 14)) c.t = r.next() < 0.5 ? 'r' : 't';
-  }
-  // chemins de terre
-  const path = (pts: [number, number][]) => {
-    for (let i = 0; i < pts.length - 1; i++) {
-      let [x, y] = pts[i]; const [tx, ty] = pts[i + 1];
-      while (x !== tx || y !== ty) {
-        const c = C(x, y); if (c) { c.t = 'd'; c.dead = false; }
-        if (x !== tx) x += Math.sign(tx - x); else y += Math.sign(ty - y);
-      }
-      set(tx, ty, 'd');
-    }
-  };
-  // une seule route : le village, puis la Forêt (juste à côté), on descend vers le Marais, et la Faille au bout
-  path([[6, 12], [12, 12], [12, 9]]);
-  path([[12, 12], [12, 17], [19, 17], [19, 20]]);
-  path([[6, 12], [6, 16], [3, 16]]);
-  // hameau dégagé, et son quartier d'habitation au nord (rue principale et rue de traverse)
-  for (let y = 8; y <= 15; y++) for (let x = 3; x <= 9; x++) { const c = C(x, y)!; if (c.t !== 'd') c.t = 'g'; }
-  for (let y = 0; y <= 7; y++) for (let x = 0; x <= 10; x++) { const c = C(x, y)!; if (c.t === 't' || c.t === 'r') c.t = 'g'; }
-  path([[6, 12], [6, 2]]); path([[1, 5], [10, 5]]);
   const objs: WorldObj[] = [];
-  const place = (o: Omit<WorldObj, 'idx'>) => {
-    const c = C(o.x, o.y); if (!c) return;
-    if ((c.t === 'w' && o.kind !== 'eau') || c.t === 't' || c.t === 'r') c.t = 'g';   // les sources restent dans l'eau
-    const w = { ...o, idx: objs.length }; c.obj = w.idx; objs.push(w);
-  };
-  place({ type: 'alch', x: 5, y: 9 }); place({ type: 'pigeon', x: 8, y: 14 }); place({ type: 'dummy', x: 3, y: 11 });
-  place({ type: 'barracks', x: 7, y: 9 }); place({ type: 'smith', x: 3, y: 9 }); place({ type: 'chest', x: 8, y: 10 }); place({ type: 'board', x: 4, y: 13 });
-  // maisons des villageois (décor, on ne peut pas y entrer)
-  ([[4, 6, 'a'], [8, 6, 'b'], [4, 3, 'c'], [8, 3, 'd'], [2, 6, 'e'], [1, 3, 'f']] as [number, number, string][])
-    .forEach(([x, y, k]) => place({ type: 'house', kind: k, x, y }));
-  place({ type: 'portal', dg: 'foret', x: 12, y: 8 }); place({ type: 'portal', dg: 'marais', x: 16, y: 18 }); place({ type: 'rift', x: 20, y: 20, fl: 1 });
-  const spots: [string, number, number][] = [['herbe', 9, 20], ['herbe', 3, 19], ['herbe', 7, 18], ['herbe', 1, 10], ['fleur', 1, 17], ['fleur', 5, 20], ['fleur', 4, 21],
-    ['bois', 14, 3], ['bois', 19, 7], ['bois', 13, 7], ['bois', 20, 1], ['champi', 15, 1], ['champi', 15, 19], ['champi', 20, 14], ['champi', 12, 20], ['eau', 10, 10], ['eau', 18, 18], ['eau', 14, 15]];
-  spots.forEach(([k, x, y], i) => place({ type: 'node', kind: k, x, y, id: 'n' + i }));
-  return { board, objs, spawn: { x: 6, y: 12 } };
+  let nodeN = 0;
+  for (const o of d.objs) {
+    const c = cell(board, o.x, o.y); if (!c || c.obj != null) continue;
+    const w: WorldObj = { ...o, idx: objs.length };
+    if (o.type === 'node' && !w.id) w.id = 'e' + nodeN;
+    if (o.type === 'node') nodeN++;
+    c.obj = w.idx; objs.push(w);
+  }
+  return { board, objs, spawn: { x: d.spawn[0], y: d.spawn[1] } };
 }
 
+/** Problèmes d'une carte : « bloquant » empêche de jouer avec, « conseil » est juste signalé. */
+export function checkWorld(d: WorldData): { level: 'bloquant' | 'conseil'; msg: string }[] {
+  const out: { level: 'bloquant' | 'conseil'; msg: string }[] = [];
+  const bad = (msg: string) => out.push({ level: 'bloquant', msg }), tip = (msg: string) => out.push({ level: 'conseil', msg });
+  if (!d || !Array.isArray(d.rows) || !Array.isArray(d.objs) || d.rows.length !== d.size || d.rows.some(r => r.length !== d.size)) { bad('Fichier de carte illisible.'); return out; }
+  const w = buildWorld(d), sp = cell(w.board, d.spawn[0], d.spawn[1]);
+  if (!sp || !walkable(w.board, d.spawn[0], d.spawn[1])) bad('Le point de départ doit être sur une case où l\'on peut marcher (herbe, chemin, marais), sans objet.');
+  const need: [WorldObjType, string, string?][] = [['alch', "l'Alchimiste"], ['smith', 'le Forgeron'], ['barracks', 'la Caserne'], ['chest', 'le Coffre'], ['board', 'le Tableau des exploits'],
+    ['dummy', 'le Mannequin'], ['pigeon', 'le Pigeonnier'], ['portal', 'le portail de la Forêt', 'foret'], ['portal', 'le portail du Marais', 'marais'], ['rift', 'la Faille']];
+  for (const [t, name, dg] of need) {
+    const n = d.objs.filter(o => o.type === t && (!dg || o.dg === dg)).length;
+    if (n === 0) bad(`Il manque ${name}.`); else if (n > 1) tip(`${name[0].toUpperCase() + name.slice(1)} est placé ${n} fois : seul le premier compte vraiment.`);
+  }
+  const seen = new Set<string>();
+  for (const o of d.objs) { const k = o.x + ',' + o.y; if (seen.has(k)) bad(`Deux objets sur la même case (${k}).`); seen.add(k); }
+  if (sp && walkable(w.board, d.spawn[0], d.spawn[1]))
+    for (const o of w.objs) if (!approach(w, w.spawn.x, w.spawn.y, o)) (o.type === 'house' ? tip : bad)(`${o.type === 'node' ? 'Récolte' : o.type === 'house' ? 'Maison' : 'Lieu'} en ${o.x},${o.y} : impossible d'y accéder depuis le départ.`);
+  if (!d.objs.some(o => o.type === 'node')) tip('Aucun point de récolte : on ne pourra rien fabriquer chez l\'Alchimiste.');
+  return out;
+}
+
+/** Carte de l'étage `floor` (1 : Terres d'Ombrebois, lue dans monde1.json ou l'éditeur ; 2 : Néo-Ombre). */
+export function genWorld(floor = 1): World {
+  if (floor === 2) return genWorld2();
+  return buildWorld(worldData());
+}
 /** Étage 2 : Néo-Ombre, une ville au néon. Les donjons de cet étage arrivent plus tard. */
 function genWorld2(): World {
   const n = WORLD_SIZE, r = new Rng(777);

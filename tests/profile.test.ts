@@ -116,3 +116,26 @@ describe('la Faille', () => {
     expect(q).toMatchObject({ floor: 2, cur: 2, asc: { 1: true }, down: { 1: true } });
   });
 });
+
+describe('carte de l\'étage 1 (monde1.json)', () => {
+  it('la carte officielle passe toutes les vérifications de l\'éditeur', () => {
+    expect(C.checkWorld(C.worldData()).filter(p => p.level === 'bloquant')).toEqual([]);
+  });
+  it('une carte d\'essai remplace la carte officielle, puis on revient en arrière', () => {
+    const d = structuredClone(C.worldData());
+    d.rows[0] = 'w'.repeat(d.size);
+    C.setWorldData(d);
+    expect(C.genWorld(1).board.grid[0][0].t).toBe('w');
+    C.setWorldData(null);
+    expect(C.genWorld(1).board.grid[0][0].t).toBe('g');
+  });
+  it('signale un lieu inaccessible et un lieu manquant', () => {
+    const d = structuredClone(C.worldData());
+    d.objs = d.objs.filter(o => o.type !== 'alch');
+    const smith = d.objs.find(o => o.type === 'smith')!;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const r = d.rows[smith.y + dy].split(''); r[smith.x + dx] = 'w'; d.rows[smith.y + dy] = r.join(''); }
+    const msgs = C.checkWorld(d).map(p => p.msg).join(' | ');
+    expect(msgs).toContain("Il manque l'Alchimiste");
+    expect(msgs).toContain('impossible d\'y accéder');
+  });
+});

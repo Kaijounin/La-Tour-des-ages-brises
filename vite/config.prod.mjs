@@ -27,6 +27,8 @@ export default defineConfig({
     logLevel: 'warning',
     build: {
         rollupOptions: {
+            // deux pages : le jeu, et l'éditeur de carte
+            input: { main: 'index.html', editeur: 'editeur.html' },
             output: {
                 manualChunks: {
                     phaser: ['phaser']

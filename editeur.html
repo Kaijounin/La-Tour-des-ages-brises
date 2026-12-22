@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Éditeur de carte · La Tour des Âges brisés</title>
+  <style>
+    :root { --bg: #0d1418; --panel: #16222a; --line: #2b3d47; --text: #eef0e6; --muted: #9fb0b8; --gold: #ffd27a; --on: #3d6b2f; --bad: #ff8a7a; --tip: #ffd27a; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.35 system-ui, "Segoe UI", sans-serif; }
+    body { display: grid; grid-template-columns: 250px 1fr 270px; grid-template-rows: auto 1fr; height: 100vh; }
+    header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; background: var(--panel); border-bottom: 1px solid var(--line); }
+    header h1 { font-size: 16px; margin: 0 10px 0 0; color: var(--gold); white-space: nowrap; }
+    header .sp { flex: 1; }
+    button, select, input[type=number] { font: inherit; color: var(--text); background: #22323c; border: 1px solid var(--line); border-radius: 7px; padding: 5px 9px; cursor: pointer; }
+    button:hover { border-color: var(--gold); }
+    button.main { background: #6b4a12; border-color: #b8862c; font-weight: 700; }
+    button.on { background: var(--on); border-color: #8fd36a; }
+    button:disabled { opacity: .45; cursor: default; }
+    aside { overflow-y: auto; padding: 8px; background: var(--panel); }
+    #tools { border-right: 1px solid var(--line); }
+    #side { border-left: 1px solid var(--line); }
+    h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 12px 0 5px; }
+    h2:first-child { margin-top: 0; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+    .grid button { display: flex; align-items: center; gap: 6px; padding: 4px 6px; text-align: left; font-size: 13px; min-height: 34px; }
+    .grid button img, .grid button .sw { width: 26px; height: 26px; object-fit: contain; image-rendering: pixelated; flex: none; }
+    .sw { display: inline-block; border-radius: 5px; border: 1px solid #0006; }
+    .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+    #wrap { overflow: auto; position: relative; background: #0a1013; }
+    canvas { display: block; margin: 16px; image-rendering: pixelated; touch-action: none; }
+    #help { font-size: 13px; color: var(--muted); background: #0b141899; padding: 6px 9px; border-radius: 7px; position: sticky; left: 16px; top: 8px; display: inline-block; margin: 8px 16px 0; z-index: 2; }
+    #props label { display: block; margin: 7px 0 2px; color: var(--muted); font-size: 12px; }
+    #props input[type=range] { width: 100%; }
+    #checks div { padding: 5px 7px; border-radius: 6px; margin: 4px 0; font-size: 13px; background: #0b1418; }
+    #checks .bloquant { border-left: 3px solid var(--bad); }
+    #checks .conseil { border-left: 3px solid var(--tip); }
+    #checks .ok { border-left: 3px solid #8fd36a; }
+    .muted { color: var(--muted); font-size: 12px; }
+    #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #22323c; border: 1px solid var(--gold); padding: 8px 14px; border-radius: 9px; display: none; z-index: 9; max-width: 90vw; }
+    @media (max-width: 900px) {
+      body { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr auto; height: auto; min-height: 100vh; }
+      #tools, #side { border: 0; max-height: none; }
+      #wrap { min-height: 60vh; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🗺️ Éditeur de carte</h1>
+    <button id="undo" title="Ctrl+Z">↶ Annuler</button>
+    <button id="redo" title="Ctrl+Y">↷ Rétablir</button>
+    <button id="zoomOut" title="Dézoomer">➖</button>
+    <button id="zoomIn" title="Zoomer">➕</button>
+    <button id="gridBtn" class="on" title="Afficher la grille">▦ Grille</button>
+    <span class="sp"></span>
+    <button id="official" title="Recharger la carte officielle dans l'éditeur">📄 Carte officielle</button>
+    <button id="import">📂 Importer</button>
+    <button id="download">💾 Télécharger</button>
+    <button id="test" class="main">▶ Tester dans le jeu</button>
+    <button id="reset" title="Le jeu utilisera de nouveau la carte officielle">↩ Jeu : carte officielle</button>
+    <input type="file" id="file" accept=".json,application/json" hidden />
+  </header>
+  <aside id="tools"></aside>
+  <main id="wrap"><div id="help"></div><canvas id="cv"></canvas></main>
+  <aside id="side">
+    <h2>Élément choisi</h2>
+    <div id="props"><p class="muted">Rien de choisi. Avec l'outil ✋, touchez un élément pour le régler ou le déplacer.</p></div>
+    <h2>Vérifications</h2>
+    <div id="checks"></div>
+    <h2>Aide</h2>
+    <p class="muted">Peindre : maintenez le clic et glissez. Clic droit ou outil 🧽 : effacer. Molette + Ctrl : zoom.<br>
+    Les maisons, lieux et récoltes occupent une case et bloquent le passage. Le décor (villageois, animaux, buissons…) se pose n'importe où et ne bloque rien.<br>
+    « Tester dans le jeu » garde la carte dans ce navigateur seulement. Pour la rendre officielle, téléchargez le fichier et remplacez <code>src/data/monde1.json</code> dans le dépôt.</p>
+  </aside>
+  <div id="toast"></div>
+  <script type="module" src="/src/editor/main.ts"></script>
+</body>
+</html>

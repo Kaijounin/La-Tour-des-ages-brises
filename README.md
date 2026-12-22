@@ -112,3 +112,7 @@ Paramètres → Crédits). Les planches de `public/assets/` sont fabriquées par
 `python3 tools/assets/build_sprites.py` (Pillow), qui réduit, recolore et cerne les monstres Flare pour
 les accorder au style Tiny Tactics. Pour donner une image à un monstre : l'ajouter dans ce script, puis
 dans `KIND_SPRITE` (`src/game/sprites.ts`). Les monstres sans image gardent leur émoji.
+
+## Éditeur de carte
+
+La carte de l'étage 1 se modifie sans programmer avec **editeur.html** (lien dans les paramètres du jeu). Mode d'emploi : [docs/EDITEUR.md](docs/EDITEUR.md).

@@ -338,3 +338,4 @@ body.lowfx #amb .parts { display: none; }
 /* pas de flou derrière les fenêtres : coûteux sur téléphone au-dessus du jeu animé */
 #ui .screen { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 button, .cb, .card { touch-action: manipulation; }
+#hud .chips i.maptest { background: #5a2a8ccc; pointer-events: auto; } #hud .chips i.maptest a { color: #ffe9a8; }

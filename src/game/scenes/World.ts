@@ -1,6 +1,7 @@
 // Monde extérieur (étage 1) : le hameau, la récolte, et les portails des donjons.
 // Cliquez une case pour marcher, un bâtiment ou un point de récolte pour vous en approcher et l'utiliser.
-import { BUILDINGS, DECO, PLACE_BUILDING, spriteOf, TS, UNITS } from '../sprites';
+import { buildingScale, placeKey } from '../placeArt';
+import { BUILDINGS, DECO, PLACE_BUILDING, PUBLIC_PROPS, spriteOf, TS, UNITS } from '../sprites';
 import { TileLayer } from '../tiles';
 import { kindOf, setAmbiance } from '../ambiance';
 import { GameObjects, Scene } from 'phaser';
@@ -140,10 +141,10 @@ export class WorldScene extends Scene {
       base.fillStyle(col, o.type === 'node' ? 0.5 : 0.85); base.fillEllipse(sx, sy - 2, 34, 15);
       this.props.push(base);
       // vue de dessus : un vrai bâtiment Tiny Swords à la place de l'icône (sauf ressources, Faille et lieux sans image)
-      const bk = PROJ === 'top' ? PLACE_BUILDING[o.type === 'portal' ? `portal:${o.dg}` : o.type === 'house' ? `house:${o.kind}` : o.type] : undefined;
+      const bk = PROJ === 'top' ? PLACE_BUILDING[placeKey(o)] : undefined;
       if (bk && this.textures.exists(`b_${bk}`)) {
         base.clear(); base.fillStyle(0x000000, 0.22); base.fillEllipse(sx, sy + 20 * this.view.z, 70 * this.view.z, 22 * this.view.z);
-        const B = BUILDINGS[bk], k = (bk === 'castle' || bk === 'castle2' ? 0.42 : bk === 'gold' ? 0.75 : o.type === 'house' ? 0.8 : 0.6) * this.view.z;
+        const B = BUILDINGS[bk], k = buildingScale(o.type, bk) * this.view.z;
         const im = this.add.image(sx, sy + 26 * this.view.z, `b_${bk}`).setOrigin(0.5, 1).setScale(k).setDepth(d);
         if (o.type === 'portal' && this.lockOf(o)) im.setAlpha(0.5).setTint(0x9a9a9a);
         this.props.push(im);
@@ -180,7 +181,6 @@ export class WorldScene extends Scene {
         if (locked) t.setAlpha(0.45);
       }
     }
-    this.drawSheep();
     this.refreshNodes();
     this.villageLife();
     this.placeAvatar();
@@ -195,72 +195,49 @@ export class WorldScene extends Scene {
     }
   }
 
-  /** Quelques moutons qui paissent près du hameau (décor, dessinés une seule fois). */
-  private drawSheep() {
-    const p = profile();
-    // quelques moutons qui paissent près du hameau (décor)
-    if (PROJ === 'top' && this.textures.exists('u_ts_sheep') && p.cur !== 2) {
-      const b = this.world.board, spots: [number, number][] = [];
-      for (let y = 8; y < Math.min(b.rows, 18); y++) for (let x = 0; x < Math.min(b.cols, 12); x++) {
-        const c = b.grid[y][x];
-        if (c.t === 'g' && C.cell(b, x, y) && !this.world.objs.some(o => Math.abs(o.x - x) + Math.abs(o.y - y) < 2) && ((x * 7 + y * 13) % 11 === 0)) spots.push([x, y]);
-      }
-      for (const [x, y] of spots.slice(0, 4)) {
-        const q = toScreen(this.view, x, y), u = TS.sheep;
-        this.props.push(this.add.sprite(q.sx, q.sy + 18 * this.view.z, 'u_ts_sheep').setOrigin(0.5, u.foot / u.h).setScale(this.view.z * 0.9).setDepth(10 + depthOf(this.view, x, y) * 10 + 4).setFlipX((x + y) % 2 === 0).play({ key: 'a_ts_sheep_idle', startFrame: (x + y) % 8 }));
-      }
-    }
-  }
-
-  /** Hameau vivant (vue de dessus, images privées) : villageois au travail, porteurs, cochons, décor. Rien ne bloque le passage. */
+  /** Décor vivant de l'étage 1 (vue de dessus) : villageois, animaux, buissons… lus dans la carte (monde1.json ou éditeur).
+   *  Rien ne bloque le passage ; un élément dont l'image manque (images privées absentes) est simplement omis. */
   private villageLife() {
-    if (PROJ !== 'top' || profile().cur === 2 || !this.textures.exists('u_ts_pawn_hammer')) return;
+    if (PROJ !== 'top' || profile().cur === 2) return;
     const v = this.view, z = v.z;
     const at = (x: number, y: number) => { const q = toScreen(v, x, y); return { x: q.sx, y: q.sy + 18 * z, d: 10 + depthOf(v, x, y) * 10 + 4 }; };
-    const deco = (k: string, x: number, y: number, sc: number, oy = 1) => {
-      if (!this.textures.exists(`d_${k}`)) return;
-      const p = at(x, y), im = this.add.sprite(p.x, p.y, `d_${k}`, 0).setOrigin(0.5, oy).setScale(sc * z).setDepth(p.d - 1);
-      if (DECO[k].n > 1) im.play({ key: `a_d_${k}`, startFrame: Math.floor(x * 3 + y) % DECO[k].n });
-      this.props.push(im);
-    };
-    const unit = (k: string, x: number, y: number, left = false, anim = 'idle') => {
+    const unit = (k: string, x: number, y: number, left = false, sc?: number) => {
       const u = TS[k], p = at(x, y);
-      const s = this.add.sprite(p.x, p.y, `u_ts_${k}`).setOrigin(0.5, u.foot / u.h).setScale(z * u.scale).setDepth(p.d).setFlipX(left)
-        .play({ key: `a_ts_${k}_${anim}`, startFrame: Math.floor(x * 5 + y) % 3 });
+      const s = this.add.sprite(p.x, p.y, `u_ts_${k}`).setOrigin(0.5, u.foot / u.h).setScale(z * (sc ?? u.scale)).setDepth(p.d).setFlipX(left)
+        .play({ key: `a_ts_${k}_idle`, startFrame: Math.floor(x * 5 + y) % 3 });
       this.props.push(s); return s;
     };
     /** Va-et-vient le long d'un chemin (cases), avec une pause à chaque bout. */
     const walker = (k: string, pts: [number, number][], speed = 1.6, pause = 1400) => {
-      const s = unit(k, pts[0][0], pts[0][1]);
+      const s = unit(k, pts[0][0], pts[0][1]), hasRun = this.anims.exists(`a_ts_${k}_run`);
       let i = 0, dir = 1;
       const step = () => {
         if (!s.active) return;
-        let j = i + dir;
+        const j = i + dir;
         if (j < 0 || j >= pts.length) { dir = -dir; s.play(`a_ts_${k}_idle`, true); this.time.delayedCall(pause, () => { if (s.active) step(); }); return; }
         const a = at(pts[i][0], pts[i][1]), b = at(pts[j][0], pts[j][1]), dist = Math.hypot(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]);
         if (Math.abs(b.x - a.x) > 1) s.setFlipX(b.x < a.x);
-        s.play(`a_ts_${k}_run`, true);
-        this.tweens.add({ targets: s, x: b.x, y: b.y, duration: (dist / speed) * 1000, onUpdate: () => s.setDepth(Math.max(a.d, b.d)),
+        if (hasRun) s.play(`a_ts_${k}_run`, true);
+        this.tweens.add({ targets: s, x: b.x, y: b.y, duration: Math.max(1, dist / Math.max(0.1, speed)) * 1000, onUpdate: () => s.setDepth(Math.max(a.d, b.d)),
           onComplete: () => { i = j; step(); } });
       };
-      this.time.delayedCall(300 + Math.random() * 1500, step);
+      if (pts.length > 1) this.time.delayedCall(300 + Math.random() * 1500, step);
     };
-    // enclos à cochons à l'ouest, et le porteur de viande qui en revient
-    deco('fence', 1, 15.2, 0.75);
-    if (this.textures.exists('u_ts_pig')) { unit('pig', 0.6, 13.9); unit('pig', 1.6, 14.6, true); walker('pig', [[1.4, 13.6], [0.4, 14.5], [1.8, 14.4]], 0.7, 2600); }
-    walker('pawn_meat', [[3, 16], [6, 16], [6, 13.2]]);
-    // forgeron qui tape devant la forge, bûcheron à l'orée de la forêt, mineur près du filon
-    unit('pawn_hammer', 2.1, 8.8);
-    if (this.textures.exists('ts_tree')) { const p = at(10.3, 3.5); this.props.push(this.add.sprite(p.x, p.y, 'ts_tree', 0).setOrigin(0.5, 0.86).setScale(0.75 * z).setDepth(p.d).play({ key: 'a_ts_tree', startFrame: 1 })); }
-    unit('pawn_axe', 9.55, 3.65); deco('stump', 10.6, 1.9, 0.32); deco('woodpile', 10.3, 4.6, 0.6);
-    walker('pawn_wood', [[9.6, 4.6], [9.6, 5.25], [6.3, 5.25], [6.3, 11.4]], 1.5, 1800);
-    if (this.textures.exists('u_ts_pawn_plain')) { walker('pawn_plain', [[1.4, 5.3], [9.4, 5.3]], 1.1, 2600); unit('pawn_meat', 4.75, 7.05, true); walker('pawn_plain', [[5.7, 2.4], [5.7, 8.6]], 1.0, 3200); }
-    deco('gold', 0.25, 7.5, 0.5); unit('pawn_pick', 1.05, 7.55, true);
-    walker('pawn_gold', [[1.6, 8.1], [2.4, 10.5], [7.3, 10.5]], 1.4, 1600);
-    // cabane de pêcheur sur la mare, buissons, vieil arbre creux près du marais
-    deco('fishhut', 11.1, 11.8, 0.55);
-    for (const [k, x, y] of [['bush1', 9.3, 9.3], ['bush2', 2.3, 12.4], ['bush3', 9.3, 15.3], ['bush4', 4.4, 15.4], ['bush1', 0.3, 11.5], ['bush3', 7.6, 15.6], ['bush2', 0.4, 4.8], ['bush4', 9.4, 6.6], ['bush1', 2.6, 2.4]] as [string, number, number][]) deco(k, x, y, 0.6);
-    deco('deadtree', 15, 20.4, 0.42);
+    for (const it of C.worldData().deco) {
+      if (it.t === 'unit') { if (this.textures.exists(`u_ts_${it.k}`) && TS[it.k]) unit(it.k, it.x, it.y, !!it.flip, it.s); }
+      else if (it.t === 'walk') { if (this.textures.exists(`u_ts_${it.k}`) && TS[it.k] && it.pts.length) walker(it.k, it.pts, it.speed, it.pause); }
+      else if (it.t === 'img') {
+        // cc0…cc14 : planche de petits décors libres ; sign1, sign2, scarecrow : décors libres ; le reste : images privées
+        const cc = /^cc(\d+)$/.exec(it.k), tex = cc ? 'ts_deco' : PUBLIC_PROPS.includes(it.k) ? `pd_${it.k}` : `d_${it.k}`;
+        if (!this.textures.exists(tex)) continue;
+        const p = at(it.x, it.y), im = this.add.sprite(p.x, p.y, tex, cc ? +cc[1] : 0).setOrigin(0.5, 1).setScale(it.s * z).setDepth(p.d - 1);
+        if (tex.startsWith('d_') && DECO[it.k].n > 1) im.play({ key: `a_d_${it.k}`, startFrame: Math.floor(it.x * 3 + it.y) % DECO[it.k].n });
+        this.props.push(im);
+      } else if (it.t === 'tree' && this.textures.exists('ts_tree')) {
+        const p = at(it.x, it.y);
+        this.props.push(this.add.sprite(p.x, p.y, 'ts_tree', 0).setOrigin(0.5, 0.86).setScale(it.s * z).setDepth(p.d).play({ key: 'a_ts_tree', startFrame: Math.floor(it.x + it.y) % 4 }));
+      }
+    }
   }
 
   /** Décalage des pieds : sous le centre de la case en vue de dessus. */
@@ -359,7 +336,8 @@ export class WorldScene extends Scene {
     const res = Object.entries(WRES).map(([k, r]) => `<i class="${p.res[k] ? '' : 'z'}" title="${esc(r.n)}">${r.i} ${p.res[k] || 0}</i>`).join('');
     const cons = WCONS.map(c => `<i class="${p.cons[c.id] ? '' : 'z'}" title="${esc(SPELLS[c.id].name)}">${SPELLS[c.id].icon} ${p.cons[c.id] || 0}</i>`).join('');
     const hb = C.heroBuild(p);
-    el.innerHTML = `<div class="chips"><i>🏘️ Étage ${p.cur} · ${this.floorName}</i><i>${hb.emoji ?? KINDS[hb.kind].emoji} ${esc(hb.name)} · niv. ${hb.lvl}</i></div><div class="chips">${res}</div><div class="chips">${cons}</div><div class="hint" id="wHint"></div>`;
+    const test = p.cur === 1 && C.customWorldActive() ? `<i class="maptest">🧪 Carte d'essai · <a href="editeur.html">éditeur</a> · <a href="?carte=officielle">revenir à l'officielle</a></i>` : '';
+    el.innerHTML = `<div class="chips"><i>🏘️ Étage ${p.cur} · ${this.floorName}</i>${test}<i>${hb.emoji ?? KINDS[hb.kind].emoji} ${esc(hb.name)} · niv. ${hb.lvl}</i></div><div class="chips">${res}</div><div class="chips">${cons}</div><div class="hint" id="wHint"></div>`;
     this.hint();
   }
 
