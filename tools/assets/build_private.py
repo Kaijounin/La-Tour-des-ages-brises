@@ -61,6 +61,7 @@ if ENEMY:
         'lizard': (192, {'idle': (E('Lizard', 'Lizard_Idle.png'), 9, True), 'run': (E('Lizard', 'Lizard_Run.png'), 12, True), 'attack': (E('Lizard', 'Lizard_Attack.png'), 14, False)}, 0.95),
         'hexshaman': (192, {'idle': (E('Hex Shaman', 'Hex Shaman_Idle.png'), 9, True), 'run': (E('Hex Shaman', 'Hex Shaman_Run.png'), 12, True), 'attack': (E('Hex Shaman', 'Hex Shaman_Attack.png'), 14, False)}, 1.0),
         'snake': (192, {'idle': (E('Snake', 'Snake_Idle.png'), 9, True), 'run': (E('Snake', 'Snake_Run.png'), 12, True), 'attack': (E('Snake', 'Snake_Attack.png'), 14, False)}, 1.0),
+        'bear': (256, {'idle': (E('Bear', 'Bear_Idle.png'), 9, True), 'run': (E('Bear', 'Bear_Run.png'), 12, True), 'attack': (E('Bear', 'Bear_Attack.png'), 16, False)}, 0.62),
         'gnome': (192, {'idle': (E('Slingshot Gnome', 'Slingshot Gnome_Idle.png'), 9, True), 'run': (E('Slingshot Gnome', 'Slingshot Gnome_Run.png'), 12, True), 'attack': (E('Slingshot Gnome', 'Slingshot Gnome_Shoot.png'), 16, False)}, 1.0),
         'spider': (192, {'idle': (E('Spider', 'Spider_Idle.png'), 9, True), 'run': (E('Spider', 'Spider_Run.png'), 14, True), 'attack': (E('Spider', 'Spider_Attack.png'), 16, False)}, 0.9),
         'shark': (192, {'idle': (E('Harpoon Shark', 'Harpoon Shark_Idle.png'), 9, True), 'run': (E('Harpoon Shark', 'Harpoon Shark_Run.png'), 12, True), 'attack': (E('Harpoon Shark', 'Harpoon Shark_Throw.png'), 16, False)}, 1.0),
@@ -69,7 +70,7 @@ if ENEMY:
     for k, (size, anims, sc) in enemies.items(): unit(k, size, anims, sc, units)
     enemy_kinds = {'golem': 'golem', 'golem2': 'golem', 'w_golem': 'golem', 'toadking': 'troll', 'w_toad': 'troll',
                    'toad': 'bombfish', 'tadpole': 'bee', 'leech': 'lizard', 'witch': 'hexshaman', 'hydra': 'snake', 'w_hydra': 'snake',
-                   'gnome': 'gnome', 'spider': 'spider', 'shark': 'shark', 'gnoll': 'gnoll'}
+                   'gnome': 'gnome', 'spider': 'spider', 'shark': 'shark', 'gnoll': 'gnoll', 'bouf': 'bear'}
     # projectiles et explosions des sorts (planche horizontale, cases carrées, sans recadrage)
     os.makedirs(os.path.join(DEST, 'proj'), exist_ok=True)
     for k, (path, fps, sc) in {'acorn': (E('Slingshot Gnome', 'Acorn_Projectile.png'), 14, 0.7), 'bone': (E('Gnoll', 'Gnoll_Bone.png'), 16, 0.8),

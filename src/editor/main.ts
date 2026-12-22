@@ -54,7 +54,7 @@ const UNIT_NAME: Record<string, string> = {
   sheep: 'Mouton', pig: 'Cochon', pawn_plain: 'Villageois', pawn_hammer: 'Forgeron (marteau)', pawn_axe: 'Bûcheron (hache)', pawn_pick: 'Mineur (pioche)',
   pawn_wood: 'Porteur de bois', pawn_meat: 'Porteur de viande', pawn_gold: "Porteur d'or", pawn_blue: 'Paysan', warrior_blue: 'Soldat bleu', warrior_yellow: 'Soldat jaune',
   warrior_purple: 'Soldat violet', archer_blue: 'Archer', torch_red: 'Gobelin', torch_purple: 'Gobelin violet', tnt_red: 'Gobelin dynamiteur',
-  monk_blue: 'Moine', lancer_blue: 'Lancier', warrior2_blue: 'Guerrier', archer2_blue: 'Archer (bleu)'
+  bear: 'Ours', monk_blue: 'Moine', lancer_blue: 'Lancier', warrior2_blue: 'Guerrier', archer2_blue: 'Archer (bleu)'
 };
 const DECO_NAME: Record<string, string> = {
   cc0: 'Petit champignon', cc1: 'Champignon', cc2: 'Gros champignon', cc3: 'Caillou', cc4: 'Pierre', cc5: 'Gros rocher', cc6: 'Touffe', cc7: 'Buisson', cc8: 'Gros buisson',

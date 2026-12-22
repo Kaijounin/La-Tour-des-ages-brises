@@ -37,7 +37,7 @@ export const KINDS: Record<string, KindDef> = {
     spells: ["smite", "cure", "bless", "aegis"],
     desc: "Soigne et pose des boucliers. Dégâts modestes."
   },
-  bouf: { name: "Bouftor", emoji: "🐑", hp: 26, pa: 4, pm: 3, spells: ["bite"], ai: "melee", xp: 20 },
+  bouf: { name: "Ours des bois", emoji: "🐻", hp: 26, pa: 4, pm: 3, spells: ["bite"], ai: "melee", xp: 20 },
   arch: { name: "Gobelin dynamiteur", emoji: "🧨", hp: 18, pa: 5, pm: 2, spells: ["arrow"], ai: "ranged", xp: 22 },
   sham: { name: "Chaman gobelin", emoji: "👺", hp: 21, pa: 5, pm: 2, spells: ["mend", "bolt"], ai: "support", xp: 24 },
   gnome: {
@@ -231,7 +231,7 @@ export const LOOT: Record<string, Record<string, [number, number]>> = {
   arch: { plume: [1, 2] },
   sham: { herbe: [1, 2] },
   gnome: { herbe: [1, 1], plume: [0, 1] },
-  spider: { laine: [1, 1], herbe: [0, 1] },
+  spider: { herbe: [1, 2] },
   shark: { ecaille: [1, 2] },
   gnoll: { pierre: [1, 1], vase: [0, 1] },
   golem: { pierre: [3, 4], cristal: [1, 2] },

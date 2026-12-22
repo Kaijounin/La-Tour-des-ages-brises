@@ -5,7 +5,7 @@ import type { ConsDef, ItemDef, ResDef, SlotId } from './types';
 export const RES: Record<string, ResDef> = {
   vase: { n: "Vase", i: "🫧" },
   ecaille: { n: "Écaille", i: "🦎" },
-  laine: { n: "Laine", i: "🧶" },
+  laine: { n: "Fourrure", i: "🐾" },
   plume: { n: "Plume", i: "🪶" },
   herbe: { n: "Herbe sylvestre", i: "🌿" },
   pierre: { n: "Éclat runique", i: "🪨" },
@@ -49,7 +49,7 @@ export const ITEMS: ItemDef[] = [
     id: "manteau",
     slot: "armure",
     i: "🧥",
-    n: "Manteau de laine",
+    n: "Manteau de fourrure",
     d: "+15 PV max",
     mods: { hp: 15 },
     cost: { laine: 3 },
