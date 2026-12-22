@@ -30,19 +30,32 @@ export const TERRAIN_CHARS = 'gdwmptXrs';
 
 /** Décors qui bloquent le passage sans qu'on le demande (barrières, enclos…). */
 export const SOLID_DECO = ['fence'];
-/** Emprise des grands décors, en tuiles de 64 px à l'échelle 1 (les autres occupent la case sous leur pied). */
-const DECO_TILES: Record<string, [number, number]> = { fence: [4, 3] };
+/** Grands décors à barrières : tracé des rails et des ouvertures (portillons) dans l'image, en pixels à l'échelle 1.
+ *  Seules les cases traversées par un rail bloquent ; une case touchée par une ouverture reste libre. */
+const DECO_SHAPES: Record<string, { w: number; h: number; rails: number[][]; gates: number[][] }> = {
+  fence: { w: 256, h: 192, rails: [[32, 33, 224, 33], [30, 33, 30, 165], [222, 33, 222, 165], [32, 162, 100, 162], [150, 162, 224, 162]], gates: [[100, 162, 150, 162]] }
+};
 export const decoSolid = (d: WorldDeco) => (d.t === 'img' || d.t === 'tree') && (d.solid ?? (d.t === 'img' && SOLID_DECO.includes(d.k)));
-/** Cases bloquées par un décor solide : celles dont le centre est sous l'image (posée 18 px sous le centre de sa case). */
+/** Cases bloquées par un décor solide. L'image est centrée sur x, posée 18 px sous le centre de la case de y. */
 export function decoCells(d: WorldDeco, size: number): [number, number][] {
   if (d.t !== 'img' && d.t !== 'tree') return [];
-  const tiles = d.t === 'img' ? DECO_TILES[d.k] : undefined;
-  if (!tiles) { const x = Math.round(d.x), y = Math.round(d.y); return x >= 0 && y >= 0 && x < size && y < size ? [[x, y]] : []; }
-  // une rangée compte si l'image en recouvre plus de la moitié (son centre)
-  const w = tiles[0] * d.s, h = tiles[1] * d.s, bottom = d.y + 18 / 64, top = bottom - h, out: [number, number][] = [];
-  for (let y = Math.ceil(top); y <= Math.floor(bottom); y++)
-    for (let x = Math.ceil(d.x - w / 2) + 0; x <= Math.floor(d.x + w / 2); x++)
-      if (x >= 0 && y >= 0 && x < size && y < size) out.push([x, y]);
+  const ok = (x: number, y: number) => x >= 0 && y >= 0 && x < size && y < size;
+  const sh = d.t === 'img' ? DECO_SHAPES[d.k] : undefined;
+  if (!sh) { const x = Math.round(d.x), y = Math.round(d.y); return ok(x, y) ? [[x, y]] : []; }
+  const bottom = d.y + 18 / 64, X = (px: number) => d.x + ((px - sh.w / 2) * d.s) / 64, Y = (py: number) => bottom - ((sh.h - py) * d.s) / 64;
+  const t = (10 * d.s) / 64, inner = 0.3;   // épaisseur d'un rail ; on ne compte que le cœur de la case (±0,3)
+  const touched = (segs: number[][]) => {
+    const set = new Set<string>();
+    for (const [x1, y1, x2, y2] of segs) {
+      const x0 = Math.min(X(x1), X(x2)) - t, x3 = Math.max(X(x1), X(x2)) + t, y0 = Math.min(Y(y1), Y(y2)) - t, y3 = Math.max(Y(y1), Y(y2)) + t;
+      for (let cy = Math.floor(y0); cy <= Math.ceil(y3); cy++)
+        for (let cx = Math.floor(x0); cx <= Math.ceil(x3); cx++)
+          if (x0 <= cx + inner && x3 >= cx - inner && y0 <= cy + inner && y3 >= cy - inner) set.add(cx + ',' + cy);
+    }
+    return set;
+  };
+  const gates = touched(sh.gates), out: [number, number][] = [];
+  for (const k of touched(sh.rails)) { if (gates.has(k)) continue; const [x, y] = k.split(',').map(Number); if (ok(x, y)) out.push([x, y]); }
   return out;
 }
 let customWorld: WorldData | null = null;

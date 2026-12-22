@@ -164,10 +164,13 @@ describe('relief de la carte (plateaux, falaises, escaliers)', () => {
 });
 
 describe('décors solides', () => {
-  it('l\'enclos bloque le passage ; un décor marqué « solide » aussi, les autres non', () => {
-    const w = C.genWorld(1);
-    expect(C.walkable(w.board, 1, 14)).toBe(false);   // dans l'enclos
-    expect(C.walkable(w.board, 1, 16)).toBe(true);    // juste en dessous
+  it('l\'enclos bloque par ses barrières, on entre par le portillon ; un décor marqué « solide » bloque, les autres non', () => {
+    const w = C.genWorld(1), r = C.worldReach(w, w.spawn.x, w.spawn.y);
+    expect(C.walkable(w.board, 0, 14)).toBe(false);   // barrière de gauche
+    expect(C.walkable(w.board, 1, 13)).toBe(false);   // barrière du haut
+    expect(C.walkable(w.board, 0, 15)).toBe(false);   // coin du bas
+    expect(C.walkable(w.board, 1, 15)).toBe(true);    // portillon
+    expect(r.dist.has(C.key(w.board, 1, 14))).toBe(true);   // intérieur, par le portillon
     const d = structuredClone(C.worldData());
     d.deco.push({ t: 'img', k: 'stump', x: 8, y: 13, s: 0.3 }, { t: 'img', k: 'cc11', x: 9, y: 13, s: 0.6, solid: true });
     const b = C.buildWorld(d).board;
