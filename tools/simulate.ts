@@ -1,10 +1,11 @@
 // Simulateur d'équilibrage : des aventures entières jouées par l'IA (héros + compagnons),
 // avec sauvegarde entre les expéditions, forge automatique et recrutement.
-// Lancer : npx vite-node tools/simulate.ts [nombre d'aventures] [expéditions par aventure] [donjon]
+// Lancer : npx vite-node tools/simulate.ts [nombre d'aventures] [expéditions par aventure] [donjon] [nu]
+// « nu » : aucun objet forgé ni potion (héros sans équipement).
 import * as C from '../src/core';
 import { ITEMS, RECRUITS } from '../src/data';
 
-const N = +(process.argv[2] || 40), RUNS = +(process.argv[3] || 8), DG = process.argv[4] || 'foret';
+const N = +(process.argv[2] || 40), RUNS = +(process.argv[3] || 8), DG = process.argv[4] || 'foret', NU = process.argv[5] === 'nu';
 
 /** Forge simple : chaque héros fabrique ou améliore ce qu'il peut, arme d'abord. */
 function autoForge(p: C.Profile) {
@@ -30,8 +31,7 @@ for (let a = 0; a < N; a++) {
   Object.assign(p.res, { w_bois: 40, w_eau: 40, w_fleur: 40, w_champi: 40, w_herbe: 40 });
   for (const r of RECRUITS[1].slice(0, 2)) C.recruit(p, r.rid);
   for (let r = 0; r < RUNS; r++) {
-    autoForge(p);
-    for (let i = 0; i < 3; i++) C.brew(p, 'potion');
+    if (!NU) { autoForge(p); for (let i = 0; i < 3; i++) C.brew(p, 'potion'); }
     const f = C.newFactory(), party = C.teamOf(p, f);
     party[0].controller = 'ai'; party[0].stance = 'agressif'; party[0].ai = 'melee';
     const x = new C.Expedition({ rng, factory: f, dungeon: DG, party, inv: { ...p.inv }, armory: structuredClone(p.armory), bag: C.packBag(p, C.defaultBag(p)), scaleToParty: true });
