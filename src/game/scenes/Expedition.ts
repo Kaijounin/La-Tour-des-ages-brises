@@ -1410,7 +1410,7 @@ export class ExpeditionScene extends Scene {
     g.fillStyle(0xe84a3c, 1); g.fillRect(sx - w / 2, by, w * pct, hb);
     g.fillStyle(0xffffff, 0.25); g.fillRect(sx - w / 2, by, w * pct, 1);
     if (sb) { g.fillStyle(0x4fa8ff, 1); g.fillRect(sx - w / 2, by + hb + 1, w * shPct, sb); }
-    // aperçu des coups annoncés : la part qui va partir clignote (le bouclier encaisse d'abord), et l'écart s'affiche au-dessus
+    // aperçu des coups annoncés : la part qui va partir clignote (le bouclier encaisse d'abord)
     const th = this.battle!.threatBy[e.id];
     if (e.team === 'hero' && th && th.max > 0 && !this.playing) {
       const blink = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(this.time.now / 160));
@@ -1418,9 +1418,6 @@ export class ExpeditionScene extends Scene {
       g.fillStyle(0xfff1a8, blink);
       if (hpLoss > 0) g.fillRect(sx - w / 2 + w * (pct - hpLoss), by, w * hpLoss, hb);
       if (sb && shLoss > 0) g.fillRect(sx - w / 2 + w * (shPct - shLoss / e.maxHp), by + hb + 1, w * (shLoss / e.maxHp), sb);
-      const lo = Math.max(0, th.min - sh), hi = Math.max(0, th.max - sh);
-      d.intent.setText(hi > 0 ? `⚠️ −${lo === hi ? hi : `${lo}–${hi}`}` : '🛡️ bloqué').setColor(hi >= d.hp ? '#ff6a5a' : '#ffd27a')
-        .setPosition(sx, by - 4).setVisible(true).setDepth(2000 + depth * 10);
     }
     const icons = this.battle ? statusIcons(e, this.infoCtx()) : '';
     if (icons) d.st.setText(icons).setPosition(sx + w / 2 + 2, by + 6).setOrigin(0, 1).setVisible(true).setDepth(2000 + depth * 10);
