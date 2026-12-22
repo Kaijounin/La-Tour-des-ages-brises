@@ -59,19 +59,19 @@ export function genMap(rng: Rng, dungeon: string, n = ROOM_SIZE): Cell[][] {
 export function waveComp(rng: Rng, dungeon: string, w: number, rooms = 10, endless = false): string[] {
   if (dungeon === 'marais') {
     const fixed: Record<number, string[]> = {
-      1: ['toad', 'leech'], 2: ['toad', 'toad', 'leech'], 3: ['toad', 'leech', 'witch'], 4: ['toad', 'leech', 'leech', 'witch'],
-      5: ['toadking', 'tadpole', 'tadpole'], 6: ['toad', 'toad', 'leech', 'witch'], 7: ['toad', 'leech', 'leech', 'witch', 'toad'],
-      8: ['toad', 'toad', 'leech', 'leech', 'witch', 'witch'], 9: ['toad', 'toad', 'toad', 'leech', 'leech', 'witch', 'witch'],
+      1: ['toad', 'leech'], 2: ['toad', 'leech', 'shark'], 3: ['toad', 'leech', 'witch'], 4: ['toad', 'leech', 'shark', 'gnoll'],
+      5: ['toadking', 'tadpole', 'tadpole'], 6: ['toad', 'toad', 'leech', 'witch', 'shark'], 7: ['toad', 'leech', 'gnoll', 'witch', 'shark'],
+      8: ['toad', 'toad', 'leech', 'shark', 'gnoll', 'witch'], 9: ['toad', 'toad', 'leech', 'leech', 'shark', 'gnoll', 'witch'],
       10: ['hydra', 'hydra', 'hydra', 'leech', 'leech']
     };
     if (fixed[w] && !(endless && w > rooms)) return fixed[w].slice();
     if (w % 5 === 0) return w % 10 === 0 ? ['hydra', 'hydra', 'hydra', 'leech', 'witch'] : ['toadking', 'tadpole', 'tadpole', 'leech'];
-    return Array.from({ length: Math.min(8, 4 + Math.floor(w / 4)) }, () => rng.choice(['toad', 'toad', 'leech', 'leech', 'witch']));
+    return Array.from({ length: Math.min(8, 4 + Math.floor(w / 4)) }, () => rng.choice(['toad', 'toad', 'leech', 'leech', 'witch', 'shark', 'gnoll']));
   }
   if (w === rooms && !endless) return ['golem2', 'bouf', 'arch', 'sham'];
-  if (w % 5 === 0) { const extra = Math.min(4, 1 + ((w / 5) | 0)); return ['golem', ...Array.from({ length: extra }, () => rng.choice(['bouf', 'arch', 'sham']))]; }
+  if (w % 5 === 0) { const extra = Math.min(4, 1 + ((w / 5) | 0)); return ['golem', ...Array.from({ length: extra }, () => rng.choice(['bouf', 'arch', 'sham', 'gnome', 'spider']))]; }
   const n = Math.min(7, 2 + Math.floor((w - 1) * 0.75));
-  const pool = w < 2 ? ['bouf', 'bouf', 'arch'] : w < 4 ? ['bouf', 'bouf', 'arch', 'arch', 'sham'] : ['bouf', 'bouf', 'arch', 'arch', 'sham', 'sham'];
+  const pool = w < 2 ? ['bouf', 'bouf', 'arch'] : w < 4 ? ['bouf', 'bouf', 'arch', 'gnome', 'sham', 'spider'] : ['bouf', 'spider', 'arch', 'gnome', 'sham', 'sham', 'spider', 'gnome'];
   const out = Array.from({ length: n }, () => rng.choice(pool));
   if (w === 1) return ['bouf', 'arch'];
   return out;

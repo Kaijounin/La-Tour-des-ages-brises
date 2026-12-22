@@ -30,9 +30,9 @@ export const DUNGEONS: Record<string, DungeonDef> = {
     icon: "🌲",
     stars: 1,
     res: ["laine", "plume", "herbe", "pierre", "cristal"],
-    desc: "Le donjon d'apprentissage. Bouftors, gobelins dynamiteurs et chamans gobelins.",
+    desc: "Le donjon d'apprentissage. Bouftors, gobelins, gnomes lance-pierres et araignées.",
     rule: "Aucune règle particulière.",
-    mobs: ["bouf", "arch", "sham"],
+    mobs: ["bouf", "arch", "sham", "gnome", "spider"],
     boss: "Golem ancien (salle 5) · Golem primordial (salle 10)",
     theme: {
       gH: 88,
@@ -94,9 +94,9 @@ export const DUNGEONS: Record<string, DungeonDef> = {
     icon: "🐸",
     stars: 2,
     res: ["vase", "ecaille", "herbe", "pierre", "cristal"],
-    desc: "Poissons-bombes, lézards agrippeurs et chamans maudits. Gare au Troll et à l'Hydre.",
+    desc: "Poissons-bombes, lézards, chamans maudits, requins harponneurs et gnolls. Gare au Troll et à l'Hydre.",
     rule: "☠️ Les flaques de poison infligent 4 dégâts à qui y finit son tour. 🟫 La boue coûte 2 ⚡ par case.",
-    mobs: ["toad", "leech", "witch"],
+    mobs: ["toad", "leech", "witch", "shark", "gnoll"],
     boss: "Troll des marais (salle 5) · Hydre à 3 têtes (salle 10)",
     theme: {
       gH: 68,

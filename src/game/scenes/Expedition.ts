@@ -2,7 +2,7 @@
 // Le moteur (src/core) calcule tout et émet des événements ; la scène les rejoue un à un,
 // puis affiche l'écran de la phase en cours (niveau, portes, feu de camp, événement, forge…).
 import { TileLayer } from '../tiles';
-import { spriteOf, TS, UNITS } from '../sprites';
+import { PROJ_SHEETS, SPELL_FX, spriteOf, TS, UNITS } from '../sprites';
 import { kindOf, setAmbiance } from '../ambiance';
 import { Scene, type GameObjects } from 'phaser';
 import * as C from '../../core';
@@ -427,6 +427,27 @@ export class ExpeditionScene extends Scene {
       else if (sp.heal || sp.shield) { this.burst(ex, ey, 12, sp.heal ? [0x9bffb0, 0xffffff] : [0x8fd8ff, 0xffffff], 90); this.flash(to.sx, to.sy, sp.heal ? 0x9bffb0 : 0x8fd8ff); }
       else this.flash(to.sx, to.sy, 0xffe9a8, sp.area ? 1 + sp.area.r * 0.6 : 0.8);
     };
+    const pf = SPELL_FX[sid], ps = pf && PROJ_SHEETS[pf.p];
+    if (pf && ps && this.textures.exists(`p_${pf.p}`)) {
+      // projectile dessiné : rotation vers la cible (harpon), toupie (os), cloche (bombe, os), explosion à l'arrivée
+      const d = Math.hypot(ex - fx, ey - fy), dur = Math.max(220, Math.min(620, d / (pf.arc ? 0.8 : 1.1)));
+      const ang = Math.atan2(ey - fy, ex - fx), k = ps.scale * z;
+      const p = this.add.sprite(fx, fy, `p_${pf.p}`, 0).setScale(k).setDepth(3600);
+      if (ps.n > 1) p.play(`a_p_${pf.p}`);
+      if (pf.rot != null) p.setRotation(ang - (pf.rot * Math.PI) / 180);
+      const h = pf.arc ? Math.min(90, d * 0.35) : 0;
+      this.tweens.addCounter({ from: 0, to: 1, duration: dur, ease: pf.arc ? 'Linear' : 'Sine.easeIn',
+        onUpdate: tw => { const t = tw.getValue() ?? 0; p.setPosition(fx + (ex - fx) * t, fy + (ey - fy) * t - h * 4 * t * (1 - t)); },
+        onComplete: () => {
+          p.destroy(); impact();
+          if (sid === 'arrow') { this.burst(ex, ey, 16, [0xffdd55, 0xff8a1f, 0x5a4a3a], 150); this.cameras.main.shake(90, 0.004); }
+          if (pf.boom && this.textures.exists(`p_${pf.boom}`)) {
+            const bs = PROJ_SHEETS[pf.boom], bm = this.add.sprite(ex, ey, `p_${pf.boom}`, 0).setScale(bs.scale * z).setDepth(3601);
+            bm.play(`a_p_${pf.boom}`); bm.once('animationcomplete', () => bm.destroy());
+          }
+        } });
+      return dur + 200;
+    }
     if (sp.fx === 'fire' || sp.fx === 'arrow' || sp.fx === 'venom') {
       const d = Math.hypot(ex - fx, ey - fy), dur = Math.max(160, Math.min(520, d / (sp.fx === 'fire' ? 0.75 : 1.1)));
       const col = sp.fx === 'fire' ? 0xff8a1f : sp.fx === 'venom' ? 0x9be36a : 0xe8d8b0;

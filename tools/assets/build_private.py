@@ -47,7 +47,7 @@ for color in ('Blue', 'Yellow', 'Purple'):
     unit(f'warrior2_{c}', 192, {'idle': (U + 'Warrior/Warrior_Idle.png', 9, True), 'run': (U + 'Warrior/Warrior_Run.png', 12, True), 'attack': (U + 'Warrior/Warrior_Attack1.png', 14, False)}, 1.0, units)
     unit(f'archer2_{c}', 192, {'idle': (U + 'Archer/Archer_Idle.png', 9, True), 'run': (U + 'Archer/Archer_Run.png', 12, True), 'attack': (U + 'Archer/Archer_Shoot.png', 14, False)}, 1.0, units)
 # monstres de l'Enemy Pack (payant) : nom -> (dossier, taille de case, anims, échelle)
-enemy_kinds = {}
+enemy_kinds, projectiles, spell_fx = {}, {}, {}
 if ENEMY:
     E = lambda d, f: os.path.join(ENEMY, d, f)
     G = 'Golem'
@@ -61,10 +61,25 @@ if ENEMY:
         'lizard': (192, {'idle': (E('Lizard', 'Lizard_Idle.png'), 9, True), 'run': (E('Lizard', 'Lizard_Run.png'), 12, True), 'attack': (E('Lizard', 'Lizard_Attack.png'), 14, False)}, 0.95),
         'hexshaman': (192, {'idle': (E('Hex Shaman', 'Hex Shaman_Idle.png'), 9, True), 'run': (E('Hex Shaman', 'Hex Shaman_Run.png'), 12, True), 'attack': (E('Hex Shaman', 'Hex Shaman_Attack.png'), 14, False)}, 1.0),
         'snake': (192, {'idle': (E('Snake', 'Snake_Idle.png'), 9, True), 'run': (E('Snake', 'Snake_Run.png'), 12, True), 'attack': (E('Snake', 'Snake_Attack.png'), 14, False)}, 1.0),
+        'gnome': (192, {'idle': (E('Slingshot Gnome', 'Slingshot Gnome_Idle.png'), 9, True), 'run': (E('Slingshot Gnome', 'Slingshot Gnome_Run.png'), 12, True), 'attack': (E('Slingshot Gnome', 'Slingshot Gnome_Shoot.png'), 16, False)}, 1.0),
+        'spider': (192, {'idle': (E('Spider', 'Spider_Idle.png'), 9, True), 'run': (E('Spider', 'Spider_Run.png'), 14, True), 'attack': (E('Spider', 'Spider_Attack.png'), 16, False)}, 0.9),
+        'shark': (192, {'idle': (E('Harpoon Shark', 'Harpoon Shark_Idle.png'), 9, True), 'run': (E('Harpoon Shark', 'Harpoon Shark_Run.png'), 12, True), 'attack': (E('Harpoon Shark', 'Harpoon Shark_Throw.png'), 16, False)}, 1.0),
+        'gnoll': (192, {'idle': (E('Gnoll', 'Gnoll_Idle.png'), 9, True), 'run': (E('Gnoll', 'Gnoll_Walk.png'), 12, True), 'attack': (E('Gnoll', 'Gnoll_Throw.png'), 16, False)}, 1.0),
     }
     for k, (size, anims, sc) in enemies.items(): unit(k, size, anims, sc, units)
     enemy_kinds = {'golem': 'golem', 'golem2': 'golem', 'w_golem': 'golem', 'toadking': 'troll', 'w_toad': 'troll',
-                   'toad': 'bombfish', 'tadpole': 'bee', 'leech': 'lizard', 'witch': 'hexshaman', 'hydra': 'snake', 'w_hydra': 'snake'}
+                   'toad': 'bombfish', 'tadpole': 'bee', 'leech': 'lizard', 'witch': 'hexshaman', 'hydra': 'snake', 'w_hydra': 'snake',
+                   'gnome': 'gnome', 'spider': 'spider', 'shark': 'shark', 'gnoll': 'gnoll'}
+    # projectiles et explosions des sorts (planche horizontale, cases carrées, sans recadrage)
+    os.makedirs(os.path.join(DEST, 'proj'), exist_ok=True)
+    for k, (path, fps, sc) in {'acorn': (E('Slingshot Gnome', 'Acorn_Projectile.png'), 14, 0.7), 'bone': (E('Gnoll', 'Gnoll_Bone.png'), 16, 0.8),
+                               'harpoon': (E('Harpoon Shark', 'Harpoon.png'), 1, 0.9), 'bomb': (E('Bomb Fish', 'Bomb_Spinning.png'), 14, 0.55),
+                               'hex': (E('Hex Shaman', 'Hex Shaman_Projectile.png'), 12, 0.6), 'hexboom': (E('Hex Shaman', 'Hex Shaman_Explosion.png'), 18, 0.8)}.items():
+        im = Image.open(path).convert('RGBA'); im.save(os.path.join(DEST, 'proj', k + '.png'))
+        projectiles[k] = {'w': im.height, 'h': im.height, 'n': im.width // im.height, 'fps': fps, 'scale': sc}
+    # quel sort lance quel projectile : arc = trajectoire en cloche, rot = angle du dessin (degrés), boom = explosion
+    spell_fx = {'sling': {'p': 'acorn'}, 'bonetoss': {'p': 'bone', 'arc': 1}, 'harpoon': {'p': 'harpoon', 'rot': -45},
+                'arrow': {'p': 'bomb', 'arc': 1}, 'venom': {'p': 'hex', 'boom': 'hexboom'}}
 # bâtiments du hameau
 buildings = {}
 os.makedirs(os.path.join(DEST, 'buildings'), exist_ok=True)
@@ -75,5 +90,5 @@ for k, f in {'barracks': 'Barracks', 'archery': 'Archery', 'monastery': 'Monaste
 places = {'barracks': 'barracks', 'dummy': 'archery', 'alch': 'monastery', 'smith': 'house2', 'pigeon': 'tower'}
 # quel type de combattant prend quelle image (remplace la correspondance par défaut du jeu)
 kinds = {'lame': 'warrior2_blue', 'tank': 'lancer_blue', 'prie': 'monk_blue', **enemy_kinds}
-json.dump({'units': units, 'kinds': kinds, 'buildings': buildings, 'places': places, 'credit': 'Tiny Swords (Pixel Frog) — version actuelle' + (' + Enemy Pack' if ENEMY else '')}, open(os.path.join(DEST, 'manifest.json'), 'w'), indent=1)
+json.dump({'units': units, 'kinds': kinds, 'projectiles': projectiles, 'spellFx': spell_fx, 'buildings': buildings, 'places': places, 'credit': 'Tiny Swords (Pixel Frog) — version actuelle' + (' + Enemy Pack' if ENEMY else '')}, open(os.path.join(DEST, 'manifest.json'), 'w'), indent=1)
 print('ok :', len(units), 'personnages ->', DEST)

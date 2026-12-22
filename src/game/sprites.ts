@@ -12,8 +12,8 @@ export const TILE_KEYS = manifest.tiles as string[];
 /** Sprite de chaque type de combattant. Ceux qui n'en ont pas encore gardent leur émoji. */
 const KIND_SPRITE: Record<string, string> = {
   lame: 'fighter', tank: 'guardian', prie: 'cleric',
-  bouf: 'minotaur', arch: 'gob_archer', sham: 'gob_shaman',
-  tadpole: 'slime', leech: 'leech', witch: 'witch', hydra: 'wyvern', w_hydra: 'wyvern'
+  bouf: 'minotaur', arch: 'gob_archer', sham: 'gob_shaman', gnome: 'gob_archer', spider: 'leech',
+  shark: 'zombie', gnoll: 'skeleton_archer', tadpole: 'slime', leech: 'leech', witch: 'witch', hydra: 'wyvern', w_hydra: 'wyvern'
 };
 /** Vue de dessus : personnages Tiny Swords (Pixel Frog). Ceux qui manquent gardent leur image isométrique. */
 export interface TsSheet { w: number; h: number; n: number; foot: number; top: number; scale: number; anims: Record<string, [number, number, number, boolean]> }
@@ -28,10 +28,15 @@ const KIND_TS: Record<string, string> = {
   lame: 'warrior_blue', tank: 'warrior_yellow', prie: 'pawn_blue',
   bouf: 'sheep', arch: 'tnt_red', sham: 'torch_red'
 };
+/** Projectiles dessinés (images privées) : planche, et quel sort lance lequel. Absents : on garde les petits points colorés. */
+export interface ProjSheet { w: number; h: number; n: number; fps: number; scale: number }
+export interface SpellFx { p: string; arc?: number; rot?: number; boom?: string }
+export const PROJ_SHEETS: Record<string, ProjSheet> = {};
+export const SPELL_FX: Record<string, SpellFx> = {};
 /** Clé de texture du sprite d'un type de combattant (préfixe ts_ en vue de dessus), ou undefined. */
 export const spriteOf = (kind: string): string | undefined => (PROJ === 'top' && KIND_TS[kind] ? `ts_${KIND_TS[kind]}` : KIND_SPRITE[kind]);
 
-interface PrivateManifest { units?: Record<string, TsSheet>; kinds?: Record<string, string>; buildings?: Record<string, { w: number; h: number }>; places?: Record<string, string> }
+interface PrivateManifest { units?: Record<string, TsSheet>; kinds?: Record<string, string>; projectiles?: Record<string, ProjSheet>; spellFx?: Record<string, SpellFx>; buildings?: Record<string, { w: number; h: number }>; places?: Record<string, string> }
 let privateManifest: PrivateManifest | null = null;
 /** Cherche le manifeste des images privées avant le lancement du jeu (absent en local : rien ne change). */
 export async function loadPrivateManifest() {
@@ -53,6 +58,8 @@ export function preloadSprites(scene: Scene) {
     Object.assign(PLACE_BUILDING, data.places ?? {});
     for (const [k, u] of Object.entries(data.units)) { TS[k] = u; scene.load.spritesheet(`u_ts_${k}`, `assets/private/units/${k}.png`, { frameWidth: u.w, frameHeight: u.h }); }
     Object.assign(KIND_TS, data.kinds ?? {});
+    for (const [k, p] of Object.entries(data.projectiles ?? {})) { PROJ_SHEETS[k] = p; scene.load.spritesheet(`p_${k}`, `assets/private/proj/${k}.png`, { frameWidth: p.w, frameHeight: p.h }); }
+    Object.assign(SPELL_FX, data.spellFx ?? {});
   }
   for (const k of Object.keys(BUILDINGS)) scene.load.image(`b_${k}`, `assets/ts/buildings/${k}.png`);
   scene.load.spritesheet('ts_flat', 'assets/ts/flat.png', { frameWidth: 64, frameHeight: 64 });
@@ -84,6 +91,11 @@ function initTs(scene: Scene) {
   for (const [k, u] of Object.entries(TS))
     for (const [a, [s0, s1, fps, loop]] of Object.entries(u.anims))
       scene.anims.create({ key: `a_ts_${k}_${a}`, frames: scene.anims.generateFrameNumbers(`u_ts_${k}`, { start: s0, end: s1 }), frameRate: fps, repeat: loop ? -1 : 0 });
+  for (const [k, p] of Object.entries(PROJ_SHEETS))
+    if (scene.textures.exists(`p_${k}`)) {
+      scene.textures.get(`p_${k}`).setFilter(Textures.FilterMode.NEAREST);
+      if (p.n > 1) scene.anims.create({ key: `a_p_${k}`, frames: scene.anims.generateFrameNumbers(`p_${k}`, { start: 0, end: p.n - 1 }), frameRate: p.fps, repeat: k.endsWith('boom') ? 0 : -1 });
+    }
   scene.anims.create({ key: 'a_ts_tree', frames: scene.anims.generateFrameNumbers('ts_tree', { start: 0, end: 3 }), frameRate: 6, repeat: -1 });
   scene.anims.create({ key: 'a_ts_foam', frames: scene.anims.generateFrameNumbers('ts_foam', { start: 0, end: 7 }), frameRate: 8, repeat: -1 });
 }

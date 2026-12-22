@@ -40,6 +40,30 @@ export const KINDS: Record<string, KindDef> = {
   bouf: { name: "Bouftor", emoji: "🐑", hp: 26, pa: 4, pm: 3, spells: ["bite"], ai: "melee", xp: 20 },
   arch: { name: "Gobelin dynamiteur", emoji: "🧨", hp: 18, pa: 5, pm: 2, spells: ["arrow"], ai: "ranged", xp: 22 },
   sham: { name: "Chaman gobelin", emoji: "👺", hp: 21, pa: 5, pm: 2, spells: ["mend", "bolt"], ai: "support", xp: 24 },
+  gnome: {
+    name: "Gnome lance-pierre",
+    emoji: "🌰",
+    hp: 15,
+    pa: 5,
+    pm: 3,
+    spells: ["sling"],
+    ai: "ranged",
+    xp: 18,
+    draw: "arch",
+    info: "🌰 Tire de très loin (3 à 6 cases), mais fait peu de dégâts."
+  },
+  spider: {
+    name: "Araignée des bois",
+    emoji: "🕷️",
+    hp: 20,
+    pa: 4,
+    pm: 4,
+    spells: ["fang"],
+    ai: "melee",
+    xp: 20,
+    draw: "leech",
+    info: "🕷️ Rapide. Sa morsure empoisonne (3 dégâts pendant 2 tours)."
+  },
   golem: {
     name: "Golem ancien",
     emoji: "🗿",
@@ -124,6 +148,30 @@ export const KINDS: Record<string, KindDef> = {
     info: "💥 Explose à sa mort : 10–14 dégâts à tous les combattants adjacents, alliés compris."
   },
   tadpole: { name: "Moustique", emoji: "🦟", hp: 9, pa: 3, pm: 3, spells: ["nip"], ai: "melee", xp: 6, size: 0.7 },
+  shark: {
+    name: "Requin harponneur",
+    emoji: "🦈",
+    hp: 24,
+    pa: 5,
+    pm: 2,
+    spells: ["harpoon", "lick"],
+    ai: "ranged",
+    xp: 24,
+    draw: "toad",
+    info: "🪝 Son harpon vous attire jusqu'à lui, en ligne droite."
+  },
+  gnoll: {
+    name: "Gnoll lanceur d'os",
+    emoji: "🦴",
+    hp: 22,
+    pa: 6,
+    pm: 2,
+    spells: ["bonetoss"],
+    ai: "ranged",
+    xp: 24,
+    draw: "arch",
+    info: "🦴 Ses os touchent aussi les héros collés à la cible : écartez-vous."
+  },
   leech: {
     name: "Lézard agrippeur",
     emoji: "🦎",
@@ -182,6 +230,10 @@ export const LOOT: Record<string, Record<string, [number, number]>> = {
   bouf: { laine: [1, 2] },
   arch: { plume: [1, 2] },
   sham: { herbe: [1, 2] },
+  gnome: { herbe: [1, 1], plume: [0, 1] },
+  spider: { laine: [1, 1], herbe: [0, 1] },
+  shark: { ecaille: [1, 2] },
+  gnoll: { pierre: [1, 1], vase: [0, 1] },
   golem: { pierre: [3, 4], cristal: [1, 2] },
   golem2: { pierre: [4, 5], cristal: [2, 3] },
   toad: { vase: [1, 2] },

@@ -670,6 +670,8 @@ const SPELLS = {
   pull: {perTurn:1, name:'Grappin', icon:'🪝', cost:3, minR:2, maxR:5, line:true, los:true, cd:1, dmg:[4,6], effect:'pull', fx:'arrow', target:'enemy', desc:'Attire un ennemi en ligne droite jusqu\'à vous (ligne de vue requise).'},
   lick:  {perTurn:2, name:'Coup de nageoire', cost:3, minR:1, maxR:1, dmg:[4,6], fx:'slash', target:'enemy'},
   nip:   {perTurn:2, name:'Piqûre', cost:2, minR:1, maxR:1, dmg:[2,4], fx:'slash', target:'enemy'},
+  harpoon:{perTurn:1, name:'Harpon', icon:'🪝', cost:3, minR:2, maxR:5, line:true, los:true, cd:2, dmg:[4,6], effect:'pull', fx:'arrow', target:'enemy'},
+  bonetoss:{perTurn:2, name:'Os tournoyant', icon:'🦴', cost:3, minR:2, maxR:5, los:true, dmg:[3,5], area:{t:'circle',r:1}, fx:'arrow', target:'enemy'},
   suck:  {perTurn:2, name:'Morsure agrippante', cost:3, minR:1, maxR:1, dmg:[4,6], drain:1, fx:'slash', target:'enemy'},
   venom: {perTurn:2, name:'Maléfice', cost:3, minR:2, maxR:5, los:true, dmg:[3,4], effect:'dot', dot:[3,3], fx:'venom', target:'enemy'},
   summon:{perTurn:1, name:'Invocation', cost:3, minR:1, maxR:1, cd:3, effect:'summon', fx:'summon', target:'empty'},
@@ -685,6 +687,8 @@ const SPELLS = {
   heal: {perTurn:1, name:'Second souffle', icon:'💚', cost:2, minR:0, maxR:0, cd:4, heal:[12,16], fx:'heal', target:'self', desc:'Vous soigne. Recharge : 4 tours.'},
   bite: {perTurn:2, name:'Morsure', cost:4, minR:1, maxR:1, dmg:[6,9], fx:'slash', target:'enemy'},
   arrow:{perTurn:2, name:'Dynamite', cost:3, minR:2, maxR:5, los:true, dmg:[5,8], fx:'arrow', target:'enemy'},
+  sling:{perTurn:2, name:'Lance-pierre', icon:'🌰', cost:2, minR:3, maxR:6, los:true, dmg:[3,4], fx:'arrow', target:'enemy'},
+  fang: {perTurn:1, name:'Crochets venimeux', icon:'🕷️', cost:3, minR:1, maxR:1, dmg:[3,5], effect:'dot', dot:[3,2], fx:'slash', target:'enemy'},
   bolt: {perTurn:2, name:'Éclair', cost:3, minR:1, maxR:4, dmg:[4,7], fx:'bolt', target:'enemy'},
   mend: {perTurn:1, name:'Soin', cost:2, minR:0, maxR:3, cd:2, heal:[7,11], fx:'heal', target:'ally'},
   smash:{perTurn:2, name:'Écrasement', cost:4, minR:1, maxR:1, dmg:[11,15], fx:'slash', target:'enemy'},
@@ -698,6 +702,8 @@ const KINDS = {
   bouf: {name:'Bouftor', emoji:'🐑', hp:26, pa:4, pm:3, spells:['bite'], ai:'melee', xp:20},
   arch: {name:'Gobelin dynamiteur', emoji:'🧨', hp:18, pa:5, pm:2, spells:['arrow'], ai:'ranged', xp:22},
   sham: {name:'Chaman gobelin', emoji:'👺', hp:21, pa:5, pm:2, spells:['mend','bolt'], ai:'support', xp:24},
+  gnome:{name:'Gnome lance-pierre', emoji:'🌰', hp:15, pa:5, pm:3, spells:['sling'], ai:'ranged', xp:18, draw:'arch', info:'🌰 Tire de très loin (3 à 6 cases), mais fait peu de dégâts.'},
+  spider:{name:'Araignée des bois', emoji:'🕷️', hp:20, pa:4, pm:4, spells:['fang'], ai:'melee', xp:20, draw:'leech', info:'🕷️ Rapide. Sa morsure empoisonne (3 dégâts pendant 2 tours).'},
   golem:{name:'Golem ancien', emoji:'🗿', hp:95, pa:7, pm:2, spells:['stomp','smash'], ai:'melee', size:1.35, boss:true, xp:120},
   w_golem:{name:'Gardien · forme de Golem', emoji:'🗿', hp:150, pa:7, pm:2, spells:['stomp','smash'], ai:'melee', size:1.6, boss:true, xp:150, draw:'golem', next:'w_toad', info:'🌀 Première forme du Gardien des Âges. À sa chute, il renaît en Troll.'},
   w_toad:{name:'Gardien · forme de Troll', emoji:'🧌', hp:140, pa:6, pm:2, spells:['tongue','belly'], ai:'melee', size:1.6, boss:true, xp:150, draw:'toad', next:'w_hydra', summon:['tadpole','tadpole'], info:'🌀 Deuxième forme : vous attire à lui et appelle des moustiques. À sa chute, il renaît en Hydre.'},
@@ -706,6 +712,8 @@ const KINDS = {
   // --- Marais Putride ---
   toad:  {name:'Poisson-bombe', emoji:'🐡', hp:22, pa:4, pm:3, spells:['lick'], ai:'melee', xp:18, explode:{r:1, dmg:[10,14]}, info:'💥 Explose à sa mort : 10–14 dégâts à tous les combattants adjacents, alliés compris.'},
   tadpole:{name:'Moustique', emoji:'🦟', hp:9, pa:3, pm:3, spells:['nip'], ai:'melee', xp:6, size:.7},
+  shark: {name:'Requin harponneur', emoji:'🦈', hp:24, pa:5, pm:2, spells:['harpoon','lick'], ai:'ranged', xp:24, draw:'toad', info:'🪝 Son harpon vous attire jusqu\'à lui, en ligne droite.'},
+  gnoll: {name:'Gnoll lanceur d\'os', emoji:'🦴', hp:22, pa:6, pm:2, spells:['bonetoss'], ai:'ranged', xp:24, draw:'arch', info:'🦴 Ses os touchent aussi les héros collés à la cible : écartez-vous.'},
   leech: {name:'Lézard agrippeur', emoji:'🦎', hp:26, pa:4, pm:3, spells:['suck'], ai:'melee', xp:20, leech:true, info:'🦎 Agrippé à un héros, chaque case lui coûte +1 ⚡. Repoussez-le ou attirez-le pour le décrocher.'},
   witch: {name:'Chaman maudit', emoji:'🪬', hp:24, pa:5, pm:2, spells:['venom','summon'], ai:'support', xp:26, info:'🦟 Invoque un Moustique tous les 3 tours. ☠️ Son venin empoisonne.'},
   toadking:{name:'Troll des marais', emoji:'🧌', hp:95, pa:6, pm:2, spells:['tongue','belly'], ai:'melee', size:1.5, boss:true, xp:110, draw:'toad', explode:{r:2, dmg:[12,16]}, info:'💥 Explose à sa mort dans un rayon de 2 (12–16 dégâts). 👅 Sa langue vous attire à lui.'},
@@ -714,7 +722,7 @@ const KINDS = {
 
 /* ------------------------- RESSOURCES & ARTISANAT ------------------------- */
 const RES = { vase:{n:'Vase', i:'🫧'}, ecaille:{n:'Écaille', i:'🦎'}, laine:{n:'Laine', i:'🧶'}, plume:{n:'Plume', i:'🪶'}, herbe:{n:'Herbe sylvestre', i:'🌿'}, pierre:{n:'Éclat runique', i:'🪨'}, cristal:{n:'Cristal', i:'💎'} };
-const LOOT = { bouf:{laine:[1,2]}, arch:{plume:[1,2]}, sham:{herbe:[1,2]}, golem:{pierre:[3,4], cristal:[1,2]}, golem2:{pierre:[4,5], cristal:[2,3]},
+const LOOT = { bouf:{laine:[1,2]}, arch:{plume:[1,2]}, sham:{herbe:[1,2]}, gnome:{herbe:[1,1], plume:[0,1]}, spider:{laine:[1,1], herbe:[0,1]}, shark:{ecaille:[1,2]}, gnoll:{pierre:[1,1], vase:[0,1]}, golem:{pierre:[3,4], cristal:[1,2]}, golem2:{pierre:[4,5], cristal:[2,3]},
   toad:{vase:[1,2]}, tadpole:{vase:[0,1]}, leech:{ecaille:[1,1], vase:[0,1]}, witch:{herbe:[1,2], vase:[1,1]}, toadking:{vase:[3,4], ecaille:[2,2], cristal:[1,1]}, hydra:{ecaille:[2,3], cristal:[0,1]} };
 const SLOTS = { arme:'Arme', armure:'Armure', amulette:'Amulette' };
 const ITEMS = [
@@ -833,8 +841,8 @@ const DUNGEONS = {
     desc:'Un combat guidé pour apprendre les bases.', rule:'', mobs:['bouf','arch'], boss:'—',
     theme:{gH:88, gS:44, gL:33, bg:['#1c3a3a','#0d1f24','#050b0e'], fly:'230,255,140', tree:'oak', water:198, skirt:25}},
   foret: {name:'Forêt d\'Ombrebois', icon:'🌲', stars:1, res:['laine','plume','herbe','pierre','cristal'],
-    desc:'Le donjon d\'apprentissage. Bouftors, gobelins dynamiteurs et chamans gobelins.', rule:'Aucune règle particulière.',
-    mobs:['bouf','arch','sham'], boss:'Golem ancien (salle 5) · Golem primordial (salle 10)',
+    desc:'Le donjon d\'apprentissage. Bouftors, gobelins, gnomes lance-pierres et araignées.', rule:'Aucune règle particulière.',
+    mobs:['bouf','arch','sham','gnome','spider'], boss:'Golem ancien (salle 5) · Golem primordial (salle 10)',
     theme:{gH:88, gS:44, gL:33, bg:['#1c3a3a','#0d1f24','#050b0e'], fly:'230,255,140', tree:'oak', water:198, skirt:25}},
   gardien: {name:'Antre du Gardien', icon:'🌀', stars:3, rooms:1, hidden:true, res:['laine','plume','herbe','pierre','cristal'],
     desc:'Le Gardien des Âges retient le passage vers l\'étage suivant. Il prend tour à tour la forme des boss de l\'étage.', rule:'🌀 Trois formes à abattre : Golem, Troll, Hydre. Ses PV augmentent avec le nombre de héros. ⭐ Vos héros gardent leurs niveaux. ✨ En coop : Écho d\'âme, les héros entrent au niveau 5.',
@@ -843,8 +851,8 @@ const DUNGEONS = {
   neo: {name:'Néo-Ombre', icon:'🌃', stars:0, rooms:1, hidden:true, res:['laine','plume','herbe','pierre','cristal'], desc:'', rule:'', mobs:[], boss:'—',
     theme:{gH:232, gS:28, gL:19, bg:['#2a1450','#0e0824','#03020a'], fly:'255,70,170', tree:'neon', water:186, skirt:240}},
   marais: {name:'Marais Putride', icon:'🐸', stars:2, res:['vase','ecaille','herbe','pierre','cristal'],
-    desc:'Poissons-bombes, lézards agrippeurs et chamans maudits. Gare au Troll et à l\'Hydre.', rule:'☠️ Les flaques de poison infligent 4 dégâts à qui y finit son tour. 🟫 La boue coûte 2 ⚡ par case.',
-    mobs:['toad','leech','witch'], boss:'Troll des marais (salle 5) · Hydre à 3 têtes (salle 10)',
+    desc:'Poissons-bombes, lézards, chamans maudits, requins harponneurs et gnolls. Gare au Troll et à l\'Hydre.', rule:'☠️ Les flaques de poison infligent 4 dégâts à qui y finit son tour. 🟫 La boue coûte 2 ⚡ par case.',
+    mobs:['toad','leech','witch','shark','gnoll'], boss:'Troll des marais (salle 5) · Hydre à 3 têtes (salle 10)',
     theme:{gH:68, gS:26, gL:25, bg:['#26341c','#121a0e','#050804'], fly:'170,255,110', tree:'dead', water:160, skirt:30}}
 };
 let dungeon = 'foret', endless = false;
@@ -2704,19 +2712,19 @@ $('#bTutoMenu').addEventListener('click', ()=>{ $('#sTuto').classList.remove('on
 
 /* ------------------------- VAGUES ------------------------- */
 function waveCompMarais(w){
-  const fixed = {1:['toad','leech'], 2:['toad','toad','leech'], 3:['toad','leech','witch'], 4:['toad','leech','leech','witch'],
-    5:['toadking','tadpole','tadpole'], 6:['toad','toad','leech','witch'], 7:['toad','leech','leech','witch','toad'],
-    8:['toad','toad','leech','leech','witch','witch'], 9:['toad','toad','toad','leech','leech','witch','witch'], 10:['hydra','hydra','hydra','leech','leech']};
+  const fixed = {1:['toad','leech'], 2:['toad','leech','shark'], 3:['toad','leech','witch'], 4:['toad','leech','shark','gnoll'],
+    5:['toadking','tadpole','tadpole'], 6:['toad','toad','leech','witch','shark'], 7:['toad','leech','gnoll','witch','shark'],
+    8:['toad','toad','leech','shark','gnoll','witch'], 9:['toad','toad','leech','leech','shark','gnoll','witch'], 10:['hydra','hydra','hydra','leech','leech']};
   if(fixed[w] && !(endless && w>roomsOf())) return fixed[w].slice();
   if(w%5===0) return (w%10===0 ? ['hydra','hydra','hydra','leech','witch'] : ['toadking','tadpole','tadpole','leech']);
-  return Array.from({length:Math.min(8, 4+Math.floor(w/4))}, ()=>gchoice(['toad','toad','leech','leech','witch']));
+  return Array.from({length:Math.min(8, 4+Math.floor(w/4))}, ()=>gchoice(['toad','toad','leech','leech','witch','shark','gnoll']));
 }
 function waveComp(w){
   if(dungeon==='marais') return waveCompMarais(w);
   if(w===roomsOf() && !endless) return ['golem2','bouf','arch','sham'];
-  if(w%5===0){ const extra = Math.min(4, 1 + (w/5|0)); return ['golem', ...Array.from({length:extra},()=>gchoice(['bouf','arch','sham']))]; }
+  if(w%5===0){ const extra = Math.min(4, 1 + (w/5|0)); return ['golem', ...Array.from({length:extra},()=>gchoice(['bouf','arch','sham','gnome','spider']))]; }
   const n = Math.min(7, 2 + Math.floor((w-1)*.75));
-  const pool = w<2 ? ['bouf','bouf','arch'] : w<4 ? ['bouf','bouf','arch','arch','sham'] : ['bouf','bouf','arch','arch','sham','sham'];
+  const pool = w<2 ? ['bouf','bouf','arch'] : w<4 ? ['bouf','bouf','arch','gnome','sham','spider'] : ['bouf','spider','arch','gnome','sham','sham','spider','gnome'];
   const out = Array.from({length:n},()=>gchoice(pool));
   if(w===1) return ['bouf','arch'];
   return out;
