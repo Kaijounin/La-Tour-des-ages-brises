@@ -358,11 +358,11 @@ export const SPELLS: Record<string, SpellDef> = {
     target: "enemy",
     desc: "Attire un ennemi en ligne droite jusqu'à vous (ligne de vue requise)."
   },
-  lick: { perTurn: 2, name: "Coup de langue", cost: 3, minR: 1, maxR: 1, dmg: [4, 6], fx: "slash", target: "enemy" },
-  nip: { perTurn: 2, name: "Mordillement", cost: 2, minR: 1, maxR: 1, dmg: [2, 4], fx: "slash", target: "enemy" },
+  lick: { perTurn: 2, name: "Coup de nageoire", cost: 3, minR: 1, maxR: 1, dmg: [4, 6], fx: "slash", target: "enemy" },
+  nip: { perTurn: 2, name: "Piqûre", cost: 2, minR: 1, maxR: 1, dmg: [2, 4], fx: "slash", target: "enemy" },
   suck: {
     perTurn: 2,
-    name: "Succion",
+    name: "Morsure agrippante",
     cost: 3,
     minR: 1,
     maxR: 1,
@@ -373,7 +373,7 @@ export const SPELLS: Record<string, SpellDef> = {
   },
   venom: {
     perTurn: 2,
-    name: "Venin",
+    name: "Maléfice",
     cost: 3,
     minR: 2,
     maxR: 5,
@@ -397,7 +397,7 @@ export const SPELLS: Record<string, SpellDef> = {
   },
   tongue: {
     perTurn: 1,
-    name: "Langue gluante",
+    name: "Chaîne du troll",
     cost: 3,
     minR: 2,
     maxR: 5,
@@ -411,7 +411,7 @@ export const SPELLS: Record<string, SpellDef> = {
   },
   belly: {
     perTurn: 1,
-    name: "Plat-ventre",
+    name: "Coup de massue",
     cost: 3,
     minR: 0,
     maxR: 0,

@@ -65,11 +65,11 @@ export const KINDS: Record<string, KindDef> = {
     xp: 150,
     draw: "golem",
     next: "w_toad",
-    info: "🌀 Première forme du Gardien des Âges. À sa chute, il renaît en Crapaud-roi."
+    info: "🌀 Première forme du Gardien des Âges. À sa chute, il renaît en Troll."
   },
   w_toad: {
-    name: "Gardien · forme de Crapaud-roi",
-    emoji: "👑",
+    name: "Gardien · forme de Troll",
+    emoji: "🧌",
     hp: 140,
     pa: 6,
     pm: 2,
@@ -81,7 +81,7 @@ export const KINDS: Record<string, KindDef> = {
     draw: "toad",
     next: "w_hydra",
     summon: ["tadpole", "tadpole"],
-    info: "🌀 Deuxième forme : vous attire à lui et appelle des têtards. À sa chute, il renaît en Hydre."
+    info: "🌀 Deuxième forme : vous attire à lui et appelle des moustiques. À sa chute, il renaît en Hydre."
   },
   w_hydra: {
     name: "Gardien · forme d'Hydre",
@@ -112,8 +112,8 @@ export const KINDS: Record<string, KindDef> = {
     draw: "golem"
   },
   toad: {
-    name: "Crapaud gonflé",
-    emoji: "🐸",
+    name: "Poisson-bombe",
+    emoji: "🐡",
     hp: 22,
     pa: 4,
     pm: 3,
@@ -123,10 +123,10 @@ export const KINDS: Record<string, KindDef> = {
     explode: { r: 1, dmg: [10, 14] },
     info: "💥 Explose à sa mort : 10–14 dégâts à tous les combattants adjacents, alliés compris."
   },
-  tadpole: { name: "Têtard", emoji: "🫧", hp: 9, pa: 3, pm: 3, spells: ["nip"], ai: "melee", xp: 6, size: 0.7 },
+  tadpole: { name: "Moustique", emoji: "🦟", hp: 9, pa: 3, pm: 3, spells: ["nip"], ai: "melee", xp: 6, size: 0.7 },
   leech: {
-    name: "Sangsue",
-    emoji: "🪱",
+    name: "Lézard agrippeur",
+    emoji: "🦎",
     hp: 26,
     pa: 4,
     pm: 3,
@@ -134,22 +134,22 @@ export const KINDS: Record<string, KindDef> = {
     ai: "melee",
     xp: 20,
     leech: true,
-    info: "🪱 Collée à un héros, chaque case lui coûte +1 ⚡. Repoussez-la ou attirez-la pour la décrocher."
+    info: "🦎 Agrippé à un héros, chaque case lui coûte +1 ⚡. Repoussez-le ou attirez-le pour le décrocher."
   },
   witch: {
-    name: "Sorcière des marais",
-    emoji: "🧙",
+    name: "Chaman maudit",
+    emoji: "🪬",
     hp: 24,
     pa: 5,
     pm: 2,
     spells: ["venom", "summon"],
     ai: "support",
     xp: 26,
-    info: "🐣 Invoque un Têtard tous les 3 tours. ☠️ Son venin empoisonne."
+    info: "🦟 Invoque un Moustique tous les 3 tours. ☠️ Son venin empoisonne."
   },
   toadking: {
-    name: "Crapaud-roi",
-    emoji: "👑",
+    name: "Troll des marais",
+    emoji: "🧌",
     hp: 95,
     pa: 6,
     pm: 2,

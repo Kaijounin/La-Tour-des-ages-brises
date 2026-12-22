@@ -5,17 +5,23 @@
 Le résultat va dans le dossier OUT (votre copie du dépôt privé) :
   OUT/public/assets/private/manifest.json
   OUT/public/assets/private/units/*.png
-Usage : python3 tools/assets/build_private.py "<dossier Tiny Swords (Free Pack)>" "<dossier du dépôt privé>"
+Usage : python3 tools/assets/build_private.py "<dossier Tiny Swords (Free Pack)>" "<dossier du dépôt privé>" ["<dossier Enemy Pack>"]
+Le 3e dossier (facultatif) est le « Tiny Swords Enemy Pack » (payant) : monstres du Marais et de la Faille.
 """
 import json, os, sys
 from PIL import Image
 
 SRC, OUT = sys.argv[1], sys.argv[2]
+ENEMY = sys.argv[3] if len(sys.argv) > 3 else None
 DEST = os.path.join(OUT, 'public', 'assets', 'private')
 
 def strip(path, size):
-    im = Image.open(os.path.join(SRC, path)).convert('RGBA')
-    return [im.crop((c * size, 0, c * size + size, size)) for c in range(im.width // size)]
+    paths = path if isinstance(path, (list, tuple)) else [path]
+    out = []
+    for p in paths:
+        im = Image.open(p if os.path.isabs(p) else os.path.join(SRC, p)).convert('RGBA')
+        out += [im.crop((c * size, 0, c * size + size, size)) for c in range(im.width // size)]
+    return out
 
 def unit(name, size, anims, scale, units):
     allf, spec = [], {}
@@ -40,6 +46,25 @@ for color in ('Blue', 'Yellow', 'Purple'):
     unit(f'lancer_{c}', 320, {'idle': (U + 'Lancer/Lancer_Idle.png', 10, True), 'run': (U + 'Lancer/Lancer_Run.png', 12, True), 'attack': (U + 'Lancer/Lancer_Right_Attack.png', 12, False)}, 1.0, units)
     unit(f'warrior2_{c}', 192, {'idle': (U + 'Warrior/Warrior_Idle.png', 9, True), 'run': (U + 'Warrior/Warrior_Run.png', 12, True), 'attack': (U + 'Warrior/Warrior_Attack1.png', 14, False)}, 1.0, units)
     unit(f'archer2_{c}', 192, {'idle': (U + 'Archer/Archer_Idle.png', 9, True), 'run': (U + 'Archer/Archer_Run.png', 12, True), 'attack': (U + 'Archer/Archer_Shoot.png', 14, False)}, 1.0, units)
+# monstres de l'Enemy Pack (payant) : nom -> (dossier, taille de case, anims, échelle)
+enemy_kinds = {}
+if ENEMY:
+    E = lambda d, f: os.path.join(ENEMY, d, f)
+    G = 'Golem'
+    enemies = {
+        'golem': (256, {'idle': (E(G, 'Golem_Idle.png'), 10, True), 'run': (E(G, 'Golem_Walk.png'), 10, True),
+                        'attack': ([E(G, 'Golem_Attack_Anticipation(1).png'), E(G, 'Golem_Attack_Start(2).png'), E(G, 'Golem_Attack_End(4).png')], 16, False)}, 0.68),
+        'troll': (384, {'idle': (E('Troll', 'Troll_Idle.png'), 10, True), 'run': (E('Troll', 'Troll_Walk.png'), 10, True),
+                        'attack': ([E('Troll', 'Troll_Windup.png'), E('Troll', 'Troll_Attack.png')], 16, False)}, 0.52),
+        'bombfish': (192, {'idle': (E('Bomb Fish', 'Bomb Fish_Idle.png'), 9, True), 'run': (E('Bomb Fish', 'Bomb Fish_Run.png'), 12, True), 'attack': (E('Bomb Fish', 'Bomb Fish_Shoot.png'), 14, False)}, 0.95),
+        'bee': (192, {'idle': (E('Bumblebee', 'Bumblebee_Idle.png'), 10, True), 'run': (E('Bumblebee', 'Bumblebee_Move.png'), 12, True), 'attack': (E('Bumblebee', 'Bumblebee_Attack.png'), 14, False)}, 0.95),
+        'lizard': (192, {'idle': (E('Lizard', 'Lizard_Idle.png'), 9, True), 'run': (E('Lizard', 'Lizard_Run.png'), 12, True), 'attack': (E('Lizard', 'Lizard_Attack.png'), 14, False)}, 0.95),
+        'hexshaman': (192, {'idle': (E('Hex Shaman', 'Hex Shaman_Idle.png'), 9, True), 'run': (E('Hex Shaman', 'Hex Shaman_Run.png'), 12, True), 'attack': (E('Hex Shaman', 'Hex Shaman_Attack.png'), 14, False)}, 1.0),
+        'snake': (192, {'idle': (E('Snake', 'Snake_Idle.png'), 9, True), 'run': (E('Snake', 'Snake_Run.png'), 12, True), 'attack': (E('Snake', 'Snake_Attack.png'), 14, False)}, 1.0),
+    }
+    for k, (size, anims, sc) in enemies.items(): unit(k, size, anims, sc, units)
+    enemy_kinds = {'golem': 'golem', 'golem2': 'golem', 'w_golem': 'golem', 'toadking': 'troll', 'w_toad': 'troll',
+                   'toad': 'bombfish', 'tadpole': 'bee', 'leech': 'lizard', 'witch': 'hexshaman', 'hydra': 'snake', 'w_hydra': 'snake'}
 # bâtiments du hameau
 buildings = {}
 os.makedirs(os.path.join(DEST, 'buildings'), exist_ok=True)
@@ -49,6 +74,6 @@ for k, f in {'barracks': 'Barracks', 'archery': 'Archery', 'monastery': 'Monaste
 # bâtiment de chaque lieu du hameau (remplace celui de la version libre)
 places = {'barracks': 'barracks', 'dummy': 'archery', 'alch': 'monastery', 'smith': 'house2', 'pigeon': 'tower'}
 # quel type de combattant prend quelle image (remplace la correspondance par défaut du jeu)
-kinds = {'lame': 'warrior2_blue', 'tank': 'lancer_blue', 'prie': 'monk_blue'}
-json.dump({'units': units, 'kinds': kinds, 'buildings': buildings, 'places': places, 'credit': 'Tiny Swords (Pixel Frog) — version actuelle'}, open(os.path.join(DEST, 'manifest.json'), 'w'), indent=1)
+kinds = {'lame': 'warrior2_blue', 'tank': 'lancer_blue', 'prie': 'monk_blue', **enemy_kinds}
+json.dump({'units': units, 'kinds': kinds, 'buildings': buildings, 'places': places, 'credit': 'Tiny Swords (Pixel Frog) — version actuelle' + (' + Enemy Pack' if ENEMY else '')}, open(os.path.join(DEST, 'manifest.json'), 'w'), indent=1)
 print('ok :', len(units), 'personnages ->', DEST)

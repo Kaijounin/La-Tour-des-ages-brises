@@ -668,13 +668,13 @@ const SPELLS = {
   warcry:{perTurn:1, name:'Cri de guerre', icon:'📯', cost:3, minR:0, maxR:0, cd:3, area:{t:'circle',r:2}, effect:'rage', fx:'taunt', target:'self', desc:'Vous et vos alliés à 2 cases ou moins infligez +25 % de dégâts jusqu\'à votre prochain tour. Recharge : 3 tours.'},
   push: {perTurn:2, name:'Repousser', icon:'🫸', cost:2, minR:1, maxR:1, dmg:[3,5], effect:'push', fx:'slash', target:'enemy', desc:'Repousse un ennemi de 2 cases. S\'il heurte un obstacle ou un autre combattant, il subit 6 dégâts par case non parcourue.'},
   pull: {perTurn:1, name:'Grappin', icon:'🪝', cost:3, minR:2, maxR:5, line:true, los:true, cd:1, dmg:[4,6], effect:'pull', fx:'arrow', target:'enemy', desc:'Attire un ennemi en ligne droite jusqu\'à vous (ligne de vue requise).'},
-  lick:  {perTurn:2, name:'Coup de langue', cost:3, minR:1, maxR:1, dmg:[4,6], fx:'slash', target:'enemy'},
-  nip:   {perTurn:2, name:'Mordillement', cost:2, minR:1, maxR:1, dmg:[2,4], fx:'slash', target:'enemy'},
-  suck:  {perTurn:2, name:'Succion', cost:3, minR:1, maxR:1, dmg:[4,6], drain:1, fx:'slash', target:'enemy'},
-  venom: {perTurn:2, name:'Venin', cost:3, minR:2, maxR:5, los:true, dmg:[3,4], effect:'dot', dot:[3,3], fx:'venom', target:'enemy'},
+  lick:  {perTurn:2, name:'Coup de nageoire', cost:3, minR:1, maxR:1, dmg:[4,6], fx:'slash', target:'enemy'},
+  nip:   {perTurn:2, name:'Piqûre', cost:2, minR:1, maxR:1, dmg:[2,4], fx:'slash', target:'enemy'},
+  suck:  {perTurn:2, name:'Morsure agrippante', cost:3, minR:1, maxR:1, dmg:[4,6], drain:1, fx:'slash', target:'enemy'},
+  venom: {perTurn:2, name:'Maléfice', cost:3, minR:2, maxR:5, los:true, dmg:[3,4], effect:'dot', dot:[3,3], fx:'venom', target:'enemy'},
   summon:{perTurn:1, name:'Invocation', cost:3, minR:1, maxR:1, cd:3, effect:'summon', fx:'summon', target:'empty'},
-  tongue:{perTurn:1, name:'Langue gluante', cost:3, minR:2, maxR:5, line:true, los:true, cd:1, dmg:[5,7], effect:'pull', fx:'arrow', target:'enemy'},
-  belly: {perTurn:1, name:'Plat-ventre', cost:3, minR:0, maxR:0, cd:2, dmg:[9,12], area:{t:'circle',r:1}, fx:'quake', target:'self'},
+  tongue:{perTurn:1, name:'Chaîne du troll', cost:3, minR:2, maxR:5, line:true, los:true, cd:1, dmg:[5,7], effect:'pull', fx:'arrow', target:'enemy'},
+  belly: {perTurn:1, name:'Coup de massue', cost:3, minR:0, maxR:0, cd:2, dmg:[9,12], area:{t:'circle',r:1}, fx:'quake', target:'self'},
   hbite: {perTurn:2, name:'Morsure d\'hydre', cost:3, minR:1, maxR:2, dmg:[8,11], fx:'slash', target:'enemy'},
   hspit: {perTurn:1, name:'Crachat acide', cost:3, minR:2, maxR:6, cd:1, dmg:[3,4], effect:'dot', dot:[4,2], fx:'venom', target:'enemy'},
   antidote:{perTurn:1, item:true, name:'Antidote', icon:'🧴', cost:1, minR:0, maxR:1, heal:[10,10], effect:'cleanse', fx:'heal', target:'ally', desc:'Retire poisons et saignements et rend 10 PV (vous ou un allié adjacent).'},
@@ -699,16 +699,16 @@ const KINDS = {
   arch: {name:'Gobelin dynamiteur', emoji:'🧨', hp:18, pa:5, pm:2, spells:['arrow'], ai:'ranged', xp:22},
   sham: {name:'Chaman gobelin', emoji:'👺', hp:21, pa:5, pm:2, spells:['mend','bolt'], ai:'support', xp:24},
   golem:{name:'Golem ancien', emoji:'🗿', hp:95, pa:7, pm:2, spells:['stomp','smash'], ai:'melee', size:1.35, boss:true, xp:120},
-  w_golem:{name:'Gardien · forme de Golem', emoji:'🗿', hp:150, pa:7, pm:2, spells:['stomp','smash'], ai:'melee', size:1.6, boss:true, xp:150, draw:'golem', next:'w_toad', info:'🌀 Première forme du Gardien des Âges. À sa chute, il renaît en Crapaud-roi.'},
-  w_toad:{name:'Gardien · forme de Crapaud-roi', emoji:'👑', hp:140, pa:6, pm:2, spells:['tongue','belly'], ai:'melee', size:1.6, boss:true, xp:150, draw:'toad', next:'w_hydra', summon:['tadpole','tadpole'], info:'🌀 Deuxième forme : vous attire à lui et appelle des têtards. À sa chute, il renaît en Hydre.'},
+  w_golem:{name:'Gardien · forme de Golem', emoji:'🗿', hp:150, pa:7, pm:2, spells:['stomp','smash'], ai:'melee', size:1.6, boss:true, xp:150, draw:'golem', next:'w_toad', info:'🌀 Première forme du Gardien des Âges. À sa chute, il renaît en Troll.'},
+  w_toad:{name:'Gardien · forme de Troll', emoji:'🧌', hp:140, pa:6, pm:2, spells:['tongue','belly'], ai:'melee', size:1.6, boss:true, xp:150, draw:'toad', next:'w_hydra', summon:['tadpole','tadpole'], info:'🌀 Deuxième forme : vous attire à lui et appelle des moustiques. À sa chute, il renaît en Hydre.'},
   w_hydra:{name:'Gardien · forme d\'Hydre', emoji:'🐍', hp:130, pa:7, pm:1, spells:['hbite','hspit'], ai:'ranged', size:1.5, boss:true, xp:200, draw:'hydra', summon:['leech','leech'], info:'🌀 Dernière forme : crache de l\'acide de loin. Abattez-la pour briser le Gardien.'},
   golem2:{name:'Golem primordial', emoji:'🗿', hp:160, pa:8, pm:2, spells:['stomp','smash'], ai:'melee', size:1.6, boss:true, xp:250, draw:'golem'},
   // --- Marais Putride ---
-  toad:  {name:'Crapaud gonflé', emoji:'🐸', hp:22, pa:4, pm:3, spells:['lick'], ai:'melee', xp:18, explode:{r:1, dmg:[10,14]}, info:'💥 Explose à sa mort : 10–14 dégâts à tous les combattants adjacents, alliés compris.'},
-  tadpole:{name:'Têtard', emoji:'🫧', hp:9, pa:3, pm:3, spells:['nip'], ai:'melee', xp:6, size:.7},
-  leech: {name:'Sangsue', emoji:'🪱', hp:26, pa:4, pm:3, spells:['suck'], ai:'melee', xp:20, leech:true, info:'🪱 Collée à un héros, chaque case lui coûte +1 ⚡. Repoussez-la ou attirez-la pour la décrocher.'},
-  witch: {name:'Sorcière des marais', emoji:'🧙', hp:24, pa:5, pm:2, spells:['venom','summon'], ai:'support', xp:26, info:'🐣 Invoque un Têtard tous les 3 tours. ☠️ Son venin empoisonne.'},
-  toadking:{name:'Crapaud-roi', emoji:'👑', hp:95, pa:6, pm:2, spells:['tongue','belly'], ai:'melee', size:1.5, boss:true, xp:110, draw:'toad', explode:{r:2, dmg:[12,16]}, info:'💥 Explose à sa mort dans un rayon de 2 (12–16 dégâts). 👅 Sa langue vous attire à lui.'},
+  toad:  {name:'Poisson-bombe', emoji:'🐡', hp:22, pa:4, pm:3, spells:['lick'], ai:'melee', xp:18, explode:{r:1, dmg:[10,14]}, info:'💥 Explose à sa mort : 10–14 dégâts à tous les combattants adjacents, alliés compris.'},
+  tadpole:{name:'Moustique', emoji:'🦟', hp:9, pa:3, pm:3, spells:['nip'], ai:'melee', xp:6, size:.7},
+  leech: {name:'Lézard agrippeur', emoji:'🦎', hp:26, pa:4, pm:3, spells:['suck'], ai:'melee', xp:20, leech:true, info:'🦎 Agrippé à un héros, chaque case lui coûte +1 ⚡. Repoussez-le ou attirez-le pour le décrocher.'},
+  witch: {name:'Chaman maudit', emoji:'🪬', hp:24, pa:5, pm:2, spells:['venom','summon'], ai:'support', xp:26, info:'🦟 Invoque un Moustique tous les 3 tours. ☠️ Son venin empoisonne.'},
+  toadking:{name:'Troll des marais', emoji:'🧌', hp:95, pa:6, pm:2, spells:['tongue','belly'], ai:'melee', size:1.5, boss:true, xp:110, draw:'toad', explode:{r:2, dmg:[12,16]}, info:'💥 Explose à sa mort dans un rayon de 2 (12–16 dégâts). 👅 Sa langue vous attire à lui.'},
   hydra: {name:'Tête d\'Hydre', emoji:'🐍', hp:50, pa:6, pm:0, spells:['hbite','hspit'], ai:'ranged', anchored:true, boss:true, xp:60, size:1.2, info:'🔥 Une tête tranchée repousse en 2 tours (2 fois au plus), sauf si elle est achevée par le feu (Flèche ardente, Bombe). Immobile.'}
 };
 
@@ -837,14 +837,14 @@ const DUNGEONS = {
     mobs:['bouf','arch','sham'], boss:'Golem ancien (salle 5) · Golem primordial (salle 10)',
     theme:{gH:88, gS:44, gL:33, bg:['#1c3a3a','#0d1f24','#050b0e'], fly:'230,255,140', tree:'oak', water:198, skirt:25}},
   gardien: {name:'Antre du Gardien', icon:'🌀', stars:3, rooms:1, hidden:true, res:['laine','plume','herbe','pierre','cristal'],
-    desc:'Le Gardien des Âges retient le passage vers l\'étage suivant. Il prend tour à tour la forme des boss de l\'étage.', rule:'🌀 Trois formes à abattre : Golem, Crapaud-roi, Hydre. Ses PV augmentent avec le nombre de héros. ⭐ Vos héros gardent leurs niveaux. ✨ En coop : Écho d\'âme, les héros entrent au niveau 5.',
+    desc:'Le Gardien des Âges retient le passage vers l\'étage suivant. Il prend tour à tour la forme des boss de l\'étage.', rule:'🌀 Trois formes à abattre : Golem, Troll, Hydre. Ses PV augmentent avec le nombre de héros. ⭐ Vos héros gardent leurs niveaux. ✨ En coop : Écho d\'âme, les héros entrent au niveau 5.',
     mobs:[], boss:'Gardien des Âges (3 formes)',
     theme:{gH:268, gS:22, gL:24, bg:['#22163a','#0e0a1e','#040308'], fly:'200,160,255', tree:'dead', water:260, skirt:268}},
   neo: {name:'Néo-Ombre', icon:'🌃', stars:0, rooms:1, hidden:true, res:['laine','plume','herbe','pierre','cristal'], desc:'', rule:'', mobs:[], boss:'—',
     theme:{gH:232, gS:28, gL:19, bg:['#2a1450','#0e0824','#03020a'], fly:'255,70,170', tree:'neon', water:186, skirt:240}},
   marais: {name:'Marais Putride', icon:'🐸', stars:2, res:['vase','ecaille','herbe','pierre','cristal'],
-    desc:'Crapauds explosifs, sangsues et sorcières. Gare à l\'Hydre.', rule:'☠️ Les flaques de poison infligent 4 dégâts à qui y finit son tour. 🟫 La boue coûte 2 ⚡ par case.',
-    mobs:['toad','leech','witch'], boss:'Crapaud-roi (salle 5) · Hydre à 3 têtes (salle 10)',
+    desc:'Poissons-bombes, lézards agrippeurs et chamans maudits. Gare au Troll et à l\'Hydre.', rule:'☠️ Les flaques de poison infligent 4 dégâts à qui y finit son tour. 🟫 La boue coûte 2 ⚡ par case.',
+    mobs:['toad','leech','witch'], boss:'Troll des marais (salle 5) · Hydre à 3 têtes (salle 10)',
     theme:{gH:68, gS:26, gL:25, bg:['#26341c','#121a0e','#050804'], fly:'170,255,110', tree:'dead', water:160, skirt:30}}
 };
 let dungeon = 'foret', endless = false;
@@ -863,7 +863,7 @@ function entAt(x,y){ for(const e of ents) if(e.alive && e.x===x && e.y===y) retu
 function free(x,y){ return walkable(x,y) && !entAt(x,y); }
 function manh(a,b,c,d){ return Math.abs(a-c) + Math.abs(b-d); }
 
-/* coût de déplacement : la boue coûte 2, une sangsue collée ajoute 1 */
+/* coût de déplacement : la boue coûte 2, un lézard agrippé ajoute 1 */
 function leeched(e){ return e.team==='hero' && ents.some(m=>m.alive && KINDS[m.kind].leech && manh(m.x,m.y,e.x,e.y)===1); }
 function moveCost(e, x, y, lch){ const c = cell(x,y); let k = (c && c.t==='m' && !e.mudproof) ? 2 : 1; if(lch) k++; return k; }
 function reachOf(e, max=mpOf(e)){ const l = leeched(e); return bfs(e.x, e.y, max, free, (x,y)=>moveCost(e,x,y,l)); }
@@ -1172,7 +1172,7 @@ async function castSpell(c, sp, tx, ty){
   if(sp.effect==='summon' && free(tx,ty)){
     const t = makeEnt('tadpole', tx, ty, 'mob', wave); ents.push(t); order.push(t);
     const q = iso(tx,ty); burst(q.x, q.y-10, 20, {color:['#6a9a3a','#9be36a','#2a3a1a'], g:200, up:120, max:120});
-    floatText(q.x, q.y-40, '🐣 Têtard !', '#9be36a', 15); updateTimeline();
+    floatText(q.x, q.y-40, '🦟 Moustique !', '#9be36a', 15); updateTimeline();
   }
   if(sp.drain && dealt>0 && c.alive){ const h = Math.round(dealt*sp.drain); if(h>0) healEnt(c, h); }
   updateHUD();
@@ -1628,7 +1628,7 @@ function intentText(e){
     return `${mv}lance <b>${it.sp.name}</b>${zone} sur ${who} · <span style="color:#ff8a7a">${it.min}–${it.max} dégâts${it.n>1?` ×${it.n}`:''}</span>${aft}`;
   }
   if(it.kind==='heal') return `${mv}soigne <b>${it.healT===e?'lui-même':it.healT?it.healT.name:'un allié'}</b> · <span style="color:#8be37a">+${it.sp.heal[0]}–${it.sp.heal[1]} PV</span>${aft}`;
-  if(it.kind==='summon') return `${mv}invoque un <b>Têtard</b>`;
+  if(it.kind==='summon') return `${mv}invoque un <b>Moustique</b>`;
   if(it.kind==='move') return e.ai==='melee' ? `s'approche${isMulti()?' de l\'équipe':' de vous'} (${it.path.length} cases)` : `se repositionne (${it.path.length} cases)`;
   return 'reste sur place';
 }
@@ -2542,7 +2542,7 @@ function wardenMorph(e){
     const spots = gshuffle(walkCells((x,y)=>manh(x,y,e.x,e.y)<=3)); const s = spots[0];
     if(s){ const m = makeEnt(k, s.x, s.y, 'mob', 2); ents.push(m); order.push(m); }
   }
-  banner(`🌀 Le Gardien prend la forme ${nk==='w_toad' ? 'du Crapaud-roi' : 'de l\'Hydre'} !`);
+  banner(`🌀 Le Gardien prend la forme ${nk==='w_toad' ? 'du Troll' : 'de l\'Hydre'} !`);
   const c = chest(e); fx.push({type:'ring', x:c.x, y:c.y+TW*.3, r0:5, r1:TW*3, life:0, max:.7, col:'#c9a0ff'});
   updateTimeline();
 }
@@ -3026,7 +3026,7 @@ function updateHUD(){
   if(state==='play' && cur===hero && netOn() && cur.owner!==NET.localPid){ h = `⏳ C'est au ${playerName(cur.owner)} de jouer ${cur.emoji} ${cur.name}. Vous pouvez observer la carte et les intentions des monstres.`; }
   else if(state==='play' && cur===hero){
     if(mode.t==='spell'){ const sp=SPELLS[mode.sid]; h = `${sp.icon} ${sp.name} (${sp.cost} ⚡${RULES.limits&&sp.perTurn?` · ${sp.perTurn} lancer${sp.perTurn>1?'s':''}/tour`:''}${sp.dmg?` · ${sp.dmg[0]}–${sp.dmg[1]} dégâts`:''}${sp.heal?` · soin ${sp.heal[0]}–${sp.heal[1]}`:''}) — ${sp.desc}${sp.target==='self'?(touchMode?' Touchez à nouveau le sort pour lancer.':' Appuyez à nouveau sur la touche pour lancer.'):''}`; }
-    else h = (cell(hero.x,hero.y).t==='p' && !hero.mudproof ? '☠️ Vous êtes dans une flaque : 4 dégâts si vous finissez votre tour ici. ' : '') + (leeched(hero) ? '🪱 Une sangsue est collée à vous : chaque case coûte +1 ⚡. ' : '') + (touchMode ? 'Touchez une case verte pour bouger ou choisissez un sort.' : `Cliquez une case verte pour bouger ou choisissez un sort (1–${hero.spells.length}${CONS_IDS.some(k=>bag[k]>0)?', objets ensuite':''}).`) + (threat.max>0 ? ` ⚠ ${gameMode==='party'?hero.name+' prendra':'Si vous restez ici :'} ${threat.min}–${threat.max} dégâts au prochain tour.` : ` Aucun monstre ne vise ${gameMode==='party'?hero.name:'vous'} au prochain tour.`) + (touchMode ? ' Touchez un monstre (ou 🔮) pour voir son plan.' : ' Survolez un monstre pour voir son plan (I ou 🔮 : tous).');
+    else h = (cell(hero.x,hero.y).t==='p' && !hero.mudproof ? '☠️ Vous êtes dans une flaque : 4 dégâts si vous finissez votre tour ici. ' : '') + (leeched(hero) ? '🦎 Un lézard est agrippé à vous : chaque case coûte +1 ⚡. ' : '') + (touchMode ? 'Touchez une case verte pour bouger ou choisissez un sort.' : `Cliquez une case verte pour bouger ou choisissez un sort (1–${hero.spells.length}${CONS_IDS.some(k=>bag[k]>0)?', objets ensuite':''}).`) + (threat.max>0 ? ` ⚠ ${gameMode==='party'?hero.name+' prendra':'Si vous restez ici :'} ${threat.min}–${threat.max} dégâts au prochain tour.` : ` Aucun monstre ne vise ${gameMode==='party'?hero.name:'vous'} au prochain tour.`) + (touchMode ? ' Touchez un monstre (ou 🔮) pour voir son plan.' : ' Survolez un monstre pour voir son plan (I ou 🔮 : tous).');
   } else if(state==='play' && cur && cur.team==='hero' && cur.controller==='ai') h = `🤖 L'IA joue ${cur.emoji} ${cur.name} (posture ${STANCES[cur.stance||'agressif'].i} ${STANCES[cur.stance||'agressif'].n}). Bouton 🤖 ou touche P pour reprendre la main.`;
   else if(state==='play') h = 'Les monstres jouent…';
   $('#hint').textContent = h;
@@ -3195,7 +3195,7 @@ function statusLines(e){
   for(const h of e.hots) L.push(`⏳ Récupère ${h.heal} PV au début de ses ${h.turns} prochains tours`);
   if(e.guardBy) L.push(`🤝 Protégé par ${nm(e.guardBy)} : moitié des dégâts redirigée`);
   if(e.riposte) L.push('🔁 Riposte : contre-attaque les coups au corps à corps');
-  if(e.team==='hero' && leeched(e)) L.push('🪱 Sangsue collée : +1 ⚡ par case');
+  if(e.team==='hero' && leeched(e)) L.push('🦎 Lézard agrippé : +1 ⚡ par case');
   if(e.team==='mob' && hero && hero.spells.includes('exec') && e.hp < e.maxHp*.4) L.push('💀 Exécutable (moins de 40 % de PV)');
   return L;
 }

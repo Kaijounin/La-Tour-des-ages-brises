@@ -43,7 +43,7 @@ export function statusLines(e: Entity, ctx: InfoCtx): string[] {
   for (const h of e.hots) L.push(`⏳ Récupère ${h.heal} PV au début de ses ${h.turns} prochains tours`);
   if (e.guardBy) L.push(`🤝 Protégé par ${nameOf(b, e.guardBy)} : moitié des dégâts redirigée`);
   if (e.riposte) L.push('🔁 Riposte : contre-attaque les coups au corps à corps');
-  if (e.team === 'hero' && C.leeched(b.board, e)) L.push('🪱 Sangsue collée : +1 ⚡ par case');
+  if (e.team === 'hero' && C.leeched(b.board, e)) L.push('🦎 Lézard agrippé : +1 ⚡ par case');
   if (e.team === 'mob' && hasExec(ctx) && e.hp < e.maxHp * 0.4) L.push('💀 Exécutable (moins de 40 % de PV)');
   return L;
 }
@@ -58,7 +58,7 @@ export function intentText(e: Entity, ctx: InfoCtx) {
     return `${mv}lance <b>${esc(sp.name)}</b>${sp.area ? ` (zone de ${sp.area.r})` : ''} sur ${who} · <span style="color:#ff8a7a">${it.min}–${it.max} dégâts${(it.n ?? 1) > 1 ? ` ×${it.n}` : ''}</span>${aft}`;
   }
   if (it.kind === 'heal' && sp?.heal) return `${mv}soigne <b>${it.healT === e ? 'lui-même' : it.healT ? esc(it.healT.name) : 'un allié'}</b> · <span style="color:#8be37a">+${sp.heal[0]}–${sp.heal[1]} PV</span>${aft}`;
-  if (it.kind === 'summon') return `${mv}invoque un <b>Têtard</b>`;
+  if (it.kind === 'summon') return `${mv}invoque un <b>Moustique</b>`;
   if (it.kind === 'move') return e.ai === 'melee' ? `s'approche${ctx.multi ? ' de l\'équipe' : ' de vous'} (${it.path.length} cases)` : `se repositionne (${it.path.length} cases)`;
   return 'reste sur place';
 }

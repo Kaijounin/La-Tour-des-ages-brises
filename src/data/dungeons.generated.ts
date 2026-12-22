@@ -53,7 +53,7 @@ export const DUNGEONS: Record<string, DungeonDef> = {
     hidden: true,
     res: ["laine", "plume", "herbe", "pierre", "cristal"],
     desc: "Le Gardien des Âges retient le passage vers l'étage suivant. Il prend tour à tour la forme des boss de l'étage.",
-    rule: "🌀 Trois formes à abattre : Golem, Crapaud-roi, Hydre. Ses PV augmentent avec le nombre de héros. ⭐ Vos héros gardent leurs niveaux. ✨ En coop : Écho d'âme, les héros entrent au niveau 5.",
+    rule: "🌀 Trois formes à abattre : Golem, Troll, Hydre. Ses PV augmentent avec le nombre de héros. ⭐ Vos héros gardent leurs niveaux. ✨ En coop : Écho d'âme, les héros entrent au niveau 5.",
     mobs: [],
     boss: "Gardien des Âges (3 formes)",
     theme: {
@@ -94,10 +94,10 @@ export const DUNGEONS: Record<string, DungeonDef> = {
     icon: "🐸",
     stars: 2,
     res: ["vase", "ecaille", "herbe", "pierre", "cristal"],
-    desc: "Crapauds explosifs, sangsues et sorcières. Gare à l'Hydre.",
+    desc: "Poissons-bombes, lézards agrippeurs et chamans maudits. Gare au Troll et à l'Hydre.",
     rule: "☠️ Les flaques de poison infligent 4 dégâts à qui y finit son tour. 🟫 La boue coûte 2 ⚡ par case.",
     mobs: ["toad", "leech", "witch"],
-    boss: "Crapaud-roi (salle 5) · Hydre à 3 têtes (salle 10)",
+    boss: "Troll des marais (salle 5) · Hydre à 3 têtes (salle 10)",
     theme: {
       gH: 68,
       gS: 26,

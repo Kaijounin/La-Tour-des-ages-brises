@@ -35,7 +35,7 @@ type GameAct = ({ t: 'move'; x: number; y: number } | { t: 'cast'; sid: string; 
 /** Fenêtre d'information (clic droit), déplaçable, 4 au plus. */
 interface InfoWin { el: HTMLDivElement; kind: 'ent' | 'cell'; id?: number; x?: number; y?: number }
 
-const INTENT_ICON: Record<string, string> = { attack: '⚔️', heal: '💚', summon: '🐣', move: '👣', wait: '💤' };
+const INTENT_ICON: Record<string, string> = { attack: '⚔️', heal: '💚', summon: '🦟', move: '👣', wait: '💤' };
 const STATUS_TXT: Record<string, string> = {
   taunt: 'Provoqué !', root: '🌿 Immobilisé', dot: '☠️ Empoisonné', mark: '🎯 Marqué', riposte: '🔁 En garde', rage: '💢 Rage',
   hot: '⏳ Soin continu', guard: '🤝 Protégé', cleanse: '🧴 Purifié', bleed: '🩸 Saigne', energy: '+3 ⚡'
@@ -373,7 +373,7 @@ export class ExpeditionScene extends Scene {
       case 'kill': { const d = D(ev.e), { sx, sy } = toScreen(this.view, d.x, d.y); d.alive = false; this.tweens.add({ targets: d, alpha: 0, duration: 260 }); this.burst(sx, sy - 14, 14, ev.e.team === 'hero' ? [0x8fd8ff, 0xffffff] : [0xff6a5a, 0x5a2a2a, 0xffd0c0], 130); return 280; }
       case 'summon': case 'regrow': {
         const e = ev.e, d = D(e); d.x = e.x; d.y = e.y; d.alive = true; d.alpha = 1; d.hp = ev.type === 'regrow' ? Math.round(e.maxHp * 0.6) : e.maxHp;
-        this.floatOn(e, ev.type === 'regrow' ? '🐍 Repousse !' : '🐣', '#9be36a', 15); return 220;
+        this.floatOn(e, ev.type === 'regrow' ? '🐍 Repousse !' : '🦟', '#9be36a', 15); return 220;
       }
       case 'morph': { const d = D(ev.to); d.alive = true; d.hp = ev.to.maxHp; this.floatOn(ev.to, '🌀 Nouvelle forme !', '#c9a0ff', 18); return 400; }
       case 'loot': { const t = Object.entries(ev.got).filter(([, n]) => n > 0).map(([k, n]) => `+${n} ${resIcon(k)}`).join(' '); if (t) this.floatOn(ev.e, t, '#ffe9a8', 13, -30); return 60; }

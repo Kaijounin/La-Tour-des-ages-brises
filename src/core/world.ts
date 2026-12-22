@@ -106,7 +106,7 @@ function genWorld2(): World {
 export function lockedReason(best: Record<string, number>, asc: Record<number, boolean>, o: WorldObj): string | null {
   if (asc[1]) return null;                       // déjà passé par la Faille : tout reste ouvert
   if (o.type === 'portal' && o.dg === 'marais' && (best.foret ?? 0) < 5 && (best.marais ?? 0) === 0) return 'Battez d\'abord le Golem ancien (salle 5) de la Forêt d\'Ombrebois.';
-  if (o.type === 'rift' && o.fl === 1 && (best.marais ?? 0) < 5) return 'Battez d\'abord le Crapaud-roi (salle 5) du Marais Putride.';
+  if (o.type === 'rift' && o.fl === 1 && (best.marais ?? 0) < 5) return 'Battez d\'abord le Troll des marais (salle 5) du Marais Putride.';
   return null;
 }
 

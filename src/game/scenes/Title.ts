@@ -52,11 +52,12 @@ export class TitleScene extends Scene {
     const row = (i: string, n: string, d: string) => `<div class="item"><span style="font-size:24px">${i}</span><span class="grow"><b>${n}</b><small>${d}</small></span></div>`;
     showScreen(`<h1>📜 Crédits</h1><p class="sub">Merci aux artistes qui partagent leur travail librement.</p><div class="list">
       ${row('⚔️', 'Vue de dessus : décors, héros et gobelins', `${L('Tiny Swords', 'https://pixelfrog-assets.itch.io/tiny-swords')}, par Pixel Frog`)}
+      ${row('👹', 'Vue de dessus : monstres du Marais et de la Faille', `${L('Tiny Swords Enemy Pack', 'https://pixelfrog-assets.itch.io/')}, par Pixel Frog`)}
       ${row('🌳', 'Vue isométrique : décor et héros', `${L('Tiny Tactics – Battle Kit I', 'https://opengameart.org/content/tiny-tactics-battle-kit-i')}, par Gabriel « tiopalada » Lima · CC0`)}
       ${row('👹', 'Monstres', `${L('Flare', 'https://github.com/flareteam/flare-game')} : Clint Bellanger, Justin Jacobs, Stefan Beller, Vwolfdog et les artistes de Flare · CC-BY-SA 3.0`)}
       ${row('🔮', 'Chaman gobelin', `${L('FLARE Mod – Goblin Shaman', 'https://opengameart.org/content/flare-mod-goblin-shaman')}, par Short-Ribs · CC-BY 3.0`)}
-      ${row('🟢', 'Slime et sangsue', `${L('Slime Flare sprite sheets', 'https://opengameart.org/content/slime-flare-sprite-sheets')}, par ryan.dansie · CC-BY 3.0`)}
-      ${row('🧙', 'Sorcière des marais', `${L('Isometric Hero and Creatures', 'https://opengameart.org/content/isometric-hero-and-creatures')}, par Clint Bellanger · CC-BY 3.0`)}
+      ${row('🟢', 'Slime (vue isométrique)', `${L('Slime Flare sprite sheets', 'https://opengameart.org/content/slime-flare-sprite-sheets')}, par ryan.dansie · CC-BY 3.0`)}
+      ${row('🧙', 'Magicien (vue isométrique)', `${L('Isometric Hero and Creatures', 'https://opengameart.org/content/isometric-hero-and-creatures')}, par Clint Bellanger · CC-BY 3.0`)}
       ${row('🔤', 'Polices', 'Cinzel (Natanael Gama) et Alegreya Sans (Juan Pablo del Peral) · SIL Open Font License')}
       </div><p class="sub" style="font-size:13px">Les monstres ont été réduits, recolorés et cernés pour aller avec le décor. Ces images retouchées sont partagées sous ${L('CC-BY-SA 3.0', 'https://creativecommons.org/licenses/by-sa/3.0/deed.fr')}.</p>
       <div class="row"><button class="btn" data-default data-back data-act="back">↩ Retour</button></div>`, () => this.settings());

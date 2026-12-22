@@ -25,5 +25,8 @@ redistribuée. Elle ne va donc pas dans ce dépôt public : elle vit dans un dé
 - Le dossier `public/assets/private/` est ignoré par git : impossible de le publier par erreur ici.
 
 ## Ajouter des personnages
-`python3 tools/assets/build_private.py "<dossier Tiny Swords (Free Pack)>" "<copie du dépôt privé>"`
+`python3 tools/assets/build_private.py "<dossier Tiny Swords (Free Pack)>" "<copie du dépôt privé>" "<dossier Enemy Pack>"`
+
+Le 3e dossier est le **Tiny Swords Enemy Pack** (acheté) : golems, troll, poissons-bombes, moustiques,
+lézards, chamans maudits et hydres. Il ne doit, lui non plus, jamais aller dans le dépôt public.
 fabrique les planches et le `manifest.json` (rubrique `kinds` : quel combattant prend quelle image).
