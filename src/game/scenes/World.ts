@@ -148,6 +148,7 @@ export class WorldScene extends Scene {
         const im = this.add.image(sx, sy + 26 * this.view.z, `b_${bk}`).setOrigin(0.5, 1).setScale(k).setDepth(d);
         if (o.type === 'portal' && this.lockOf(o)) im.setAlpha(0.5).setTint(0x9a9a9a);
         this.props.push(im);
+        if (!(o.type === 'portal' && this.lockOf(o))) this.tilesL.occluders.push(im);
         // petit écriteau sous le bâtiment
         const name = o.type === 'portal' ? '' : PLACE_NAME[o.type] ?? '';
         if (name) this.props.push(this.add.text(sx, sy + 28 * this.view.z, name, { fontFamily: 'Alegreya Sans, system-ui, sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#fff3d6', backgroundColor: '#1a120bcc', padding: { x: 5, y: 1 } }).setOrigin(0.5, 0).setDepth(d + 1));
@@ -231,11 +232,13 @@ export class WorldScene extends Scene {
         const cc = /^cc(\d+)$/.exec(it.k), tex = cc ? 'ts_deco' : PUBLIC_PROPS.includes(it.k) ? `pd_${it.k}` : `d_${it.k}`;
         if (!this.textures.exists(tex)) continue;
         const p = at(it.x, it.y), im = this.add.sprite(p.x, p.y, tex, cc ? +cc[1] : 0).setOrigin(0.5, 1).setScale(it.s * z).setDepth(p.d - 1);
+        if (it.k === 'fishhut' || it.k === 'deadtree') this.tilesL.occluders.push(im);
         if (tex.startsWith('d_') && DECO[it.k].n > 1) im.play({ key: `a_d_${it.k}`, startFrame: Math.floor(it.x * 3 + it.y) % DECO[it.k].n });
         this.props.push(im);
       } else if (it.t === 'tree' && this.textures.exists('ts_tree')) {
         const p = at(it.x, it.y);
-        this.props.push(this.add.sprite(p.x, p.y, 'ts_tree', 0).setOrigin(0.5, 0.86).setScale(it.s * z).setDepth(p.d).play({ key: 'a_ts_tree', startFrame: Math.floor(it.x + it.y) % 4 }));
+        const t = this.add.sprite(p.x, p.y, 'ts_tree', 0).setOrigin(0.5, 0.86).setScale(it.s * z).setDepth(p.d).play({ key: 'a_ts_tree', startFrame: Math.floor(it.x + it.y) % 4 });
+        this.props.push(t); this.tilesL.occluders.push(t);
       }
     }
   }
@@ -249,6 +252,9 @@ export class WorldScene extends Scene {
 
   update(time: number, dt: number) {
     const cam = this.cameras.main, sx = this.avatar.x, sy = this.avatar.y;
+    // arbres et bâtiments transparents quand le héros passe derrière
+    const av = this.avatar, aw = av.displayWidth, ah = av.displayHeight;
+    this.tilesL.fadeOccluders([{ x: av.x - aw * av.originX + aw * 0.25, y: av.y - ah * av.originY + ah * 0.2, w: aw * 0.5, h: ah * 0.6, depth: av.depth }], dt);
     if (this.follow) {        // la caméra suit le héros en douceur, sauf si on l'a déplacée à la main
       const k = 1 - Math.exp(-Math.min(dt, 50) / 160);
       cam.scrollX += (sx - cam.width / 2 - cam.scrollX) * k;

@@ -15,9 +15,27 @@ function tints(th: DungeonTheme, marsh: boolean) {
 
 export class TileLayer {
   imgs: (GameObjects.Image | GameObjects.Sprite | GameObjects.TileSprite | GameObjects.Graphics)[] = [];
+  /** Décors hauts (arbres, rochers, bâtiments) qui peuvent cacher un personnage : ils deviennent transparents. */
+  occluders: (GameObjects.Image | GameObjects.Sprite)[] = [];
   constructor(public scene: Scene) {}
 
-  clear() { for (const i of this.imgs) i.destroy(); this.imgs = []; }
+  clear() { for (const i of this.imgs) i.destroy(); this.imgs = []; this.occluders = []; }
+
+  /** Rend transparents (en douceur) les décors dessinés devant un personnage qu'ils recouvrent. */
+  fadeOccluders(targets: { x: number; y: number; w: number; h: number; depth: number }[], dt: number) {
+    const k = 1 - Math.exp(-Math.min(dt, 50) / 90);
+    this.occluders = this.occluders.filter(o => o.active);
+    for (const o of this.occluders) {
+      // partie dense de l'image seulement (les bords des planches sont transparents)
+      const w = o.displayWidth, h = o.displayHeight, left = o.x - w * o.originX, top = o.y - h * o.originY;
+      const ox = left + w * 0.22, ow = w * 0.56, oy = top + h * 0.12, oh = h * 0.8;
+      let hide = false;
+      for (const t of targets)
+        if (t.depth < o.depth && t.x < ox + ow && t.x + t.w > ox && t.y < oy + oh && t.y + t.h > oy) { hide = true; break; }
+      const goal = hide ? 0.38 : 1;
+      if (Math.abs(o.alpha - goal) > 0.01) o.setAlpha(o.alpha + (goal - o.alpha) * k);
+    }
+  }
 
   /** Redessine tout le sol. `deco` : dessiner aussi arbres et rochers (sinon la scène s'en charge). */
   draw(v: IsoView, grid: Cell[][], th: DungeonTheme, opts: { marsh?: boolean; marshAt?: (c: Cell) => boolean; deco?: boolean; depthBase?: number } = {}) {
@@ -60,7 +78,7 @@ export class TileLayer {
     else return false;
     const tn = tints(th, marsh);
     const im = this.scene.add.image(sx, sy + 6 * v.z, 'tiles', tileFrame(name)).setOrigin(0.5, 1).setScale(k).setDepth(depthBase + depthOf(v, x, y) * 10 - 1).setTint(tn.deco);
-    this.imgs.push(im);
+    this.imgs.push(im); this.occluders.push(im);
     return true;
   }
 }
@@ -122,9 +140,10 @@ TileLayer.prototype.drawTop = function (this: TileLayer, v: IsoView, grid: Cell[
       if (c.t === 't' && !neon) {
         const t = sc.add.sprite(p.sx, p.sy + 26 * z, 'ts_tree', 0).setOrigin(0.5, 0.86).setScale(z * 0.9).setDepth(d).play({ key: 'a_ts_tree', startFrame: (x + y) % 4 });
         if (opts.marsh || opts.marshAt?.(c)) t.setTint(0x7d8a6a);
-        imgs.push(t);
+        imgs.push(t); this.occluders.push(t);
       } else {
-        imgs.push(sc.add.image(p.sx, p.sy + 14 * z, 'ts_deco', c.t === 't' ? 8 : val > 0.6 ? 5 : 4).setOrigin(0.5, 0.8).setScale(z * (c.t === 't' ? 1.3 : 1.5)).setDepth(d).setTint(neon ? 0xb39aff : 0xffffff));
+        const r = sc.add.image(p.sx, p.sy + 14 * z, 'ts_deco', c.t === 't' ? 8 : val > 0.6 ? 5 : 4).setOrigin(0.5, 0.8).setScale(z * (c.t === 't' ? 1.3 : 1.5)).setDepth(d).setTint(neon ? 0xb39aff : 0xffffff);
+        imgs.push(r); this.occluders.push(r);
       }
     }
   }

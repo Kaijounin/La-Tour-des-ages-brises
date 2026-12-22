@@ -1208,6 +1208,14 @@ export class ExpeditionScene extends Scene {
     const b = this.battle;
     if (!b) return;
     this.moveCamera(Math.min(dt, 50));
+    // arbres et rochers transparents quand un combattant se trouve derrière
+    const hidden: { x: number; y: number; w: number; h: number; depth: number }[] = [];
+    for (const d of this.disp.values()) {
+      if (!d.alive) continue;
+      const o = d.spr ?? d.emoji, w = o.displayWidth, h = o.displayHeight;
+      hidden.push({ x: o.x - w * o.originX + w * 0.25, y: o.y - h * o.originY + h * 0.2, w: w * 0.5, h: h * 0.6, depth: o.depth });
+    }
+    this.tilesL.fadeOccluders(hidden, dt);
     const g = this.gFx, ge = this.gEnts, n = b.board.cols;
     g.clear(); ge.clear(); this.gBars.clear();
     if (this.humanTurn() && b.cur && !screenOpen()) {
