@@ -139,3 +139,12 @@ describe('carte de l\'étage 1 (monde1.json)', () => {
     expect(msgs).toContain('impossible d\'y accéder');
   });
 });
+
+describe('initiative', () => {
+  it('les plus vifs jouent d\'abord ; à égalité, les héros passent devant', () => {
+    const f = C.newFactory();
+    const e = (k: string, team: 'hero' | 'mob') => C.makeEntity(f, k, 0, 0, team);
+    const order = C.byInitiative([e('tank', 'hero'), e('arc', 'hero'), e('bouf', 'mob'), e('spider', 'mob'), e('shark', 'mob')]);
+    expect(order.map(o => o.kind)).toEqual(['spider', 'arc', 'tank', 'shark', 'bouf']);
+  });
+});

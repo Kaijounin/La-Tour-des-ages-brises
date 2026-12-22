@@ -86,6 +86,13 @@ export interface RoomOptions {
 }
 
 /** Prépare une salle : carte, héros à gauche, monstres à droite, ordre de jeu. */
+/** Initiative d'un combattant (8 par défaut). */
+export const iniOf = (e: Entity) => KINDS[e.kind]?.ini ?? 8;
+/** Ordre de jeu : les plus vifs d'abord ; à égalité, les héros, puis l'ordre d'arrivée. */
+export function byInitiative(list: Entity[]): Entity[] {
+  return list.map((e, i) => ({ e, i })).sort((a, b) => iniOf(b.e) - iniOf(a.e) || (a.e.team === 'hero' ? 0 : 1) - (b.e.team === 'hero' ? 0 : 1) || a.i - b.i).map(o => o.e);
+}
+
 export function createRoom(o: RoomOptions): { board: Board; order: Entity[] } {
   const { rng, factory, dungeon, wave, party } = o;
   if (dungeon === 'tuto') return createTutoRoom(o);
@@ -136,7 +143,7 @@ export function createRoom(o: RoomOptions): { board: Board; order: Entity[] } {
     if (KINDS[k].next) m.hp = m.maxHp = Math.round(KINDS[k].hp * scale);
     board.ents.push(m);
   });
-  const order = [...party, ...rng.shuffle(board.ents.filter(e => e.team === 'mob'))];
+  const order = byInitiative([...party, ...board.ents.filter(e => e.team === 'mob')]);
   if (o.elite) {
     const el = board.ents.filter(e => e.team === 'mob' && !e.boss).sort((a, b) => b.maxHp - a.maxHp)[0];
     if (el) { el.elite = true; el.maxHp = el.hp = Math.round(el.maxHp * 1.8); el.dmgMul *= 1.3; el.size *= 1.18; el.name = `★ ${el.name} (élite)`; }

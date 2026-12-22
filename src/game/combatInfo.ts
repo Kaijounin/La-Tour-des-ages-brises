@@ -86,8 +86,8 @@ export function entityHtml(e: Entity, ctx: InfoCtx) {
     ? `${esc(K.cls ?? K.name)}${ctx.multi && e.owner ? ` · 🎮 Joueur ${e.owner + 1}` : ''} · niveau ${e.lvl}`
     : `${e.boss ? '👑 Boss · ' : ''}Monstre${K.ai ? ` · ${AI_NAME[K.ai]}` : ''}`;
   let h = `<div class="itag">${tag}${dead ? (e.regrow > 0 ? ` · <span style="color:#ffcf70">repousse dans ${e.regrow} t.</span>` : ' · <span style="color:#ff8a7a">vaincu</span>') : ''}</div>`;
-  h += `<div class="ihp"><b style="width:${Math.max(0, e.hp / e.maxHp * 100)}%;background:${e.team === 'hero' ? '#5fe36a' : '#ff5b5b'}"></b><span>❤ ${e.hp} / ${e.maxHp}${e.shield > 0 ? ` · 🛡️ ${e.shield}` : ''}</span></div>`;
-  const st = [`⚡ ${e === b.cur ? `${e.en} / ` : ''}${e.maxEn} par tour`];
+  h += `<div class="ihp"><b style="width:${Math.max(0, e.hp / e.maxHp * 100)}%;background:#e84a3c"></b><span>❤ ${e.hp} / ${e.maxHp}${e.shield > 0 ? ` · 🛡️ ${e.shield}` : ''}</span></div>`;
+  const st = [`⚡ ${e === b.cur ? `${e.en} / ` : ''}${e.maxEn} par tour`, `🏃 initiative ${C.iniOf(e)}`];
   if (e.team === 'hero') {
     st.push(`réserve ${e.maxRes}`, `dégâts ×${(e.dmgMul + (e.buff || 0)).toFixed(2)}`, `critique ${Math.round(e.crit * 100)} %`);
     if (e.range) st.push(`portée +${e.range}`); if (e.healMul > 1) st.push(`soins ×${e.healMul.toFixed(2)}`);

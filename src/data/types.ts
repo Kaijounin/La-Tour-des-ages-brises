@@ -29,6 +29,7 @@ export interface SpellDef {
 
 export interface KindDef {
   name: string; emoji: string; hp: number; pa: number; pm: number; spells: string[];
+  /** Initiative : les plus vifs jouent en premier (8 par défaut). */ ini?: number;
   /** Énergie par tour des héros (sinon pa + pm). */ en?: number;
   cls?: string; desc?: string; info?: string; size?: number;
   ai?: 'melee' | 'ranged' | 'support'; xp?: number; boss?: boolean;

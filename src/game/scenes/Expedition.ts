@@ -125,6 +125,7 @@ export class ExpeditionScene extends Scene {
     const hud = document.getElementById('hud')!;
     hud.innerHTML = `<div class="chips" id="xTop"></div><div id="xTl" class="tl"></div><div id="xKeys">Clic droit / appui long : fiche · Glisser : déplacer · Molette / + − : zoom · R / T : rotation · P : IA · V : vitesse · Échap : pause</div><div id="xTip"></div><div id="xBot"><div id="xLine"></div><div id="xBar"></div></div>`;
     hud.classList.add('combat');
+    this.wireQueue();
     const cellAt = (wx: number, wy: number) => toCell(this.view, wx, wy);
     attachGestures(this, {
       hover: (wx, wy) => { this.hover = cellAt(wx, wy); this.refreshTip(); },
@@ -588,7 +589,7 @@ export class ExpeditionScene extends Scene {
   /** Zone libre pour le plateau, entre le haut de l'interface et la barre du bas. */
   private playArea() {
     const W = this.scale.width, H = this.scale.height;
-    const top = this.portrait ? 118 : window.innerWidth < 700 ? 92 : 100;
+    const top = this.portrait ? 104 : window.innerWidth < 700 ? 92 : 100;
     // on garde la plus grande hauteur de barre vue : le plateau ne change pas de taille à chaque tour
     const bot = Math.max(this.maxBot, (document.getElementById('xBot')?.offsetHeight ?? 110) + 14);
     this.maxBot = bot;
@@ -679,14 +680,43 @@ export class ExpeditionScene extends Scene {
   private refreshHud(cur?: Entity) {
     const x = this.exp, top = document.getElementById('xTop'), tl = document.getElementById('xTl');
     if (!top || !tl) return;
-    const inv = Object.entries(x.inv).filter(([, n]) => n > 0).map(([k, n]) => `<i>${resIcon(k)} ${n}</i>`).join('');
-    const bag = Object.entries(x.bag).filter(([, n]) => n > 0).map(([k, n]) => `<i>${SPELLS[k]?.icon ?? k} ${n}</i>`).join('');
-    top.innerHTML = `<i>${DUNGEONS[x.dungeon].icon} ${esc(DUNGEONS[x.dungeon].name)} · salle ${x.endless ? `${x.wave} ♾️` : `${x.wave}/${x.rooms}`}</i>${this.rec ? `<i>⭐ ${this.rec.score.toLocaleString('fr-FR')}</i>` : ''}${this.online ? `<i style="${net.connected && !net.desync ? '' : 'background:#7a1a1a'}">🌐 ${net.code} · ${net.role === 'host' ? 'hôte (J1)' : 'invité (J2)'}${net.desync ? ' · ⚠️ désynchronisé' : ''}${net.peerGone ? ' · déconnecté' : ''}</i>` : this.coop ? '<i>🤝 Coop locale</i>' : ''}${inv}${bag ? `<i style="opacity:.5">🎒</i>${bag}` : ''}`;
+    const inv = Object.entries(x.inv).filter(([, n]) => n > 0).map(([k, n]) => `<i class="opt">${resIcon(k)} ${n}</i>`).join('');
+    const bag = Object.entries(x.bag).filter(([, n]) => n > 0).map(([k, n]) => `<i class="opt">${SPELLS[k]?.icon ?? k} ${n}</i>`).join('');
+    top.innerHTML = `<i>${DUNGEONS[x.dungeon].icon} ${esc(DUNGEONS[x.dungeon].name)} · salle ${x.endless ? `${x.wave} ♾️` : `${x.wave}/${x.rooms}`}</i>${this.rec ? `<i class="opt">⭐ ${this.rec.score.toLocaleString('fr-FR')}</i>` : ''}${this.online ? `<i style="${net.connected && !net.desync ? '' : 'background:#7a1a1a'}">🌐 ${net.code} · ${net.role === 'host' ? 'hôte (J1)' : 'invité (J2)'}${net.desync ? ' · ⚠️ désynchronisé' : ''}${net.peerGone ? ' · déconnecté' : ''}</i>` : this.coop ? '<i>🤝 Coop locale</i>' : ''}${inv}${bag ? `<i class="opt" style="opacity:.5">🎒</i>${bag}` : ''}`;
     const b = this.battle, who = cur ?? b?.cur;
     if (!b || (x.phase !== 'battle' && !this.playing && !this.queue.length)) { tl.innerHTML = ''; return; }
     // pendant le rejeu, on montre l'état affiché (le moteur peut avoir déjà fini le combat)
     const shown = b.order.map(e => ({ e, d: this.disp.get(e.id) })).filter(o => (o.d ? o.d.alive : o.e.alive));
-    tl.innerHTML = shown.map(({ e, d }) => `<div class="tli ${e.team}${e === who ? ' cur' : ''}" title="${esc(e.name)}">${e.emoji}${this.coop && e.team === 'hero' ? `<span class="own o${e.owner}">J${e.owner + 1}</span>` : ''}<i><b style="width:${Math.max(0, (d?.hp ?? e.hp) / e.maxHp * 100)}%"></b></i></div>`).join('');
+    if (who && who.id !== this.pinTurn) { this.pinTurn = who.id; this.pinId = null; }   // l'épingle dure le temps d'un tour
+    tl.innerHTML = shown.map(({ e, d }) => `<div class="tli ${e.team}${e === who ? ' cur' : ''}${e.id === this.pinId ? ' pin' : ''}" data-eid="${e.id}" title="${esc(e.name)} · initiative ${C.iniOf(e)}">${e.emoji}${this.coop && e.team === 'hero' ? `<span class="own o${e.owner}">J${e.owner + 1}</span>` : ''}<i><b style="width:${Math.max(0, (d?.hp ?? e.hp) / e.maxHp * 100)}%"></b></i></div>`).join('');
+    const curEl = tl.querySelector<HTMLElement>('.tli.cur');
+    if (curEl && tl.scrollWidth > tl.clientWidth) tl.scrollTo({ left: curEl.offsetLeft - tl.clientWidth / 2 + curEl.offsetWidth / 2, behavior: 'smooth' });
+  }
+
+  /** Combattant épinglé depuis la file d'initiative (repéré sur le plateau jusqu'à la fin du tour). */
+  private pinId: number | null = null;
+  private pinTurn = -1;
+  /** File d'initiative : toucher = repérer le combattant (et l'épingler pour ce tour), appui long ou clic droit = sa fiche. */
+  private wireQueue() {
+    const tl = document.getElementById('xTl'); if (!tl) return;
+    let timer = 0, long = false;
+    const entOf = (t: EventTarget | null) => { const el = (t as HTMLElement)?.closest?.<HTMLElement>('.tli'); const id = el ? +el.dataset.eid! : NaN; return { el, e: this.battle?.ents.find(o => o.id === id) }; };
+    const info = (el: HTMLElement, e: Entity) => { const r = el.getBoundingClientRect(); this.openInfo(e.x, e.y, r.left, r.bottom + 130); };
+    tl.addEventListener('pointerdown', ev => {
+      const { el, e } = entOf(ev.target); if (!el || !e) return;
+      long = false; clearTimeout(timer);
+      timer = window.setTimeout(() => { long = true; info(el, e); }, 480);
+    });
+    const cancel = () => clearTimeout(timer);
+    tl.addEventListener('pointerleave', cancel); tl.addEventListener('pointercancel', cancel);
+    tl.addEventListener('pointerup', ev => {
+      clearTimeout(timer); if (long) return;
+      const { e } = entOf(ev.target); if (!e) return;
+      this.pinId = this.pinId === e.id ? null : e.id;
+      if (this.pinId != null) this.focusOn(e.x, e.y);
+      this.refreshHud();
+    });
+    tl.addEventListener('contextmenu', ev => { ev.preventDefault(); clearTimeout(timer); const { el, e } = entOf(ev.target); if (el && e) info(el, e); });
   }
 
   /** Barre du héros dont c'est le tour : énergie, sorts, fin du tour. */
@@ -1353,6 +1383,13 @@ export class ExpeditionScene extends Scene {
     }
     const a = d.alive ? 1 : d.alpha, depth = depthOf(this.view, d.x, d.y);
     if (this.battle?.cur === e && d.alive) { g.lineStyle(3, 0xffe27a, 0.9); g.strokeEllipse(sx, sy, 44 * s, 22 * s); }
+    if (this.pinId === e.id && d.alive) {
+      const k = 0.5 + 0.5 * Math.sin(this.time.now / 180), ay = sy - 70 * s - 6 * k * s;
+      g.lineStyle(3, 0xffffff, 0.5 + 0.5 * k); g.strokeEllipse(sx, sy + (PROJ === 'top' ? 17 * s : 2), (50 + 8 * k) * s, (24 + 4 * k) * s);
+      const gb = this.gBars;   // la flèche passe devant les sprites
+      gb.fillStyle(0xffe27a, 1); gb.fillTriangle(sx - 9 * s, ay - 12 * s, sx + 9 * s, ay - 12 * s, sx, ay);
+      gb.lineStyle(2, 0x3a2400, 1); gb.strokeTriangle(sx - 9 * s, ay - 12 * s, sx + 9 * s, ay - 12 * s, sx, ay);
+    }
     const fy = PROJ === 'top' ? 17 * s : 2;   // pieds : sous le centre de la case en vue de dessus
     g.fillStyle(0x000000, 0.3 * a); g.fillEllipse(sx, sy + fy, 36 * s, 16 * s);
     let top = 52 * s;
@@ -1366,12 +1403,25 @@ export class ExpeditionScene extends Scene {
     }
     if (!d.alive) return;
     g = this.gBars;
-    const w = 40 * this.view.z, pct = Math.max(0, Math.min(1, d.hp / e.maxHp)), by = sy - top;
-    g.fillStyle(0x000000, 0.6); g.fillRect(sx - w / 2 - 1, by - 1, w + 2, 6);
-    g.fillStyle(e.team === 'hero' ? 0x5fe36a : 0xff5a4a, 1); g.fillRect(sx - w / 2, by, w * pct, 4);
-    if (e.shield > 0) { g.fillStyle(0x8fd8ff, 1); g.fillRect(sx - w / 2, by + 5, Math.min(w, e.shield * 2), 2); }
+    // vie en rouge (tout le monde), bouclier en bleu juste dessous
+    const w = 40 * this.view.z, pct = Math.max(0, Math.min(1, d.hp / e.maxHp)), by = sy - top, sh = Math.max(0, e.shield);
+    const shPct = Math.min(1, sh / e.maxHp), hb = 5, sb = sh > 0 ? 3 : 0;
+    g.fillStyle(0x000000, 0.65); g.fillRect(sx - w / 2 - 1, by - 1, w + 2, hb + 2 + (sb ? sb + 1 : 0));
+    g.fillStyle(0xe84a3c, 1); g.fillRect(sx - w / 2, by, w * pct, hb);
+    g.fillStyle(0xffffff, 0.25); g.fillRect(sx - w / 2, by, w * pct, 1);
+    if (sb) { g.fillStyle(0x4fa8ff, 1); g.fillRect(sx - w / 2, by + hb + 1, w * shPct, sb); }
+    // aperçu des coups annoncés : la part qui va partir clignote (le bouclier encaisse d'abord), et l'écart s'affiche au-dessus
     const th = this.battle!.threatBy[e.id];
-    if (e.team === 'hero' && th && th.max > 0 && !this.playing) { const m = Math.min(d.hp, th.max) / e.maxHp; g.fillStyle(0xffe040, 0.8); g.fillRect(sx - w / 2 + w * (pct - m), by, w * m, 4); }
+    if (e.team === 'hero' && th && th.max > 0 && !this.playing) {
+      const blink = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(this.time.now / 160));
+      const shLoss = Math.min(sh, th.max), hpLoss = Math.min(d.hp, Math.max(0, th.max - sh)) / e.maxHp;
+      g.fillStyle(0xfff1a8, blink);
+      if (hpLoss > 0) g.fillRect(sx - w / 2 + w * (pct - hpLoss), by, w * hpLoss, hb);
+      if (sb && shLoss > 0) g.fillRect(sx - w / 2 + w * (shPct - shLoss / e.maxHp), by + hb + 1, w * (shLoss / e.maxHp), sb);
+      const lo = Math.max(0, th.min - sh), hi = Math.max(0, th.max - sh);
+      d.intent.setText(hi > 0 ? `⚠️ −${lo === hi ? hi : `${lo}–${hi}`}` : '🛡️ bloqué').setColor(hi >= d.hp ? '#ff6a5a' : '#ffd27a')
+        .setPosition(sx, by - 4).setVisible(true).setDepth(2000 + depth * 10);
+    }
     const icons = this.battle ? statusIcons(e, this.infoCtx()) : '';
     if (icons) d.st.setText(icons).setPosition(sx + w / 2 + 2, by + 6).setOrigin(0, 1).setVisible(true).setDepth(2000 + depth * 10);
     if (e.team === 'mob' && e.intent && !this.playing) {

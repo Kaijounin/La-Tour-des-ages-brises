@@ -66,12 +66,15 @@ body {
 #hud.combat { inset: 0; display: block; }
 #hud.combat #xTop { position: absolute; left: 12px; top: 10px; max-width: 46%; }
 #hud.combat #xKeys { position: absolute; right: 12px; top: 10px; font-size: 12px; opacity: .7; text-align: right; max-width: 34%; }
-.tl { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); display: flex; gap: 4px; max-width: 92vw; flex-wrap: wrap; justify-content: center; }
+.tl { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); display: flex; gap: 4px; max-width: calc(100vw - 16px); flex-wrap: nowrap; justify-content: safe center; overflow-x: auto; scrollbar-width: none; pointer-events: auto; padding: 2px 2px 3px; touch-action: pan-x; }
+.tl::-webkit-scrollbar { display: none; }
+.tli { flex: none; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tli.pin { border-color: #fff; box-shadow: 0 0 0 2px #ffe27a, 0 0 10px #ffe27a99; }
 .tli { width: 34px; padding: 3px 0 4px; border-radius: 9px; text-align: center; font-size: 19px; background: #0b1418cc; border: 2px solid transparent; }
 .tli.hero { background: #12304acc; } .tli.mob { background: #3a1818cc; }
 .tli.cur { border-color: #ffd85a; transform: translateY(2px); }
 .tli i { display: block; height: 3px; margin: 2px 4px 0; background: #0008; border-radius: 2px; overflow: hidden; }
-.tli i b { display: block; height: 100%; background: #5fe36a; } .tli.mob i b { background: #ff5a4a; }
+.tli i b { display: block; height: 100%; background: #e84a3c; }
 #xTip { position: absolute; right: 12px; bottom: 120px; max-width: 300px; display: none; padding: 9px 12px; border-radius: 12px; background: #0b1418ee; border: 1px solid #ffffff22; font-size: 14px; line-height: 1.4; }
 #xTip .tsub { font-size: 12px; margin-top: 4px; color: #d6ffb0; }
 #xBot { position: absolute; left: 0; right: 0; bottom: 8px; display: grid; gap: 6px; justify-items: center; }
@@ -212,7 +215,9 @@ body:not(:has(#menuBtn)):not(:has(#fsBtn)) #bugBtn { right: 10px; }
   #xBar .cb.ai:only-child { grid-column: 1 / -1; }
   .cb.fire { font-size: 18px; } .cb.fire span, .cb.next span { display: block; }
   #hud.combat #xTop { max-width: calc(100% - 170px); }
-  .tl { top: 56px; } .tli { width: 30px; font-size: 16px; }
+  /* portrait : score et ressources masqués, la file d'initiative prend leur place sur une seule ligne */
+  #hud.combat #xTop i.opt { display: none; }
+  .tl { top: 54px; left: 8px; right: 8px; transform: none; max-width: none; justify-content: safe center; } .tli { width: 32px; font-size: 17px; }
   #xTuto { bottom: auto; top: 110px; max-height: 38vh; overflow-y: auto; }
   #hud .hint { font-size: 12px; }
 }
