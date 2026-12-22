@@ -110,8 +110,54 @@ os.makedirs(os.path.join(DEST, 'buildings'), exist_ok=True)
 for k, f in {'barracks': 'Barracks', 'archery': 'Archery', 'monastery': 'Monastery', 'house2': 'House2', 'house3': 'House3', 'tower': 'Tower', 'castle2': 'Castle'}.items():
     im = Image.open(os.path.join(SRC, 'Buildings', 'Blue Buildings', f + '.png')).convert('RGBA'); im = im.crop(im.getbbox())
     im.save(os.path.join(DEST, 'buildings', k + '.png')); buildings[k] = {'w': im.width, 'h': im.height}
+# coffre et tableau des exploits : composés à partir du bois et du papier de l'interface du pack
+from PIL import ImageDraw
+def nine(path, cx, cy, W, H):
+    src = Image.open(path).convert('RGBA'); out = Image.new('RGBA', (W, H))
+    (x0, x1), (x2, x3), (x4, x5) = cx; (y0, y1), (y2, y3), (y4, y5) = cy
+    lw, rw, th, bh = x1 - x0, x5 - x4, y1 - y0, y5 - y4
+    cols = [(x0, x1, 0, lw), (x2, x3, lw, W - rw), (x4, x5, W - rw, W)]
+    rows = [(y0, y1, 0, th), (y2, y3, th, H - bh), (y4, y5, H - bh, H)]
+    for (sx0, sx1, dx0, dx1) in cols:
+        for (sy0, sy1, dy0, dy1) in rows:
+            piece = src.crop((sx0, sy0, sx1, sy1)); w, h = dx1 - dx0, dy1 - dy0
+            if w <= 0 or h <= 0: continue
+            # bords et centre : on répète la pièce (pas d'étirement)
+            for yy in range(dy0, dy1, piece.height):
+                for xx in range(dx0, dx1, piece.width):
+                    p = piece.crop((0, 0, min(piece.width, dx1 - xx), min(piece.height, dy1 - yy))); out.alpha_composite(p, (xx, yy))
+    return out
+half = lambda im: im.resize((im.width // 2, im.height // 2), Image.NEAREST)
+WT = SRC + '/UI Elements/UI Elements/Wood Table/WoodTable.png'; PP = SRC + '/UI Elements/UI Elements/Papers/RegularPaper.png'
+WCX, WCY = [(44, 128), (192, 256), (320, 404)], [(43, 128), (192, 256), (320, 423)]
+PCX, PCY = [(12, 64), (128, 192), (256, 308)], [(20, 64), (128, 192), (256, 301)]
+# coffre : caisse cerclée de métal, vue de dessus, avec une pièce d'or posée dessus
+box = half(nine(WT, WCX, WCY, 200, 196))
+chest = Image.new('RGBA', (box.width + 8, box.height + 10)); d = ImageDraw.Draw(chest)
+d.ellipse((2, box.height - 14, box.width + 6, box.height + 8), fill=(0, 0, 0, 70)); chest.alpha_composite(box, (4, 0))
+coin = Image.open(SRC + '/UI Elements/UI Elements/Icons/Icon_03.png').convert('RGBA'); coin = coin.crop(coin.getbbox()).resize((30, 30), Image.NEAREST)
+chest.alpha_composite(coin, (chest.width // 2 - 15, box.height // 2 - 22))
+chest.save(os.path.join(DEST, 'buildings', 'coffre.png'))
+# tableau des exploits : panneau de bois sur deux pieux, avec des affiches
+panel = half(nine(WT, WCX, WCY, 260, 196))
+W, H = panel.width + 8, panel.height + 46
+board = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(board)
+d.ellipse((10, H - 14, W - 10, H), fill=(0, 0, 0, 70))
+for px in (22, W - 30):
+    d.rectangle((px - 1, panel.height - 10, px + 9, H - 6), fill=(40, 26, 20, 255))
+    d.rectangle((px + 1, panel.height - 10, px + 7, H - 8), fill=(122, 78, 48, 255))
+    d.rectangle((px + 1, panel.height - 10, px + 2, H - 8), fill=(160, 108, 66, 255))
+board.alpha_composite(panel, (4, 0))
+for i, (x, y, w, h, ang) in enumerate(((14, 28, 8, 12, -6), (50, 23, 6, 8, 5), (86, 29, 8, 10, -3))):
+    p = half(nine(PP, PCX, PCY, w * 2 + 52, h * 2 + 40)).rotate(ang, resample=Image.NEAREST, expand=True)
+    dp = ImageDraw.Draw(p)
+    for k in range(3): dp.rectangle((p.width // 2 - 9, 14 + k * 7, p.width // 2 + 9 - (k % 2) * 6, 15 + k * 7), fill=(120, 96, 80, 255))
+    board.alpha_composite(p, (x, y))
+    d.rectangle((x + p.width // 2 - 1, y + 3, x + p.width // 2 + 1, y + 5), fill=(200, 60, 50, 255))
+board.save(os.path.join(DEST, 'buildings', 'exploits.png'))
+for k, im in (('coffre', chest), ('exploits', board)): buildings[k] = {'w': im.width, 'h': im.height}
 # bâtiment de chaque lieu du hameau (remplace celui de la version libre)
-places = {'barracks': 'barracks', 'dummy': 'archery', 'alch': 'monastery', 'smith': 'house2', 'pigeon': 'tower'}
+places = {'barracks': 'barracks', 'dummy': 'archery', 'alch': 'monastery', 'smith': 'house2', 'pigeon': 'tower', 'chest': 'coffre', 'board': 'exploits'}
 # quel type de combattant prend quelle image (remplace la correspondance par défaut du jeu)
 kinds = {'lame': 'warrior2_blue', 'tank': 'lancer_blue', 'prie': 'monk_blue', **enemy_kinds}
 json.dump({'units': units, 'kinds': kinds, 'deco': deco, 'projectiles': projectiles, 'spellFx': spell_fx, 'buildings': buildings, 'places': places, 'credit': 'Tiny Swords (Pixel Frog) — version actuelle' + (' + Enemy Pack' if ENEMY else '')}, open(os.path.join(DEST, 'manifest.json'), 'w'), indent=1)

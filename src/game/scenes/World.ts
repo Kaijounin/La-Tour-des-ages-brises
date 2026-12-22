@@ -35,7 +35,7 @@ export class WorldScene extends Scene {
   private ground!: GameObjects.Graphics;
   private fx!: GameObjects.Graphics;
   private props: GameObjects.GameObject[] = [];
-  private labels = new Map<number, GameObjects.Text>();
+  private labels = new Map<number, GameObjects.Text | GameObjects.Image>();
   private busy = false;
   private walking = false;
   /** La caméra suit le héros (coupé quand on la déplace à la main, rétabli dès qu'il marche). */
@@ -154,6 +154,16 @@ export class WorldScene extends Scene {
         }
         continue;
       }
+      // vue de dessus : points de récolte dessinés (herbes, champignons, buisson fleuri, bûches, source)
+      if (PROJ === 'top' && o.type === 'node' && this.textures.exists(`n_${o.kind}`)) {
+        const z = this.view.z;
+        base.clear(); base.fillStyle(NODE_COLOR[o.kind!], 0.4); base.fillEllipse(sx, sy + 14 * z, 56 * z, 24 * z);
+        base.lineStyle(2, 0xfff3c0, 0.8); base.strokeEllipse(sx, sy + 14 * z, 56 * z, 24 * z);
+        const im = this.add.image(sx, sy + 22 * z, `n_${o.kind}`).setOrigin(0.5, 1).setScale(0.85 * z).setDepth(d);
+        this.props.push(im); this.labels.set(o.idx, im);
+        if (o.kind === 'fleur' || o.kind === 'herbe') this.tweens.add({ targets: im, scaleY: 0.85 * z * 1.04, yoyo: true, repeat: -1, duration: 1300 + (o.idx % 5) * 140, ease: 'Sine.easeInOut' });
+        continue;
+      }
       const icon = o.type === 'node' ? WRES[NODES[o.kind!].res].i : o.type === 'portal' ? DUNGEONS[o.dg!].icon : o.type === 'locked' ? o.icon! : ICON[o.type];
       const t = this.add.text(sx, sy + 4, icon, { fontFamily: 'system-ui, "Segoe UI Emoji", "Apple Color Emoji", sans-serif', fontSize: o.type === 'node' ? '24px' : '32px' }).setOrigin(0.5, 1).setDepth(d);
       this.props.push(t); this.labels.set(o.idx, t);
@@ -168,6 +178,7 @@ export class WorldScene extends Scene {
         if (locked) t.setAlpha(0.45);
       }
     }
+    this.drawSheep();
     this.refreshNodes();
     this.villageLife();
     this.placeAvatar();
@@ -175,6 +186,16 @@ export class WorldScene extends Scene {
 
   private refreshNodes() {
     const p = profile(), now = Date.now();
+    for (const o of this.world.objs) if (o.type === 'node') {
+      const l = this.labels.get(o.idx), ready = C.nodeReady(p, o.id!, now);
+      l?.setAlpha(ready ? 1 : 0.35);
+      if (l instanceof GameObjects.Image) { if (ready) l.clearTint(); else l.setTint(0x8a8a8a); }
+    }
+  }
+
+  /** Quelques moutons qui paissent près du hameau (décor, dessinés une seule fois). */
+  private drawSheep() {
+    const p = profile();
     // quelques moutons qui paissent près du hameau (décor)
     if (PROJ === 'top' && this.textures.exists('u_ts_sheep') && p.cur !== 2) {
       const b = this.world.board, spots: [number, number][] = [];
@@ -187,7 +208,6 @@ export class WorldScene extends Scene {
         this.props.push(this.add.sprite(q.sx, q.sy + 18 * this.view.z, 'u_ts_sheep').setOrigin(0.5, u.foot / u.h).setScale(this.view.z * 0.9).setDepth(10 + depthOf(this.view, x, y) * 10 + 4).setFlipX((x + y) % 2 === 0).play({ key: 'a_ts_sheep_idle', startFrame: (x + y) % 8 }));
       }
     }
-    for (const o of this.world.objs) if (o.type === 'node') this.labels.get(o.idx)?.setAlpha(C.nodeReady(p, o.id!, now) ? 1 : 0.3);
   }
 
   /** Hameau vivant (vue de dessus, images privées) : villageois au travail, porteurs, cochons, décor. Rien ne bloque le passage. */
@@ -228,7 +248,7 @@ export class WorldScene extends Scene {
     if (this.textures.exists('u_ts_pig')) { unit('pig', 0.6, 13.9); unit('pig', 1.6, 14.6, true); walker('pig', [[1.4, 13.6], [0.4, 14.5], [1.8, 14.4]], 0.7, 2600); }
     walker('pawn_meat', [[3, 16], [6, 16], [6, 13.2]]);
     // forgeron qui tape devant la forge, bûcheron à l'orée de la forêt, mineur près du filon
-    unit('pawn_hammer', 2.15, 9.45);
+    unit('pawn_hammer', 2.1, 8.8);
     if (this.textures.exists('ts_tree')) { const p = at(8.4, 5.9); this.props.push(this.add.sprite(p.x, p.y, 'ts_tree', 0).setOrigin(0.5, 0.86).setScale(0.75 * z).setDepth(p.d).play({ key: 'a_ts_tree', startFrame: 1 })); }
     unit('pawn_axe', 7.65, 6.05); deco('stump', 9.4, 6.6, 0.32); deco('woodpile', 8.7, 7.3, 0.6);
     walker('pawn_wood', [[8.3, 7.6], [9.4, 8.4], [9.4, 12.4], [7, 12.4]], 1.5, 1800);

@@ -71,6 +71,7 @@ export function preloadSprites(scene: Scene) {
   scene.load.spritesheet('ts_foam', 'assets/ts/foam.png', { frameWidth: 192, frameHeight: 192 });
   scene.load.spritesheet('ts_tree', 'assets/ts/tree.png', { frameWidth: 192, frameHeight: 192 });
   scene.load.spritesheet('ts_deco', 'assets/ts/deco.png', { frameWidth: 64, frameHeight: 64 });
+  for (const k of ['herbe', 'champi', 'fleur', 'bois', 'eau']) scene.load.image(`n_${k}`, `assets/ts/nodes/${k}.png`);
 }
 
 /** Filtrage « au plus proche » (pixels nets) et animations, une seule fois par partie. */
