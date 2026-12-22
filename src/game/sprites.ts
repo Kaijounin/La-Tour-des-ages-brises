@@ -33,10 +33,13 @@ export interface ProjSheet { w: number; h: number; n: number; fps: number; scale
 export interface SpellFx { p: string; arc?: number; rot?: number; boom?: string }
 export const PROJ_SHEETS: Record<string, ProjSheet> = {};
 export const SPELL_FX: Record<string, SpellFx> = {};
+/** Décor du hameau (images privées) : planche horizontale, animée si n > 1. */
+export interface DecoSheet { w: number; h: number; n: number; fps: number }
+export const DECO: Record<string, DecoSheet> = {};
 /** Clé de texture du sprite d'un type de combattant (préfixe ts_ en vue de dessus), ou undefined. */
 export const spriteOf = (kind: string): string | undefined => (PROJ === 'top' && KIND_TS[kind] ? `ts_${KIND_TS[kind]}` : KIND_SPRITE[kind]);
 
-interface PrivateManifest { units?: Record<string, TsSheet>; kinds?: Record<string, string>; projectiles?: Record<string, ProjSheet>; spellFx?: Record<string, SpellFx>; buildings?: Record<string, { w: number; h: number }>; places?: Record<string, string> }
+interface PrivateManifest { units?: Record<string, TsSheet>; kinds?: Record<string, string>; projectiles?: Record<string, ProjSheet>; spellFx?: Record<string, SpellFx>; deco?: Record<string, DecoSheet>; buildings?: Record<string, { w: number; h: number }>; places?: Record<string, string> }
 let privateManifest: PrivateManifest | null = null;
 /** Cherche le manifeste des images privées avant le lancement du jeu (absent en local : rien ne change). */
 export async function loadPrivateManifest() {
@@ -60,6 +63,7 @@ export function preloadSprites(scene: Scene) {
     Object.assign(KIND_TS, data.kinds ?? {});
     for (const [k, p] of Object.entries(data.projectiles ?? {})) { PROJ_SHEETS[k] = p; scene.load.spritesheet(`p_${k}`, `assets/private/proj/${k}.png`, { frameWidth: p.w, frameHeight: p.h }); }
     Object.assign(SPELL_FX, data.spellFx ?? {});
+    for (const [k, d] of Object.entries(data.deco ?? {})) { DECO[k] = d; scene.load.spritesheet(`d_${k}`, `assets/private/deco/${k}.png`, { frameWidth: d.w, frameHeight: d.h }); }
   }
   for (const k of Object.keys(BUILDINGS)) scene.load.image(`b_${k}`, `assets/ts/buildings/${k}.png`);
   scene.load.spritesheet('ts_flat', 'assets/ts/flat.png', { frameWidth: 64, frameHeight: 64 });
@@ -95,6 +99,11 @@ function initTs(scene: Scene) {
     if (scene.textures.exists(`p_${k}`)) {
       scene.textures.get(`p_${k}`).setFilter(Textures.FilterMode.NEAREST);
       if (p.n > 1) scene.anims.create({ key: `a_p_${k}`, frames: scene.anims.generateFrameNumbers(`p_${k}`, { start: 0, end: p.n - 1 }), frameRate: p.fps, repeat: k.endsWith('boom') ? 0 : -1 });
+    }
+  for (const [k, d] of Object.entries(DECO))
+    if (scene.textures.exists(`d_${k}`)) {
+      scene.textures.get(`d_${k}`).setFilter(Textures.FilterMode.NEAREST);
+      if (d.n > 1) scene.anims.create({ key: `a_d_${k}`, frames: scene.anims.generateFrameNumbers(`d_${k}`, { start: 0, end: d.n - 1 }), frameRate: d.fps || 8, repeat: -1 });
     }
   scene.anims.create({ key: 'a_ts_tree', frames: scene.anims.generateFrameNumbers('ts_tree', { start: 0, end: 3 }), frameRate: 6, repeat: -1 });
   scene.anims.create({ key: 'a_ts_foam', frames: scene.anims.generateFrameNumbers('ts_foam', { start: 0, end: 7 }), frameRate: 8, repeat: -1 });

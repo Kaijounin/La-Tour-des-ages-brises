@@ -80,6 +80,30 @@ if ENEMY:
     # quel sort lance quel projectile : arc = trajectoire en cloche, rot = angle du dessin (degrés), boom = explosion
     spell_fx = {'sling': {'p': 'acorn'}, 'bonetoss': {'p': 'bone', 'arc': 1}, 'harpoon': {'p': 'harpoon', 'rot': -45},
                 'arrow': {'p': 'bomb', 'arc': 1}, 'venom': {'p': 'hex', 'boom': 'hexboom'}}
+# hameau vivant : villageois au travail (Free Pack) et décor
+PW = 'Units/Blue Units/Pawn/Pawn_'
+for k, idle, run in [('hammer', 'Interact Hammer', 'Run Hammer'), ('axe', 'Interact Axe', 'Run Axe'), ('pick', 'Interact Pickaxe', 'Run Pickaxe'),
+                     ('wood', 'Idle Wood', 'Run Wood'), ('meat', 'Idle Meat', 'Run Meat'), ('gold', 'Idle Gold', 'Run Gold')]:
+    unit(f'pawn_{k}', 192, {'idle': (PW + idle + '.png', 10, True), 'run': (PW + run + '.png', 12, True)}, 0.9, units)
+deco = {}
+os.makedirs(os.path.join(DEST, 'deco'), exist_ok=True)
+def deco_strip(k, path, size_h, fps=0):
+    im = Image.open(path if os.path.isabs(path) else os.path.join(SRC, path)).convert('RGBA')
+    im.save(os.path.join(DEST, 'deco', k + '.png'))
+    fw = size_h if im.width % size_h == 0 and im.width > size_h else im.width
+    deco[k] = {'w': fw, 'h': im.height, 'n': im.width // fw, 'fps': fps}
+T = 'Terrain/'
+for i in range(1, 5): deco_strip(f'bush{i}', T + f'Decorations/Bushes/Bushe{i}.png', 128, 8)
+deco_strip('gold', T + 'Resources/Gold/Gold Stones/Gold Stone 3.png', 128)
+deco_strip('woodpile', T + 'Resources/Wood/Wood Resource/Wood Resource.png', 64)
+deco_strip('meatpile', T + 'Resources/Meat/Meat Resource/Meat Resource.png', 64)
+deco_strip('stump', T + 'Resources/Wood/Trees/Stump 1.png', 256)
+if ENEMY:
+    X = lambda d, f: os.path.join(ENEMY, 'Extra', d, f)
+    unit('pig', 192, {'idle': (X('Pig', 'Pig_Idle.png'), 10, True), 'run': (X('Pig', 'Pig_Run.png'), 12, True)}, 0.8, units)
+    deco_strip('fence', X('Wooden Fence', 'Wooden Fence_64x64 tile.png'), 999)
+    deco_strip('fishhut', X('Fish Hut', 'Fish Hut.png'), 192, 8)
+    deco_strip('deadtree', X('Dead Tree', 'Dead Tree.png'), 999)
 # bâtiments du hameau
 buildings = {}
 os.makedirs(os.path.join(DEST, 'buildings'), exist_ok=True)
@@ -90,5 +114,5 @@ for k, f in {'barracks': 'Barracks', 'archery': 'Archery', 'monastery': 'Monaste
 places = {'barracks': 'barracks', 'dummy': 'archery', 'alch': 'monastery', 'smith': 'house2', 'pigeon': 'tower'}
 # quel type de combattant prend quelle image (remplace la correspondance par défaut du jeu)
 kinds = {'lame': 'warrior2_blue', 'tank': 'lancer_blue', 'prie': 'monk_blue', **enemy_kinds}
-json.dump({'units': units, 'kinds': kinds, 'projectiles': projectiles, 'spellFx': spell_fx, 'buildings': buildings, 'places': places, 'credit': 'Tiny Swords (Pixel Frog) — version actuelle' + (' + Enemy Pack' if ENEMY else '')}, open(os.path.join(DEST, 'manifest.json'), 'w'), indent=1)
+json.dump({'units': units, 'kinds': kinds, 'deco': deco, 'projectiles': projectiles, 'spellFx': spell_fx, 'buildings': buildings, 'places': places, 'credit': 'Tiny Swords (Pixel Frog) — version actuelle' + (' + Enemy Pack' if ENEMY else '')}, open(os.path.join(DEST, 'manifest.json'), 'w'), indent=1)
 print('ok :', len(units), 'personnages ->', DEST)

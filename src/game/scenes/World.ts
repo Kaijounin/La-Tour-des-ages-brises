@@ -1,6 +1,6 @@
 // Monde extérieur (étage 1) : le hameau, la récolte, et les portails des donjons.
 // Cliquez une case pour marcher, un bâtiment ou un point de récolte pour vous en approcher et l'utiliser.
-import { BUILDINGS, PLACE_BUILDING, spriteOf, TS, UNITS } from '../sprites';
+import { BUILDINGS, DECO, PLACE_BUILDING, spriteOf, TS, UNITS } from '../sprites';
 import { TileLayer } from '../tiles';
 import { kindOf, setAmbiance } from '../ambiance';
 import { GameObjects, Scene } from 'phaser';
@@ -110,7 +110,7 @@ export class WorldScene extends Scene {
   // ------------------------------------------------------------ dessin
 
   private drawAll() {
-    for (const o of this.props) o.destroy();
+    for (const o of this.props) { this.tweens.killTweensOf(o); o.destroy(); }
     this.props = []; this.labels.clear();
     const b = this.world.board, g = this.ground, p2 = profile().cur === 2;
     g.clear();
@@ -169,6 +169,7 @@ export class WorldScene extends Scene {
       }
     }
     this.refreshNodes();
+    this.villageLife();
     this.placeAvatar();
   }
 
@@ -187,6 +188,56 @@ export class WorldScene extends Scene {
       }
     }
     for (const o of this.world.objs) if (o.type === 'node') this.labels.get(o.idx)?.setAlpha(C.nodeReady(p, o.id!, now) ? 1 : 0.3);
+  }
+
+  /** Hameau vivant (vue de dessus, images privées) : villageois au travail, porteurs, cochons, décor. Rien ne bloque le passage. */
+  private villageLife() {
+    if (PROJ !== 'top' || profile().cur === 2 || !this.textures.exists('u_ts_pawn_hammer')) return;
+    const v = this.view, z = v.z;
+    const at = (x: number, y: number) => { const q = toScreen(v, x, y); return { x: q.sx, y: q.sy + 18 * z, d: 10 + depthOf(v, x, y) * 10 + 4 }; };
+    const deco = (k: string, x: number, y: number, sc: number, oy = 1) => {
+      if (!this.textures.exists(`d_${k}`)) return;
+      const p = at(x, y), im = this.add.sprite(p.x, p.y, `d_${k}`, 0).setOrigin(0.5, oy).setScale(sc * z).setDepth(p.d - 1);
+      if (DECO[k].n > 1) im.play({ key: `a_d_${k}`, startFrame: Math.floor(x * 3 + y) % DECO[k].n });
+      this.props.push(im);
+    };
+    const unit = (k: string, x: number, y: number, left = false, anim = 'idle') => {
+      const u = TS[k], p = at(x, y);
+      const s = this.add.sprite(p.x, p.y, `u_ts_${k}`).setOrigin(0.5, u.foot / u.h).setScale(z * u.scale).setDepth(p.d).setFlipX(left)
+        .play({ key: `a_ts_${k}_${anim}`, startFrame: Math.floor(x * 5 + y) % 3 });
+      this.props.push(s); return s;
+    };
+    /** Va-et-vient le long d'un chemin (cases), avec une pause à chaque bout. */
+    const walker = (k: string, pts: [number, number][], speed = 1.6, pause = 1400) => {
+      const s = unit(k, pts[0][0], pts[0][1]);
+      let i = 0, dir = 1;
+      const step = () => {
+        if (!s.active) return;
+        let j = i + dir;
+        if (j < 0 || j >= pts.length) { dir = -dir; s.play(`a_ts_${k}_idle`, true); this.time.delayedCall(pause, () => { if (s.active) step(); }); return; }
+        const a = at(pts[i][0], pts[i][1]), b = at(pts[j][0], pts[j][1]), dist = Math.hypot(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]);
+        if (Math.abs(b.x - a.x) > 1) s.setFlipX(b.x < a.x);
+        s.play(`a_ts_${k}_run`, true);
+        this.tweens.add({ targets: s, x: b.x, y: b.y, duration: (dist / speed) * 1000, onUpdate: () => s.setDepth(Math.max(a.d, b.d)),
+          onComplete: () => { i = j; step(); } });
+      };
+      this.time.delayedCall(300 + Math.random() * 1500, step);
+    };
+    // enclos à cochons à l'ouest, et le porteur de viande qui en revient
+    deco('fence', 1, 15.2, 0.75);
+    if (this.textures.exists('u_ts_pig')) { unit('pig', 0.6, 13.9); unit('pig', 1.6, 14.6, true); walker('pig', [[1.4, 13.6], [0.4, 14.5], [1.8, 14.4]], 0.7, 2600); }
+    walker('pawn_meat', [[3, 16], [6, 16], [6, 13.2]]);
+    // forgeron qui tape devant la forge, bûcheron à l'orée de la forêt, mineur près du filon
+    unit('pawn_hammer', 2.15, 9.45);
+    if (this.textures.exists('ts_tree')) { const p = at(8.4, 5.9); this.props.push(this.add.sprite(p.x, p.y, 'ts_tree', 0).setOrigin(0.5, 0.86).setScale(0.75 * z).setDepth(p.d).play({ key: 'a_ts_tree', startFrame: 1 })); }
+    unit('pawn_axe', 7.65, 6.05); deco('stump', 9.4, 6.6, 0.32); deco('woodpile', 8.7, 7.3, 0.6);
+    walker('pawn_wood', [[8.3, 7.6], [9.4, 8.4], [9.4, 12.4], [7, 12.4]], 1.5, 1800);
+    deco('gold', 0.25, 7.5, 0.5); unit('pawn_pick', 1.05, 7.55, true);
+    walker('pawn_gold', [[1.6, 8.1], [2.4, 10.5], [7.3, 10.5]], 1.4, 1600);
+    // cabane de pêcheur sur la mare, buissons, vieil arbre creux près du marais
+    deco('fishhut', 10.5, 11.7, 0.55);
+    for (const [k, x, y] of [['bush1', 9.3, 9.3], ['bush2', 2.3, 12.4], ['bush3', 9.3, 15.3], ['bush4', 4.4, 15.4], ['bush1', 0.3, 11.5], ['bush3', 7.6, 15.6], ['bush2', 5.4, 7.6]] as [string, number, number][]) deco(k, x, y, 0.6);
+    deco('deadtree', 15, 20.4, 0.42);
   }
 
   /** Décalage des pieds : sous le centre de la case en vue de dessus. */
