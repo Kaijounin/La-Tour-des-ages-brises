@@ -19,8 +19,10 @@ import { esc, hideScreen, screenOpen, setMenuButton, showScreen } from '../ui';
 
 /** Nom affiché sous les bâtiments en vue de dessus. */
 const PLACE_NAME: Record<string, string> = { alch: 'Alchimiste', barracks: 'Caserne', smith: 'Forgeron', chest: 'Coffre', pigeon: 'Pigeonnier', dummy: 'Mannequin', board: 'Exploits' };
-const ICON: Record<string, string> = { alch: '⚗️', barracks: '⚔️', smith: '🔨', chest: '📦', board: '📜', rift: '🌀', dummy: '🎯', pigeon: '🕊️' };
-const NAME: Record<string, string> = { alch: "L'Alchimiste", barracks: 'La Caserne', smith: 'Le Forgeron', chest: 'Le Coffre', board: 'Tableau des exploits', rift: 'La Faille', dummy: "Mannequin d'entraînement", pigeon: 'Le Pigeonnier' };
+const ICON: Record<string, string> = { alch: '⚗️', barracks: '⚔️', smith: '🔨', chest: '📦', board: '📜', house: '🏠', rift: '🌀', dummy: '🎯', pigeon: '🕊️' };
+const NAME: Record<string, string> = { alch: "L'Alchimiste", barracks: 'La Caserne', smith: 'Le Forgeron', chest: 'Le Coffre', board: 'Tableau des exploits', house: 'Maison', rift: 'La Faille', dummy: "Mannequin d'entraînement", pigeon: 'Le Pigeonnier' };
+const HOUSE_LINE: Record<string, string> = { a: '🏠 « Bonne chance là-haut ! »', b: '🏠 Ça sent le pain chaud.', c: '🏠 « Revenez entier, cette fois. »',
+  d: '🏠 Quelqu\'un chante derrière la porte.', e: '🏠 « Encore un aventurier… »', f: '🏠 La porte est fermée à clé.' };
 const NODE_COLOR: Record<string, number> = { herbe: 0x8be37a, champi: 0xff6a5a, fleur: 0xc9b0ff, eau: 0x9ad8ff, bois: 0xa07a4a };
 const fmtTime = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const wcost = (c: Record<string, number>, have: Record<string, number>) =>
@@ -138,10 +140,10 @@ export class WorldScene extends Scene {
       base.fillStyle(col, o.type === 'node' ? 0.5 : 0.85); base.fillEllipse(sx, sy - 2, 34, 15);
       this.props.push(base);
       // vue de dessus : un vrai bâtiment Tiny Swords à la place de l'icône (sauf ressources, Faille et lieux sans image)
-      const bk = PROJ === 'top' ? PLACE_BUILDING[o.type === 'portal' ? `portal:${o.dg}` : o.type] : undefined;
+      const bk = PROJ === 'top' ? PLACE_BUILDING[o.type === 'portal' ? `portal:${o.dg}` : o.type === 'house' ? `house:${o.kind}` : o.type] : undefined;
       if (bk && this.textures.exists(`b_${bk}`)) {
         base.clear(); base.fillStyle(0x000000, 0.22); base.fillEllipse(sx, sy + 20 * this.view.z, 70 * this.view.z, 22 * this.view.z);
-        const B = BUILDINGS[bk], k = (bk === 'castle' || bk === 'castle2' ? 0.42 : bk === 'gold' ? 0.75 : 0.6) * this.view.z * (64 / 64);
+        const B = BUILDINGS[bk], k = (bk === 'castle' || bk === 'castle2' ? 0.42 : bk === 'gold' ? 0.75 : o.type === 'house' ? 0.8 : 0.6) * this.view.z;
         const im = this.add.image(sx, sy + 26 * this.view.z, `b_${bk}`).setOrigin(0.5, 1).setScale(k).setDepth(d);
         if (o.type === 'portal' && this.lockOf(o)) im.setAlpha(0.5).setTint(0x9a9a9a);
         this.props.push(im);
@@ -199,7 +201,7 @@ export class WorldScene extends Scene {
     // quelques moutons qui paissent près du hameau (décor)
     if (PROJ === 'top' && this.textures.exists('u_ts_sheep') && p.cur !== 2) {
       const b = this.world.board, spots: [number, number][] = [];
-      for (let y = 6; y < Math.min(b.rows, 18); y++) for (let x = 0; x < Math.min(b.cols, 12); x++) {
+      for (let y = 8; y < Math.min(b.rows, 18); y++) for (let x = 0; x < Math.min(b.cols, 12); x++) {
         const c = b.grid[y][x];
         if (c.t === 'g' && C.cell(b, x, y) && !this.world.objs.some(o => Math.abs(o.x - x) + Math.abs(o.y - y) < 2) && ((x * 7 + y * 13) % 11 === 0)) spots.push([x, y]);
       }
@@ -249,14 +251,15 @@ export class WorldScene extends Scene {
     walker('pawn_meat', [[3, 16], [6, 16], [6, 13.2]]);
     // forgeron qui tape devant la forge, bûcheron à l'orée de la forêt, mineur près du filon
     unit('pawn_hammer', 2.1, 8.8);
-    if (this.textures.exists('ts_tree')) { const p = at(8.4, 5.9); this.props.push(this.add.sprite(p.x, p.y, 'ts_tree', 0).setOrigin(0.5, 0.86).setScale(0.75 * z).setDepth(p.d).play({ key: 'a_ts_tree', startFrame: 1 })); }
-    unit('pawn_axe', 7.65, 6.05); deco('stump', 9.4, 6.6, 0.32); deco('woodpile', 8.7, 7.3, 0.6);
-    walker('pawn_wood', [[8.3, 7.6], [9.4, 8.4], [9.4, 12.4], [7, 12.4]], 1.5, 1800);
+    if (this.textures.exists('ts_tree')) { const p = at(10.3, 3.5); this.props.push(this.add.sprite(p.x, p.y, 'ts_tree', 0).setOrigin(0.5, 0.86).setScale(0.75 * z).setDepth(p.d).play({ key: 'a_ts_tree', startFrame: 1 })); }
+    unit('pawn_axe', 9.55, 3.65); deco('stump', 10.6, 1.9, 0.32); deco('woodpile', 10.3, 4.6, 0.6);
+    walker('pawn_wood', [[9.6, 4.6], [9.6, 5.25], [6.3, 5.25], [6.3, 11.4]], 1.5, 1800);
+    if (this.textures.exists('u_ts_pawn_plain')) { walker('pawn_plain', [[1.4, 5.3], [9.4, 5.3]], 1.1, 2600); unit('pawn_meat', 4.75, 7.05, true); walker('pawn_plain', [[5.7, 2.4], [5.7, 8.6]], 1.0, 3200); }
     deco('gold', 0.25, 7.5, 0.5); unit('pawn_pick', 1.05, 7.55, true);
     walker('pawn_gold', [[1.6, 8.1], [2.4, 10.5], [7.3, 10.5]], 1.4, 1600);
     // cabane de pêcheur sur la mare, buissons, vieil arbre creux près du marais
-    deco('fishhut', 10.5, 11.7, 0.55);
-    for (const [k, x, y] of [['bush1', 9.3, 9.3], ['bush2', 2.3, 12.4], ['bush3', 9.3, 15.3], ['bush4', 4.4, 15.4], ['bush1', 0.3, 11.5], ['bush3', 7.6, 15.6], ['bush2', 5.4, 7.6]] as [string, number, number][]) deco(k, x, y, 0.6);
+    deco('fishhut', 11.1, 11.8, 0.55);
+    for (const [k, x, y] of [['bush1', 9.3, 9.3], ['bush2', 2.3, 12.4], ['bush3', 9.3, 15.3], ['bush4', 4.4, 15.4], ['bush1', 0.3, 11.5], ['bush3', 7.6, 15.6], ['bush2', 0.4, 4.8], ['bush4', 9.4, 6.6], ['bush1', 2.6, 2.4]] as [string, number, number][]) deco(k, x, y, 0.6);
     deco('deadtree', 15, 20.4, 0.42);
   }
 
@@ -438,6 +441,7 @@ export class WorldScene extends Scene {
       case 'barracks': this.barracks(); return;
       case 'smith': this.openSmith(); return;
       case 'board': this.board(); return;
+      case 'house': this.float(o.x, o.y, HOUSE_LINE[o.kind!] ?? '🏠', '#fff3d6'); return;
       case 'portal': {
         const why = this.lockOf(o);
         if (why) { this.float(o.x, o.y, '🔒 Fermé', '#ffd85a'); showScreen(`<h1>🔒 ${esc(DUNGEONS[o.dg!].name)}</h1><p class="sub">${esc(why)}</p><div class="row"><button class="btn" data-default data-back data-act="ok">D'accord</button></div>`, () => this.close()); return; }

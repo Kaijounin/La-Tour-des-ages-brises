@@ -82,7 +82,7 @@ if ENEMY:
                 'arrow': {'p': 'bomb', 'arc': 1}, 'venom': {'p': 'hex', 'boom': 'hexboom'}}
 # hameau vivant : villageois au travail (Free Pack) et décor
 PW = 'Units/Blue Units/Pawn/Pawn_'
-for k, idle, run in [('hammer', 'Interact Hammer', 'Run Hammer'), ('axe', 'Interact Axe', 'Run Axe'), ('pick', 'Interact Pickaxe', 'Run Pickaxe'),
+for k, idle, run in [('plain', 'Idle', 'Run'), ('hammer', 'Interact Hammer', 'Run Hammer'), ('axe', 'Interact Axe', 'Run Axe'), ('pick', 'Interact Pickaxe', 'Run Pickaxe'),
                      ('wood', 'Idle Wood', 'Run Wood'), ('meat', 'Idle Meat', 'Run Meat'), ('gold', 'Idle Gold', 'Run Gold')]:
     unit(f'pawn_{k}', 192, {'idle': (PW + idle + '.png', 10, True), 'run': (PW + run + '.png', 12, True)}, 0.9, units)
 deco = {}
@@ -156,8 +156,15 @@ for i, (x, y, w, h, ang) in enumerate(((14, 28, 8, 12, -6), (50, 23, 6, 8, 5), (
     d.rectangle((x + p.width // 2 - 1, y + 3, x + p.width // 2 + 1, y + 5), fill=(200, 60, 50, 255))
 board.save(os.path.join(DEST, 'buildings', 'exploits.png'))
 for k, im in (('coffre', chest), ('exploits', board)): buildings[k] = {'w': im.width, 'h': im.height}
+# maisons des villageois, de plusieurs couleurs
+for col in ('Red', 'Yellow', 'Purple'):
+    for h in ('House1', 'House2', 'House3'):
+        k = f'{h.lower()}_{col.lower()}'
+        im = Image.open(os.path.join(SRC, 'Buildings', f'{col} Buildings', h + '.png')).convert('RGBA'); im = im.crop(im.getbbox())
+        im.save(os.path.join(DEST, 'buildings', k + '.png')); buildings[k] = {'w': im.width, 'h': im.height}
 # bâtiment de chaque lieu du hameau (remplace celui de la version libre)
-places = {'barracks': 'barracks', 'dummy': 'archery', 'alch': 'monastery', 'smith': 'house2', 'pigeon': 'tower', 'chest': 'coffre', 'board': 'exploits'}
+places = {'barracks': 'barracks', 'dummy': 'archery', 'alch': 'monastery', 'smith': 'house2', 'pigeon': 'tower', 'chest': 'coffre', 'board': 'exploits',
+          'house:a': 'house1_red', 'house:b': 'house3_yellow', 'house:c': 'house2_purple', 'house:d': 'house1_yellow', 'house:e': 'house2_red', 'house:f': 'house3_purple'}
 # quel type de combattant prend quelle image (remplace la correspondance par défaut du jeu)
 kinds = {'lame': 'warrior2_blue', 'tank': 'lancer_blue', 'prie': 'monk_blue', **enemy_kinds}
 json.dump({'units': units, 'kinds': kinds, 'deco': deco, 'projectiles': projectiles, 'spellFx': spell_fx, 'buildings': buildings, 'places': places, 'credit': 'Tiny Swords (Pixel Frog) — version actuelle' + (' + Enemy Pack' if ENEMY else '')}, open(os.path.join(DEST, 'manifest.json'), 'w'), indent=1)

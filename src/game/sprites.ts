@@ -22,7 +22,8 @@ export const TS = tsManifest.units as unknown as Record<string, TsSheet>;
 export const BUILDINGS: Record<string, { w: number; h: number }> = { ...(tsManifest as unknown as { buildings: Record<string, { w: number; h: number }> }).buildings };
 export const PLACE_BUILDING: Record<string, string> = {
   barracks: 'castle', alch: 'house_purple', smith: 'house_yellow', pigeon: 'tower_blue', chest: 'gold',
-  'portal:foret': 'goblin_house', 'portal:marais': 'goblin_ruin'
+  'portal:foret': 'goblin_house', 'portal:marais': 'goblin_ruin',
+  'house:a': 'house_red', 'house:b': 'house_yellow', 'house:c': 'house_purple', 'house:d': 'house_red', 'house:e': 'house_yellow', 'house:f': 'house_purple'
 };
 const KIND_TS: Record<string, string> = {
   lame: 'warrior_blue', tank: 'warrior_yellow', prie: 'pawn_blue',

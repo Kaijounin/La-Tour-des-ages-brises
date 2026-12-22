@@ -5,7 +5,7 @@ import { bfs, cell, DIRS, key, manh, walkable, type Reach } from './grid';
 import { Rng } from './rng';
 import type { Board, Cell, Terrain } from './types';
 
-export type WorldObjType = 'alch' | 'barracks' | 'smith' | 'chest' | 'board' | 'portal' | 'rift' | 'node' | 'dummy' | 'pigeon' | 'locked';
+export type WorldObjType = 'alch' | 'barracks' | 'smith' | 'chest' | 'board' | 'portal' | 'rift' | 'node' | 'dummy' | 'pigeon' | 'locked' | 'house';
 export interface WorldObj { idx: number; type: WorldObjType; x: number; y: number; dg?: string; kind?: string; id?: string; fl?: number; icon?: string; n?: string }
 export interface World { board: Board; objs: WorldObj[]; spawn: { x: number; y: number } }
 
@@ -50,19 +50,24 @@ export function genWorld(floor = 1): World {
   path([[6, 12], [12, 12], [12, 9]]);
   path([[12, 12], [12, 17], [19, 17], [19, 20]]);
   path([[6, 12], [6, 16], [3, 16]]);
-  // hameau dégagé
+  // hameau dégagé, et son quartier d'habitation au nord (rue principale et rue de traverse)
   for (let y = 8; y <= 15; y++) for (let x = 3; x <= 9; x++) { const c = C(x, y)!; if (c.t !== 'd') c.t = 'g'; }
+  for (let y = 0; y <= 7; y++) for (let x = 0; x <= 10; x++) { const c = C(x, y)!; if (c.t === 't' || c.t === 'r') c.t = 'g'; }
+  path([[6, 12], [6, 2]]); path([[1, 5], [10, 5]]);
   const objs: WorldObj[] = [];
   const place = (o: Omit<WorldObj, 'idx'>) => {
     const c = C(o.x, o.y); if (!c) return;
-    if (c.t === 'w' || c.t === 't' || c.t === 'r') c.t = 'g';
+    if ((c.t === 'w' && o.kind !== 'eau') || c.t === 't' || c.t === 'r') c.t = 'g';   // les sources restent dans l'eau
     const w = { ...o, idx: objs.length }; c.obj = w.idx; objs.push(w);
   };
   place({ type: 'alch', x: 5, y: 9 }); place({ type: 'pigeon', x: 8, y: 14 }); place({ type: 'dummy', x: 3, y: 11 });
   place({ type: 'barracks', x: 7, y: 9 }); place({ type: 'smith', x: 3, y: 9 }); place({ type: 'chest', x: 8, y: 10 }); place({ type: 'board', x: 4, y: 13 });
+  // maisons des villageois (décor, on ne peut pas y entrer)
+  ([[4, 6, 'a'], [8, 6, 'b'], [4, 3, 'c'], [8, 3, 'd'], [2, 6, 'e'], [1, 3, 'f']] as [number, number, string][])
+    .forEach(([x, y, k]) => place({ type: 'house', kind: k, x, y }));
   place({ type: 'portal', dg: 'foret', x: 12, y: 8 }); place({ type: 'portal', dg: 'marais', x: 16, y: 18 }); place({ type: 'rift', x: 20, y: 20, fl: 1 });
-  const spots: [string, number, number][] = [['herbe', 2, 4], ['herbe', 3, 19], ['herbe', 7, 18], ['herbe', 1, 10], ['fleur', 2, 7], ['fleur', 5, 20], ['fleur', 8, 3],
-    ['bois', 14, 3], ['bois', 19, 7], ['bois', 13, 7], ['bois', 20, 1], ['champi', 15, 1], ['champi', 15, 19], ['champi', 20, 14], ['champi', 12, 20], ['eau', 11, 10], ['eau', 19, 19], ['eau', 9, 12]];
+  const spots: [string, number, number][] = [['herbe', 9, 20], ['herbe', 3, 19], ['herbe', 7, 18], ['herbe', 1, 10], ['fleur', 1, 17], ['fleur', 5, 20], ['fleur', 4, 21],
+    ['bois', 14, 3], ['bois', 19, 7], ['bois', 13, 7], ['bois', 20, 1], ['champi', 15, 1], ['champi', 15, 19], ['champi', 20, 14], ['champi', 12, 20], ['eau', 10, 10], ['eau', 18, 18], ['eau', 14, 15]];
   spots.forEach(([k, x, y], i) => place({ type: 'node', kind: k, x, y, id: 'n' + i }));
   return { board, objs, spawn: { x: 6, y: 12 } };
 }
