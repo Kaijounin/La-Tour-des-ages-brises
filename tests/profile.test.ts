@@ -162,3 +162,16 @@ describe('relief de la carte (plateaux, falaises, escaliers)', () => {
     expect(C.canStep(w.board, 6, 7, 6, 6)).toBe(true);
   });
 });
+
+describe('décors solides', () => {
+  it('l\'enclos bloque le passage ; un décor marqué « solide » aussi, les autres non', () => {
+    const w = C.genWorld(1);
+    expect(C.walkable(w.board, 1, 14)).toBe(false);   // dans l'enclos
+    expect(C.walkable(w.board, 1, 16)).toBe(true);    // juste en dessous
+    const d = structuredClone(C.worldData());
+    d.deco.push({ t: 'img', k: 'stump', x: 8, y: 13, s: 0.3 }, { t: 'img', k: 'cc11', x: 9, y: 13, s: 0.6, solid: true });
+    const b = C.buildWorld(d).board;
+    expect(C.walkable(b, 8, 13)).toBe(true);
+    expect(C.walkable(b, 9, 13)).toBe(false);
+  });
+});

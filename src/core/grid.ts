@@ -11,7 +11,7 @@ export function cell(b: Board, x: number, y: number): Cell | null {
 }
 export function walkable(b: Board, x: number, y: number) {
   const c = cell(b, x, y);
-  return !!c && c.obj == null && (c.t === 'g' || c.t === 'm' || c.t === 'p' || c.t === 'd' || c.t === 's') && !cliffAt(b, x, y);
+  return !!c && c.obj == null && !c.block && (c.t === 'g' || c.t === 'm' || c.t === 'p' || c.t === 'd' || c.t === 's') && !cliffAt(b, x, y);
 }
 
 // ---- relief (carte du monde) : hauteur `h` par case (0 si absente), falaises et escaliers

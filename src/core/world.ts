@@ -13,8 +13,8 @@ export interface World { board: Board; objs: WorldObj[]; spawn: { x: number; y: 
 /** Décor de la carte (vue de dessus) : personnage immobile, image, arbre, ou personnage qui fait des allers-retours. */
 export type WorldDeco =
   | { t: 'unit'; k: string; x: number; y: number; flip?: boolean; s?: number }
-  | { t: 'img'; k: string; x: number; y: number; s: number }
-  | { t: 'tree'; x: number; y: number; s: number }
+  | { t: 'img'; k: string; x: number; y: number; s: number; solid?: boolean }
+  | { t: 'tree'; x: number; y: number; s: number; solid?: boolean }
   | { t: 'walk'; k: string; pts: [number, number][]; speed: number; pause: number };
 /** Carte de l'étage 1 telle que l'éditeur l'écrit (src/data/monde1.json). Terrain : une lettre par case. */
 export interface WorldData {
@@ -27,6 +27,24 @@ export interface WorldData {
   deco: WorldDeco[];
 }
 export const TERRAIN_CHARS = 'gdwmptXrs';
+
+/** Décors qui bloquent le passage sans qu'on le demande (barrières, enclos…). */
+export const SOLID_DECO = ['fence'];
+/** Emprise des grands décors, en tuiles de 64 px à l'échelle 1 (les autres occupent la case sous leur pied). */
+const DECO_TILES: Record<string, [number, number]> = { fence: [4, 3] };
+export const decoSolid = (d: WorldDeco) => (d.t === 'img' || d.t === 'tree') && (d.solid ?? (d.t === 'img' && SOLID_DECO.includes(d.k)));
+/** Cases bloquées par un décor solide : celles dont le centre est sous l'image (posée 18 px sous le centre de sa case). */
+export function decoCells(d: WorldDeco, size: number): [number, number][] {
+  if (d.t !== 'img' && d.t !== 'tree') return [];
+  const tiles = d.t === 'img' ? DECO_TILES[d.k] : undefined;
+  if (!tiles) { const x = Math.round(d.x), y = Math.round(d.y); return x >= 0 && y >= 0 && x < size && y < size ? [[x, y]] : []; }
+  // une rangée compte si l'image en recouvre plus de la moitié (son centre)
+  const w = tiles[0] * d.s, h = tiles[1] * d.s, bottom = d.y + 18 / 64, top = bottom - h, out: [number, number][] = [];
+  for (let y = Math.ceil(top); y <= Math.floor(bottom); y++)
+    for (let x = Math.ceil(d.x - w / 2) + 0; x <= Math.floor(d.x + w / 2); x++)
+      if (x >= 0 && y >= 0 && x < size && y < size) out.push([x, y]);
+  return out;
+}
 let customWorld: WorldData | null = null;
 /** Remplace la carte de l'étage 1 (carte d'essai venue de l'éditeur), ou revient à l'officielle avec null. */
 export function setWorldData(d: WorldData | null) { customWorld = d; }
@@ -56,6 +74,8 @@ export function buildWorld(d: WorldData): World {
     if (o.type === 'node') nodeN++;
     c.obj = w.idx; objs.push(w);
   }
+  // décors solides (barrières…) : leurs cases ne se traversent pas
+  for (const it of d.deco ?? []) if (decoSolid(it)) for (const [x, y] of decoCells(it, n)) grid[y][x].block = true;
   return { board, objs, spawn: { x: d.spawn[0], y: d.spawn[1] } };
 }
 

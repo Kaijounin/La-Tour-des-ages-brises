@@ -1,6 +1,6 @@
 // Éditeur de la carte de l'étage 1 (editeur.html) : terrain, lieux, récoltes et décor vivant.
 // Écrit le même format que src/data/monde1.json ; « Tester dans le jeu » le garde dans ce navigateur (clé tour_map1).
-import { checkWorld, type WorldData, type WorldDeco, type WorldObjType } from '../core/world';
+import { checkWorld, decoCells, decoSolid, type WorldData, type WorldDeco, type WorldObjType } from '../core/world';
 import MONDE1 from '../data/monde1.json';
 import { NODES, WRES } from '../data';
 import tsManifest from '../game/ts.generated.json';
@@ -216,6 +216,13 @@ function draw() {
   drawTerrain();
   const items = standing();
   for (const it of items) it.paint();
+  // cases bloquées par un décor solide (barrières…) : hachures rouges
+  ctx.save(); ctx.strokeStyle = '#ff5a4ab0'; ctx.lineWidth = 1.5;
+  for (const d of data.deco) if (decoSolid(d)) for (const [x, y] of decoCells(d, data.size)) {
+    ctx.strokeRect(x * CS + 2, y * CS + 2, CS - 4, CS - 4);
+    ctx.beginPath(); for (let k = 6; k < CS * 2; k += 8) { ctx.moveTo(x * CS + Math.max(0, k - CS), y * CS + Math.min(k, CS)); ctx.lineTo(x * CS + Math.min(k, CS), y * CS + Math.max(0, k - CS)); } ctx.stroke();
+  }
+  ctx.restore();
   // trajets des personnages qui marchent
   data.deco.forEach((d, i) => {
     if (d.t !== 'walk' || !d.pts.length) return;
@@ -447,6 +454,7 @@ function refreshProps() {
       h += `<label>Taille : <b id="pSv">${s.toFixed(2)}</b></label><input id="pS" type="range" min="0.2" max="2" step="0.05" value="${s}">`;
     }
     if (d.t === 'unit') h += `<div class="row"><label style="margin:0"><input id="pFlip" type="checkbox" ${d.flip ? 'checked' : ''}> Tourné vers la gauche</label></div>`;
+    if (d.t === 'img' || d.t === 'tree') h += `<div class="row"><label style="margin:0"><input id="pSolid" type="checkbox" ${decoSolid(d) ? 'checked' : ''}> Bloque le passage</label></div><p class="muted">Les cases bloquées sont hachurées en rouge.</p>`;
     if (d.t === 'walk') {
       h += `<label>Vitesse : <b id="pSpv">${d.speed.toFixed(1)}</b> case/s</label><input id="pSp" type="range" min="0.3" max="3" step="0.1" value="${d.speed}">`;
       h += `<label>Pause à chaque bout : <b id="pPv">${(d.pause / 1000).toFixed(1)}</b> s</label><input id="pP" type="range" min="0" max="6000" step="100" value="${d.pause}">`;
@@ -467,6 +475,8 @@ function refreshProps() {
     const d = data.deco[S.i];
     if (d.t !== 'walk') range('pS', v => { d.s = v; }, 'pSv');
     if (d.t === 'walk') { range('pSp', v => { d.speed = v; }, 'pSpv', v => v.toFixed(1)); range('pP', v => { d.pause = v; }, 'pPv', v => (v / 1000).toFixed(1)); }
+    const solid = document.getElementById('pSolid') as HTMLInputElement | null;
+    if (solid && (d.t === 'img' || d.t === 'tree')) solid.onchange = () => { snapshot(); d.solid = solid.checked; commit(); };
     const flip = document.getElementById('pFlip') as HTMLInputElement | null;
     if (flip && d.t === 'unit') flip.onchange = () => { snapshot(); d.flip = flip.checked; commit(); };
     const add = document.getElementById('pAdd'); if (add && d.t === 'walk') add.onclick = () => { tool = 'w:' + d.k; walkDraft = S.i; setTool(tool); walkDraft = S.i; help(); };
