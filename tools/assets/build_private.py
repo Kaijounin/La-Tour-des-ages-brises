@@ -167,6 +167,11 @@ for col in ('Red', 'Yellow', 'Purple'):
 places = {'barracks': 'barracks', 'dummy': 'archery', 'alch': 'monastery', 'smith': 'house2', 'pigeon': 'tower', 'chest': 'coffre', 'board': 'exploits',
           'house:a': 'house1_red', 'house:b': 'house3_yellow', 'house:c': 'house2_purple', 'house:d': 'house1_yellow', 'house:e': 'house2_red', 'house:f': 'house3_purple'}
 # quel type de combattant prend quelle image (remplace la correspondance par défaut du jeu)
-kinds = {'lame': 'warrior2_blue', 'tank': 'lancer_blue', 'prie': 'monk_blue', **enemy_kinds}
+kinds = {'lame': 'lancer_blue', 'tank': 'warrior2_blue', 'prie': 'monk_blue', 'arc': 'archer2_blue', **enemy_kinds}
+# flèche de l'Archer (Free Pack) : tirs de l'Archer, pluie de flèches en cloche, flèche enflammée
+os.makedirs(os.path.join(DEST, 'proj'), exist_ok=True)
+arrow = Image.open(os.path.join(SRC, 'Units/Blue Units/Archer/Arrow.png')).convert('RGBA'); arrow.save(os.path.join(DEST, 'proj', 'arrow.png'))
+projectiles['arrow'] = {'w': 64, 'h': 64, 'n': 1, 'fps': 1, 'scale': 0.8}
+spell_fx.update({'shoot': {'p': 'arrow', 'rot': 0}, 'volley': {'p': 'arrow', 'rot': 0, 'arc': 1}, 'flame': {'p': 'arrow', 'rot': 0}})
 json.dump({'units': units, 'kinds': kinds, 'deco': deco, 'projectiles': projectiles, 'spellFx': spell_fx, 'buildings': buildings, 'places': places, 'credit': 'Tiny Swords (Pixel Frog) — version actuelle' + (' + Enemy Pack' if ENEMY else '')}, open(os.path.join(DEST, 'manifest.json'), 'w'), indent=1)
 print('ok :', len(units), 'personnages ->', DEST)

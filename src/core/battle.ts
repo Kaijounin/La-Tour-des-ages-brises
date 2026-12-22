@@ -321,7 +321,7 @@ export class Battle {
     if (sp.item) this.bag[sid]--;
     this.emit({ type: 'cast', c, sid, tx, ty });
     if (sp.fx === 'leap') { c.x = tx; c.y = ty; this.emit({ type: 'move', e: c, path: [[tx, ty]], how: 'leap' }); }
-    const cells = sp.target === 'self' || sp.fx === 'leap' ? areaCells(this.board, sp, c.x, c.y) : areaCells(this.board, sp, tx, ty);
+    const cells = sp.target === 'self' || sp.fx === 'leap' ? areaCells(this.board, sp, c.x, c.y) : areaCells(this.board, sp, tx, ty, c.x, c.y);
     let dealt = 0;
     const movers: Entity[] = [];
     for (const [x, y] of cells) {
@@ -457,7 +457,7 @@ export class Battle {
           let val = 0;
           if (sp.dmg) {
             const avg = (sp.dmg[0] + sp.dmg[1]) / 2; let hitT = false;
-            for (const [ax, ay] of areaCells(b, sp, tx, ty)) {
+            for (const [ax, ay] of areaCells(b, sp, tx, ty, cx, cy)) {
               const o = ax === e.x && ay === e.y ? null : entAt(b, ax, ay);
               if (o && o.team !== e.team) {
                 let v = avg + (1 - o.hp / o.maxHp) * 3 - Math.min(o.shield, avg) * 0.5;
@@ -554,7 +554,7 @@ export class Battle {
       if (plan) {
         const sp = plan.sp, d = plan.cost, dest: P = plan.path.length ? plan.path[plan.path.length - 1] : [e.x, e.y];
         const n = sp.cd ? 1 : Math.max(1, Math.min(RULES.limits && sp.perTurn ? sp.perTurn : 3, Math.floor((e.en - d) / sp.cost)));
-        const cells = sp.target === 'self' ? areaCells(this.board, sp, dest[0], dest[1]) : areaCells(this.board, sp, plan.tx, plan.ty);
+        const cells = sp.target === 'self' ? areaCells(this.board, sp, dest[0], dest[1]) : areaCells(this.board, sp, plan.tx, plan.ty, dest[0], dest[1]);
         it = { kind: sp.effect === 'summon' ? 'summon' : sp.heal ? 'heal' : 'attack', sid: plan.sid, path: plan.path, dest, tx: plan.tx, ty: plan.ty, cells, n };
         if (sp.dmg) {
           const v = cells.map(([x, y]) => entAt(this.board, x, y)).filter((o): o is Entity => !!o && o.team !== e.team);

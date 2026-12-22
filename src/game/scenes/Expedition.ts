@@ -437,7 +437,12 @@ export class ExpeditionScene extends Scene {
       if (pf.rot != null) p.setRotation(ang - (pf.rot * Math.PI) / 180);
       const h = pf.arc ? Math.min(90, d * 0.35) : 0;
       this.tweens.addCounter({ from: 0, to: 1, duration: dur, ease: pf.arc ? 'Linear' : 'Sine.easeIn',
-        onUpdate: tw => { const t = tw.getValue() ?? 0; p.setPosition(fx + (ex - fx) * t, fy + (ey - fy) * t - h * 4 * t * (1 - t)); },
+        onUpdate: tw => {
+          const t = tw.getValue() ?? 0, nx = fx + (ex - fx) * t, ny = fy + (ey - fy) * t - h * 4 * t * (1 - t);
+          // une flèche en cloche suit sa trajectoire (pointe vers l'avant)
+          if (pf.rot != null && pf.arc && (nx !== p.x || ny !== p.y)) p.setRotation(Math.atan2(ny - p.y, nx - p.x) - (pf.rot * Math.PI) / 180);
+          p.setPosition(nx, ny);
+        },
         onComplete: () => {
           p.destroy(); impact();
           if (sid === 'arrow') { this.burst(ex, ey, 16, [0xffdd55, 0xff8a1f, 0x5a4a3a], 150); this.cameras.main.shake(90, 0.004); }
@@ -543,7 +548,7 @@ export class ExpeditionScene extends Scene {
     const cells = this.validCells(sid);
     const support = !!(sp.heal || sp.shield) || sp.target === 'ally';
     const score = (c: { x: number; y: number }) => {
-      const area = sp.area ? C.areaCells(b.board, sp, c.x, c.y) : [[c.x, c.y]];
+      const area = sp.area ? C.areaCells(b.board, sp, c.x, c.y, h.x, h.y) : [[c.x, c.y]];
       let s = 0;
       for (const [x, y] of area) {
         const e = C.entAt(b.board, x, y); if (!e || !e.alive) continue;
@@ -1212,7 +1217,7 @@ export class ExpeditionScene extends Scene {
         for (let y = 0; y < n; y++) for (let x = 0; x < n; x++)
           if (C.canCast(b.board, h, this.selected, sp, x, y, h.x, h.y, b.bag)) { g.fillStyle(0x5fb4e8, 0.35); this.diamond(g, x, y, 0.9); }
         const hv = this.hover && C.canCast(b.board, h, this.selected, sp, this.hover.x, this.hover.y, h.x, h.y, b.bag) ? this.hover : this.aim;
-        if (hv) for (const [x, y] of C.areaCells(b.board, sp, hv.x, hv.y)) { g.fillStyle(0xff9a3a, 0.45); this.diamond(g, x, y, 0.8); }
+        if (hv) for (const [x, y] of C.areaCells(b.board, sp, hv.x, hv.y, h.x, h.y)) { g.fillStyle(0xff9a3a, 0.45); this.diamond(g, x, y, 0.8); }
         const a = this.aim;
         if (a) {    // réticule de la visée automatique
           const q = toScreen(this.view, a.x, a.y), r = (1 + 0.1 * Math.sin(this.time.now / 160)) * this.view.z, e = C.entAt(b.board, a.x, a.y);

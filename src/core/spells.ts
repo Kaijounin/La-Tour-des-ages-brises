@@ -33,8 +33,16 @@ export function canCast(b: Board, c: Entity, sid: string, sp: SpellDef, tx: numb
 }
 
 /** Cases touchées par un sort de zone centré sur (tx, ty). */
-export function areaCells(b: Board, sp: SpellDef, tx: number, ty: number): [number, number][] {
+/** Cases touchées par un sort visant (tx, ty). « pierce » : la case visée puis celle(s) derrière, dans le sens du lanceur (fx, fy). */
+export function areaCells(b: Board, sp: SpellDef, tx: number, ty: number, fx?: number, fy?: number): [number, number][] {
   if (!sp.area) return [[tx, ty]];
+  if (sp.area.t === 'pierce') {
+    const out: [number, number][] = [[tx, ty]];
+    if (fx == null || fy == null || (fx === tx && fy === ty)) return out;
+    const dx = Math.sign(tx - fx), dy = Math.sign(ty - fy);
+    for (let k = 1; k <= sp.area.r; k++) { const x = tx + dx * k, y = ty + dy * k; if (cell(b, x, y)) out.push([x, y]); }
+    return out;
+  }
   const out: [number, number][] = [], r = sp.area.r;
   for (let y = ty - r; y <= ty + r; y++) for (let x = tx - r; x <= tx + r; x++)
     if (cell(b, x, y) && manh(x, y, tx, ty) <= r) out.push([x, y]);

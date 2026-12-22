@@ -639,10 +639,10 @@ function setMute(m){ muted = m; store.set('ombre_muted', m); if(master) master.g
 /* ------------------------- DONNÉES ------------------------- */
 let COLS = 12, ROWS = 12;
 const SPELLS = {
-  slash:{perTurn:2, name:'Entaille', icon:'⚔️', cost:3, minR:1, maxR:1, dmg:[12,16], fx:'slash', target:'cell', desc:'Coup d\'épée au corps à corps.'},
-  fire: {perTurn:2, name:'Flèche ardente', icon:'🔥', cost:5, minR:2, maxR:6, los:true, boost:true, dmg:[10,14], fx:'fire', target:'cell', desc:'Projectile enflammé à distance (ligne de vue requise).'},
+  slash:{perTurn:2, name:'Coup de lance', icon:'🔱', cost:3, minR:1, maxR:1, dmg:[12,16], area:{t:'pierce',r:1}, fx:'slash', target:'cell', desc:'Coup de lance au contact qui transperce : touche aussi l\'ennemi juste derrière (2 cases en ligne).'},
+  fire: {perTurn:2, name:'Javelot ardent', icon:'🔥', cost:5, minR:2, maxR:6, los:true, boost:true, dmg:[10,14], fx:'fire', target:'cell', desc:'Lance un javelot enflammé à distance (ligne de vue requise). Le feu cautérise les têtes d\'Hydre.'},
   leap: {perTurn:1, name:'Bond', icon:'💨', cost:2, minR:1, maxR:4, cd:2, dmg:[3,6], area:{t:'circle',r:1}, fx:'leap', target:'empty', desc:'Bondit sur une case libre et sonne les ennemis adjacents. Recharge : 2 tours.'},
-  quake:{perTurn:1, name:'Séisme', icon:'🌋', cost:4, minR:0, maxR:0, cd:3, dmg:[9,13], drain:.3, area:{t:'circle',r:2}, fx:'quake', target:'self', desc:'Frappe le sol autour de vous (zone de 2) et vous soigne de 30 % des dégâts infligés. Recharge : 3 tours.'},
+  quake:{perTurn:1, name:'Moulinet', icon:'🌀', cost:4, minR:0, maxR:0, cd:3, dmg:[9,13], drain:.3, area:{t:'circle',r:2}, fx:'quake', target:'self', desc:'Fait tournoyer la lance autour de vous (zone de 2) et vous soigne de 30 % des dégâts infligés. Recharge : 3 tours.'},
   exec: {perTurn:1, name:'Exécution', icon:'💀', cost:3, minR:1, maxR:1, cd:1, dmg:[10,13], execute:true, refund:2, fx:'slash', target:'cell', desc:'Coup au corps à corps. Dégâts ×2,5 si la cible a moins de 40 % de ses PV (💀 au-dessus d\'elle). Si elle tue, vous récupérez 2 ⚡.'},
   bash: {perTurn:2, name:'Coup de bouclier', icon:'🛡️', cost:3, minR:1, maxR:1, dmg:[8,11], fx:'slash', target:'cell', desc:'Frappe au bouclier au corps à corps.'},
   taunt:{perTurn:1, name:'Provocation', icon:'📣', cost:2, minR:1, maxR:5, cd:2, effect:'taunt', fx:'taunt', target:'enemy', desc:'Force un ennemi à vous attaquer à son prochain tour. Recharge : 2 tours.'},
@@ -663,6 +663,10 @@ const SPELLS = {
   recall:{perTurn:1, name:'Rappel', icon:'🕊️', cost:3, minR:2, maxR:7, cd:3, effect:'recall', fx:'heal', target:'ally', desc:'Téléporte un allié à côté de vous. Recharge : 3 tours.'},
   // --- Lame ---
   bleed: {perTurn:1, name:'Saignée', icon:'🩸', cost:3, minR:1, maxR:1, cd:1, dmg:[6,8], effect:'dot', fx:'slash', target:'enemy', desc:'Entaille profonde : la cible perd 5 PV au début de chacun de ses 3 prochains tours.'},
+  shoot: {perTurn:2, name:'Tir à l\'arc', icon:'🏹', cost:3, minR:2, maxR:6, los:true, boost:true, dmg:[9,12], fx:'arrow', target:'cell', desc:'Flèche à distance (ligne de vue requise).'},
+  volley:{perTurn:1, name:'Pluie de flèches', icon:'🌧️', cost:4, minR:2, maxR:6, boost:true, cd:2, dmg:[6,9], area:{t:'circle',r:1}, fx:'arrow', target:'cell', desc:'Une volée qui retombe sur une zone (rayon 1), sans ligne de vue. Recharge : 2 tours.'},
+  flame: {perTurn:1, name:'Flèche enflammée', icon:'☄️', cost:4, minR:2, maxR:6, los:true, boost:true, cd:1, dmg:[7,10], effect:'dot', dot:[4,2], fx:'fire', target:'enemy', desc:'Enflamme la cible : 4 dégâts pendant 2 tours. Le feu cautérise les têtes d\'Hydre. Recharge : 1 tour.'},
+  retreat:{perTurn:1, name:'Repli', icon:'🦘', cost:2, minR:1, maxR:3, cd:2, fx:'leap', target:'empty', desc:'Bondit en arrière sur une case libre pour reprendre ses distances. Recharge : 2 tours.'},
   mark:  {perTurn:1, name:'Marque du chasseur', icon:'🎯', cost:2, minR:1, maxR:6, los:true, cd:2, effect:'mark', fx:'holy', target:'enemy', desc:'La cible subit +30 % de dégâts de toute l\'équipe pendant 2 de ses tours.'},
   riposte:{perTurn:1, name:'Riposte', icon:'🔁', cost:2, minR:0, maxR:0, cd:2, effect:'riposte', fx:'shield', target:'self', desc:'Jusqu\'à votre prochain tour, chaque attaque au corps à corps reçue est contrée (8–11 dégâts).'},
   warcry:{perTurn:1, name:'Cri de guerre', icon:'📯', cost:3, minR:0, maxR:0, cd:3, area:{t:'circle',r:2}, effect:'rage', fx:'taunt', target:'self', desc:'Vous et vos alliés à 2 cases ou moins infligez +25 % de dégâts jusqu\'à votre prochain tour. Recharge : 3 tours.'},
@@ -696,9 +700,10 @@ const SPELLS = {
 };
 for(const k in SPELLS) SPELLS[k].id = k;
 const KINDS = {
-  lame: {name:'Guerrier', cls:'Dégâts', emoji:'🗡️', hp:70, en:8, pa:5, pm:3, spells:['slash','fire','leap','quake','exec'], desc:'Frappe fort au corps à corps et à distance. Fragile.'},
-  tank: {name:'Lancier', cls:'Tank', emoji:'🔱', hp:105, en:7, pa:4, pm:3, spells:['bash','taunt','wall','charge'], size:1.06, desc:'Encaisse, provoque les monstres et protège l\'équipe.'},
+  lame: {name:'Lancier', cls:'Dégâts', emoji:'🔱', hp:70, en:8, pa:5, pm:3, spells:['slash','fire','leap','quake','exec'], desc:'Sa lance transperce deux ennemis alignés ; frappe aussi à distance. Fragile.'},
+  tank: {name:'Guerrier', cls:'Tank', emoji:'🛡️', hp:105, en:7, pa:4, pm:3, spells:['bash','taunt','wall','charge'], size:1.06, desc:'Encaisse, provoque les monstres et protège l\'équipe.'},
   prie: {name:'Moine', cls:'Soigneur', emoji:'📿', hp:55, en:8, pa:5, pm:3, spells:['smite','cure','bless','aegis'], desc:'Soigne et pose des boucliers. Dégâts modestes.'},
+  arc:  {name:'Archer', cls:'Distance', emoji:'🏹', hp:60, en:8, pa:5, pm:3, spells:['shoot','volley','flame','retreat'], desc:'Tire de loin, enflamme et arrose des zones. Fragile au contact.'},
   bouf: {name:'Ours des bois', emoji:'🐻', hp:26, pa:4, pm:3, spells:['bite'], ai:'melee', xp:20},
   arch: {name:'Gobelin dynamiteur', emoji:'🧨', hp:18, pa:5, pm:2, spells:['arrow'], ai:'ranged', xp:22},
   sham: {name:'Chaman gobelin', emoji:'👺', hp:21, pa:5, pm:2, spells:['mend','bolt'], ai:'support', xp:24},
@@ -717,7 +722,7 @@ const KINDS = {
   leech: {name:'Lézard agrippeur', emoji:'🦎', hp:26, pa:4, pm:3, spells:['suck'], ai:'melee', xp:20, leech:true, info:'🦎 Agrippé à un héros, chaque case lui coûte +1 ⚡. Repoussez-le ou attirez-le pour le décrocher.'},
   witch: {name:'Chaman maudit', emoji:'🪬', hp:24, pa:5, pm:2, spells:['venom','summon'], ai:'support', xp:26, info:'🦟 Invoque un Moustique tous les 3 tours. ☠️ Son venin empoisonne.'},
   toadking:{name:'Troll des marais', emoji:'🧌', hp:95, pa:6, pm:2, spells:['tongue','belly'], ai:'melee', size:1.5, boss:true, xp:110, draw:'toad', explode:{r:2, dmg:[12,16]}, info:'💥 Explose à sa mort dans un rayon de 2 (12–16 dégâts). 👅 Sa langue vous attire à lui.'},
-  hydra: {name:'Tête d\'Hydre', emoji:'🐍', hp:50, pa:6, pm:0, spells:['hbite','hspit'], ai:'ranged', anchored:true, boss:true, xp:60, size:1.2, info:'🔥 Une tête tranchée repousse en 2 tours (2 fois au plus), sauf si elle est achevée par le feu (Flèche ardente, Bombe). Immobile.'}
+  hydra: {name:'Tête d\'Hydre', emoji:'🐍', hp:50, pa:6, pm:0, spells:['hbite','hspit'], ai:'ranged', anchored:true, boss:true, xp:60, size:1.2, info:'🔥 Une tête tranchée repousse en 2 tours (2 fois au plus), sauf si elle est achevée par le feu (Javelot ardent, Flèche enflammée, Bombe). Immobile.'}
 };
 
 /* ------------------------- RESSOURCES & ARTISANAT ------------------------- */
@@ -1032,8 +1037,9 @@ function canCast(c, sp, tx, ty, fx=c.x, fy=c.y){
   if(sp.los && !los(fx,fy,tx,ty,c)) return false;
   return true;
 }
-function areaCells(sp, tx, ty){
+function areaCells(sp, tx, ty, fx, fy){
   if(!sp.area) return [[tx,ty]];
+  if(sp.area.t==='pierce'){ const out=[[tx,ty]]; if(fx==null || (fx===tx && fy===ty)) return out; const dx=Math.sign(tx-fx), dy=Math.sign(ty-fy); for(let k=1;k<=sp.area.r;k++){ const x=tx+dx*k, y=ty+dy*k; if(cell(x,y)) out.push([x,y]); } return out; }
   const out=[], r=sp.area.r;
   for(let y=ty-r;y<=ty+r;y++) for(let x=tx-r;x<=tx+r;x++) if(cell(x,y) && manh(x,y,tx,ty)<=r) out.push([x,y]);
   return out;
@@ -1143,7 +1149,7 @@ async function castSpell(c, sp, tx, ty){
   }
   if(g!==gameId) return;
   // application des effets
-  const cells = (sp.target==='self'||sp.fx==='leap') ? areaCells(sp, c.x, c.y) : areaCells(sp, tx, ty);
+  const cells = (sp.target==='self'||sp.fx==='leap') ? areaCells(sp, c.x, c.y) : areaCells(sp, tx, ty, c.x, c.y);
   let dealt = 0; const movers = [];
   for(const [x,y] of cells){
     const e = entAt(x,y); if(!e) continue;
@@ -1236,6 +1242,7 @@ function damage(src, tgt, base, o={}){
   if(crit) dmg = Math.round(dmg*(1.5 + (src.critMul||0)));
   if(tgt.mark && !o.redirect){ dmg = Math.round(dmg*1.3); }
   if(src.trait==='opportun' && !o.raw && (tgt.hp < tgt.maxHp*.5 || tgt.rooted || tgt.mark)) dmg = Math.round(dmg*1.25);
+  if(src.trait==='tirailleur' && !o.raw && manh(src.x,src.y,tgt.x,tgt.y) >= 4) dmg = Math.round(dmg*1.2);
   if(tgt.team==='hero' && !o.raw && ents.some(a=>a.alive && a!==tgt && a.team==='hero' && a.trait==='rempart' && manh(a.x,a.y,tgt.x,tgt.y)===1)) dmg = Math.max(1, Math.round(dmg*.85));
   if(tgt.dr) dmg = Math.max(1, Math.round(dmg*(1-tgt.dr)));
   if(tgt.flatRed && !o.raw) dmg = Math.max(1, dmg - tgt.flatRed);
@@ -1361,7 +1368,8 @@ const STAT_CHOICES = [
 const SPELL_POOL = {
   tank: ['push','pull','swap','guard','defi'],   // contrôle et protection
   prie: ['hymn','regen','roots','recall'],       // soutien, soins dans la durée, contrôle
-  lame: ['warcry','bleed','mark','riposte']      // dégâts dans la durée, préparation, contre-attaque
+  lame: ['warcry','bleed','mark','riposte'],     // dégâts dans la durée, préparation, contre-attaque
+  arc:  ['mark','roots','push','pull']           // préparation et contrôle à distance
 };
 function nextLevelStep(){
   const h = party.find(x=>x.pend>0);
@@ -1515,7 +1523,7 @@ function aiPlan(e){
       for(const [tx,ty] of cands){
         if(!canCast(e, sp, tx, ty, cx, cy)) continue;
         let val = 0;
-        if(sp.dmg){ const avg=(sp.dmg[0]+sp.dmg[1])/2; let hitT=false; for(const [ax,ay] of areaCells(sp,tx,ty)){ const o = (ax===e.x&&ay===e.y)?null:entAt(ax,ay); if(o && o.team!==e.team){ let v = avg + (1-o.hp/o.maxHp)*3 - Math.min(o.shield,avg)*.5; if(e.team==='hero' && o.kind==='hydra'){ if(sp.fx==='fire') v *= 1.6; else if(o.hp <= avg*e.dmgMul) v *= .15; } val += v; if(o===tauntBy) hitT=true; } } if(tauntBy && !hitT) val = 0; }
+        if(sp.dmg){ const avg=(sp.dmg[0]+sp.dmg[1])/2; let hitT=false; for(const [ax,ay] of areaCells(sp,tx,ty,cx,cy)){ const o = (ax===e.x&&ay===e.y)?null:entAt(ax,ay); if(o && o.team!==e.team){ let v = avg + (1-o.hp/o.maxHp)*3 - Math.min(o.shield,avg)*.5; if(e.team==='hero' && o.kind==='hydra'){ if(sp.fx==='fire') v *= 1.6; else if(o.hp <= avg*e.dmgMul) v *= .15; } val += v; if(o===tauntBy) hitT=true; } } if(tauntBy && !hitT) val = 0; }
         if(sp.heal){ const o = (tx===cx&&ty===cy) ? e : entAt(tx,ty); if(o) val += Math.min(o.maxHp-o.hp, (sp.heal[0]+sp.heal[1])/2) * 1.3; }
         if(sp.effect==='summon') val = mobs().length < 9 ? 14 : 0;
         if(e.team==='hero'){
@@ -1590,7 +1598,7 @@ function predictIntent(e){
     if(plan){
       const sp = plan.sp, d = plan.cost, dest = plan.path.length ? plan.path[plan.path.length-1] : [e.x,e.y];
       const n = sp.cd ? 1 : Math.max(1, Math.min(RULES.limits && sp.perTurn ? sp.perTurn : 3, Math.floor((e.en - d)/sp.cost)));
-      const cells = sp.target==='self' ? areaCells(sp, dest[0], dest[1]) : areaCells(sp, plan.tx, plan.ty);
+      const cells = sp.target==='self' ? areaCells(sp, dest[0], dest[1]) : areaCells(sp, plan.tx, plan.ty, dest[0], dest[1]);
       it = {kind: sp.effect==='summon' ? 'summon' : sp.heal ? 'heal' : 'attack', sp, path:plan.path, dest, tx:plan.tx, ty:plan.ty, cells, n};
       if(sp.dmg){
         const v = cells.map(([x,y])=>entAt(x,y)).filter(o=>o && o.team!==e.team);
@@ -2293,7 +2301,7 @@ const STANCES = {
   soutien:   {n:'Soutien',    i:'💚', d:'Soigne et protège en priorité, reste près des alliés blessés.', ai:'support'},
   prudent:   {n:'Prudent',    i:'🏹', d:'Attaque de loin et évite de finir au contact.', ai:'ranged'}
 };
-const DEFAULT_STANCE = {tank:'protecteur', prie:'soutien', lame:'agressif'};
+const DEFAULT_STANCE = {tank:'protecteur', prie:'soutien', lame:'agressif', arc:'prudent'};
 const TRAITS = {
   tenace:    {n:'Âme accrochée', d:'Une fois par expédition, reste à 1 PV au lieu de tomber.'},
   rempart:   {n:'Rempart', d:'Les alliés au contact de Brann subissent 15 % de dégâts en moins.'},
@@ -2301,7 +2309,8 @@ const TRAITS = {
   opportun:  {n:'Opportuniste', d:'+25 % de dégâts sur les cibles sous 50 % de PV, enracinées ou marquées.'},
   blindage:  {n:'Blindage réactif', d:'Chaque coup reçu lui donne 3 de bouclier (12 max) jusqu\'à son tour.'},
   nanobots:  {n:'Nuage de nanobots', d:'Au début de son tour, donne 3 de bouclier aux alliés à 2 cases (elle comprise).'},
-  surcadence:{n:'Surcadence', d:'Chaque ennemi abattu lui rend 2 ⚡.'}
+  surcadence:{n:'Surcadence', d:'Chaque ennemi abattu lui rend 2 ⚡.'},
+  tirailleur:{n:'Tirailleur', d:'+20 % de dégâts sur les cibles à 4 cases ou plus.'}
 };
 let autoplay = store.get('ombre_autoplay', false), fastAI = store.get('ombre_fast', false), autoShop = store.get('ombre_autoshop', false);
 function setHeroAI(h, stance){ h.controller = 'ai'; h.stance = stance || h.stance || DEFAULT_STANCE[h.kind]; h.ai = STANCES[h.stance].ai; }
@@ -2327,12 +2336,14 @@ $('#aiBtn').addEventListener('click', ()=>{ initAudio(); toggleAI(); });
 /* --- héros persistants : le héros unique et ses recrues --- */
 let runPersist = false;
 const RECRUITS = {
-  1: [ {rid:'r_brann', kind:'tank', name:'Brann', title:'Lancier du hameau', trait:'rempart', cost:{w_bois:4, w_eau:2}},
+  1: [ {rid:'r_brann', kind:'tank', name:'Brann', title:'Garde du hameau', trait:'rempart', cost:{w_bois:4, w_eau:2}},
        {rid:'r_ilya', kind:'prie', name:'Frère Ilya', title:'Moine errant', trait:'priere', cost:{w_fleur:4, w_eau:2}},
-       {rid:'r_vex', kind:'lame', name:'Vex', title:'Lame sans maître', trait:'opportun', cost:{w_champi:3, w_herbe:3}} ],
+       {rid:'r_vex', kind:'lame', name:'Vex', title:'Lance sans maître', trait:'opportun', cost:{w_champi:3, w_herbe:3}},
+       {rid:'r_lyra', kind:'arc', name:'Lyra', title:'Archère des bois', trait:'tirailleur', cost:{w_bois:3, w_fleur:3}} ],
   2: [ {rid:'r_k7', kind:'tank', name:'Unité K-7', emoji:'🤖', title:'Androïde de sécurité · an 2147', trait:'blindage', cost:{w_bois:6, w_eau:3}},
        {rid:'r_nyx', kind:'prie', name:'Docteure Nyx', emoji:'💉', title:'Technomédic · an 2147', trait:'nanobots', cost:{w_fleur:6, w_eau:3}},
-       {rid:'r_zero', kind:'lame', name:'Zéro', emoji:'🕶️', title:'Runner · an 2147', trait:'surcadence', cost:{w_champi:5, w_herbe:4}} ]
+       {rid:'r_zero', kind:'lame', name:'Zéro', emoji:'🕶️', title:'Runner · an 2147', trait:'surcadence', cost:{w_champi:5, w_herbe:4}},
+       {rid:'r_vega', kind:'arc', name:'Véga', emoji:'🎯', title:'Tireuse d\'élite · an 2147', trait:'tirailleur', cost:{w_bois:5, w_fleur:5}} ]
 };
 const AUTO_STATS = ['hp','dmg','hp','crit','dmg','res'];
 function ensureRoster(){
@@ -2672,11 +2683,11 @@ const TUTO_STEPS = [
   {t:'Votre <b>énergie ⚡</b> (en bas à gauche) sert à tout : <b>1 ⚡ par case</b> parcourue, et chaque sort coûte le nombre indiqué sur sa <b>pastille jaune</b>. Vous avez 8 ⚡ par tour, à dépenser comme vous voulez.', next:true, hl:'#res'},
   {t:'Déplacez-vous sur la case marquée <b>⭐</b> : cliquez dessus (sur mobile, touchez-la deux fois). Le coût s\'affiche au-dessus du chemin.', cell:TUTO_STAR, done:()=>hero.x===TUTO_STAR.x && hero.y===TUTO_STAR.y},
   {t:'Les monstres <b>annoncent leur prochain tour</b> ! Survolez (ou touchez) l\'<b>Ours 🐻</b> : sa bulle et ses pointillés montrent où il ira et qui il frappera.', mob:'bouf', next:true, done:()=>tuto.f.hoverBouf},
-  {t:'<b>Attaque à distance</b> : choisissez <b>🔥 Flèche ardente</b> (touche 2), puis cliquez sur le <b>Gobelin dynamiteur 🧨</b>. Les cases bleues montrent la portée. Il faut une <b>ligne de vue</b> dégagée (pas de rocher ni d\'arbre entre vous).', mob:'arch', hl:'.sp[data-i="1"]', done:()=>tuto.f.fire},
+  {t:'<b>Attaque à distance</b> : choisissez <b>🔥 Javelot ardent</b> (touche 2), puis cliquez sur le <b>Gobelin dynamiteur 🧨</b>. Les cases bleues montrent la portée. Il faut une <b>ligne de vue</b> dégagée (pas de rocher ni d\'arbre entre vous).', mob:'arch', hl:'.sp[data-i="1"]', done:()=>tuto.f.fire},
   {t:'Votre énergie est presque vide. <b>Terminez votre tour</b> (bouton « Fin du tour » ou touche E). L\'énergie non dépensée, jusqu\'à 2 ⚡, est gardée pour le tour suivant.', hl:'#end', done:()=>tuto.f.endturn},
   {t:'Les monstres jouent… regardez : ils font exactement ce que leurs bulles annonçaient.', done:()=>tuto.f.turn2},
-  {t:'<b>Corps à corps</b> : <b>⚔️ Entaille</b> (touche 1) frappe une case adjacente. Approchez-vous de l\'Ours si besoin, puis frappez-le.', mob:'bouf', hl:'.sp[data-i="0"]', done:()=>tuto.f.slash || !(tMob('bouf')||{}).alive},
-  {t:'L\'Ours est affaibli : un <b>💀</b> apparaît au-dessus des monstres sous 40 % de PV. <b>💀 Exécution</b> (touche 5) leur inflige ×2,5 dégâts et vous <b>rend 2 ⚡</b> si elle tue ! (Pas de 💀 ? Frappez encore avec Entaille.)', mob:'bouf', hl:'.sp[data-i="4"]', done:()=>!(tMob('bouf')||{}).alive},
+  {t:'<b>Corps à corps</b> : <b>🔱 Coup de lance</b> (touche 1) frappe une case adjacente, et l\'ennemi juste derrière. Approchez-vous de l\'Ours si besoin, puis frappez-le.', mob:'bouf', hl:'.sp[data-i="0"]', done:()=>tuto.f.slash || !(tMob('bouf')||{}).alive},
+  {t:'L\'Ours est affaibli : un <b>💀</b> apparaît au-dessus des monstres sous 40 % de PV. <b>💀 Exécution</b> (touche 5) leur inflige ×2,5 dégâts et vous <b>rend 2 ⚡</b> si elle tue ! (Pas de 💀 ? Frappez encore avec le Coup de lance.)', mob:'bouf', hl:'.sp[data-i="4"]', done:()=>!(tMob('bouf')||{}).alive},
   {t:'<b>Les objets</b> : la <b>🧪 Potion de soin</b> (bouton vert) rend 25 PV pour 1 ⚡. Buvez-la maintenant (cliquez le bouton, puis sur votre héros). Si vous n\'avez plus d\'énergie, finissez votre tour d\'abord.', hl:'.sp.cons', done:()=>tuto.f.potion},
   {t:'Dernière étape : <b>achevez le Gobelin dynamiteur</b> ! Astuce : survolez-le pour voir s\'il compte reculer, et gardez de l\'énergie pour le poursuivre.', mob:'arch', done:()=>!(tMob('arch')||{}).alive}
 ];
@@ -3697,7 +3708,7 @@ function drawHighlights2(){
       const ok = canCast(hero,sp,hover.x,hover.y);
       if(ok){
         previewCost = sp.cost;
-        const cc = (sp.target==='self'||sp.fx==='leap') ? areaCells(sp, sp.fx==='leap'?hover.x:hero.x, sp.fx==='leap'?hover.y:hero.y) : areaCells(sp,hover.x,hover.y);
+        const cc = (sp.target==='self'||sp.fx==='leap') ? areaCells(sp, sp.fx==='leap'?hover.x:hero.x, sp.fx==='leap'?hover.y:hero.y) : areaCells(sp,hover.x,hover.y,hero.x,hero.y);
         for(const [x,y] of cc) tileFill(x,y, sp.heal?'rgba(110,255,140,.38)':`rgba(255,80,60,${.35+.1*Math.sin(T*8)})`, sp.heal?'#9bffb0':'#ffb0a0');
         if(sp.dmg){ for(const [x,y] of cc){ const t=entAt(x,y); if(t && t.team==='mob'){ const c=chest(t); const ex = sp.execute && t.hp < t.maxHp*.4 ? 2.5 : 1, mk = t.mark ? 1.3 : 1, mul = (hero.dmgMul+(hero.buff||0))*ex*mk; const a=Math.round(sp.dmg[0]*mul), b=Math.round(sp.dmg[1]*mul); labels.push({x:c.x, y:c.y-TW*.62*t.size, t:`${ex>1?'💀 ':''}${a}–${b}${a>=t.hp?' ☠':''}`, c: ex>1 ? '#ffd85a' : '#ffb0a0', s:Math.max(11,TW*.2)}); } } }
       }

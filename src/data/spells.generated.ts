@@ -5,19 +5,20 @@ import type { SpellDef } from './types';
 export const SPELLS: Record<string, SpellDef> = {
   slash: {
     perTurn: 2,
-    name: "Entaille",
-    icon: "⚔️",
+    name: "Coup de lance",
+    icon: "🔱",
     cost: 3,
     minR: 1,
     maxR: 1,
     dmg: [12, 16],
+    area: { t: "pierce", r: 1 },
     fx: "slash",
     target: "cell",
-    desc: "Coup d'épée au corps à corps."
+    desc: "Coup de lance au contact qui transperce : touche aussi l'ennemi juste derrière (2 cases en ligne)."
   },
   fire: {
     perTurn: 2,
-    name: "Flèche ardente",
+    name: "Javelot ardent",
     icon: "🔥",
     cost: 5,
     minR: 2,
@@ -27,7 +28,7 @@ export const SPELLS: Record<string, SpellDef> = {
     dmg: [10, 14],
     fx: "fire",
     target: "cell",
-    desc: "Projectile enflammé à distance (ligne de vue requise)."
+    desc: "Lance un javelot enflammé à distance (ligne de vue requise). Le feu cautérise les têtes d'Hydre."
   },
   leap: {
     perTurn: 1,
@@ -45,8 +46,8 @@ export const SPELLS: Record<string, SpellDef> = {
   },
   quake: {
     perTurn: 1,
-    name: "Séisme",
-    icon: "🌋",
+    name: "Moulinet",
+    icon: "🌀",
     cost: 4,
     minR: 0,
     maxR: 0,
@@ -56,7 +57,7 @@ export const SPELLS: Record<string, SpellDef> = {
     area: { t: "circle", r: 2 },
     fx: "quake",
     target: "self",
-    desc: "Frappe le sol autour de vous (zone de 2) et vous soigne de 30 % des dégâts infligés. Recharge : 3 tours."
+    desc: "Fait tournoyer la lance autour de vous (zone de 2) et vous soigne de 30 % des dégâts infligés. Recharge : 3 tours."
   },
   exec: {
     perTurn: 1,
@@ -287,6 +288,64 @@ export const SPELLS: Record<string, SpellDef> = {
     fx: "slash",
     target: "enemy",
     desc: "Entaille profonde : la cible perd 5 PV au début de chacun de ses 3 prochains tours."
+  },
+  shoot: {
+    perTurn: 2,
+    name: "Tir à l'arc",
+    icon: "🏹",
+    cost: 3,
+    minR: 2,
+    maxR: 6,
+    los: true,
+    boost: true,
+    dmg: [9, 12],
+    fx: "arrow",
+    target: "cell",
+    desc: "Flèche à distance (ligne de vue requise)."
+  },
+  volley: {
+    perTurn: 1,
+    name: "Pluie de flèches",
+    icon: "🌧️",
+    cost: 4,
+    minR: 2,
+    maxR: 6,
+    boost: true,
+    cd: 2,
+    dmg: [6, 9],
+    area: { t: "circle", r: 1 },
+    fx: "arrow",
+    target: "cell",
+    desc: "Une volée qui retombe sur une zone (rayon 1), sans ligne de vue. Recharge : 2 tours."
+  },
+  flame: {
+    perTurn: 1,
+    name: "Flèche enflammée",
+    icon: "☄️",
+    cost: 4,
+    minR: 2,
+    maxR: 6,
+    los: true,
+    boost: true,
+    cd: 1,
+    dmg: [7, 10],
+    effect: "dot",
+    dot: [4, 2],
+    fx: "fire",
+    target: "enemy",
+    desc: "Enflamme la cible : 4 dégâts pendant 2 tours. Le feu cautérise les têtes d'Hydre. Recharge : 1 tour."
+  },
+  retreat: {
+    perTurn: 1,
+    name: "Repli",
+    icon: "🦘",
+    cost: 2,
+    minR: 1,
+    maxR: 3,
+    cd: 2,
+    fx: "leap",
+    target: "empty",
+    desc: "Bondit en arrière sur une case libre pour reprendre ses distances. Recharge : 2 tours."
   },
   mark: {
     perTurn: 1,
@@ -601,6 +660,7 @@ export const SPELLS: Record<string, SpellDef> = {
 export const SPELL_POOL: Record<string, string[]> = {
   tank: ["push", "pull", "swap", "guard", "defi"],
   prie: ["hymn", "regen", "roots", "recall"],
-  lame: ["warcry", "bleed", "mark", "riposte"]
+  lame: ["warcry", "bleed", "mark", "riposte"],
+  arc: ["mark", "roots", "push", "pull"]
 };
 

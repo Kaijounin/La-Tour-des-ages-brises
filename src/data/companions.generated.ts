@@ -14,7 +14,7 @@ export const STANCES: Record<string, StanceDef> = {
   prudent: { n: "Prudent", i: "🏹", d: "Attaque de loin et évite de finir au contact.", ai: "ranged" }
 };
 
-export const DEFAULT_STANCE: Record<string, string> = { tank: "protecteur", prie: "soutien", lame: "agressif" };
+export const DEFAULT_STANCE: Record<string, string> = { tank: "protecteur", prie: "soutien", lame: "agressif", arc: "prudent" };
 
 export const TRAITS: Record<string, TraitDef> = {
   tenace: { n: "Âme accrochée", d: "Une fois par expédition, reste à 1 PV au lieu de tomber." },
@@ -26,7 +26,8 @@ export const TRAITS: Record<string, TraitDef> = {
     n: "Nuage de nanobots",
     d: "Au début de son tour, donne 3 de bouclier aux alliés à 2 cases (elle comprise)."
   },
-  surcadence: { n: "Surcadence", d: "Chaque ennemi abattu lui rend 2 ⚡." }
+  surcadence: { n: "Surcadence", d: "Chaque ennemi abattu lui rend 2 ⚡." },
+  tirailleur: { n: "Tirailleur", d: "+20 % de dégâts sur les cibles à 4 cases ou plus." }
 };
 
 export const RECRUITS: Record<number, RecruitDef[]> = {
@@ -35,7 +36,7 @@ export const RECRUITS: Record<number, RecruitDef[]> = {
       rid: "r_brann",
       kind: "tank",
       name: "Brann",
-      title: "Lancier du hameau",
+      title: "Garde du hameau",
       trait: "rempart",
       cost: { w_bois: 4, w_eau: 2 }
     },
@@ -51,9 +52,17 @@ export const RECRUITS: Record<number, RecruitDef[]> = {
       rid: "r_vex",
       kind: "lame",
       name: "Vex",
-      title: "Lame sans maître",
+      title: "Lance sans maître",
       trait: "opportun",
       cost: { w_champi: 3, w_herbe: 3 }
+    },
+    {
+      rid: "r_lyra",
+      kind: "arc",
+      name: "Lyra",
+      title: "Archère des bois",
+      trait: "tirailleur",
+      cost: { w_bois: 3, w_fleur: 3 }
     }
   ],
   "2": [
@@ -83,6 +92,15 @@ export const RECRUITS: Record<number, RecruitDef[]> = {
       title: "Runner · an 2147",
       trait: "surcadence",
       cost: { w_champi: 5, w_herbe: 4 }
+    },
+    {
+      rid: "r_vega",
+      kind: "arc",
+      name: "Véga",
+      emoji: "🎯",
+      title: "Tireuse d'élite · an 2147",
+      trait: "tirailleur",
+      cost: { w_bois: 5, w_fleur: 5 }
     }
   ]
 };

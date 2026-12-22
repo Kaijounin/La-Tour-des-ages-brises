@@ -72,7 +72,7 @@ export class TitleScene extends Scene {
   private heroForm(name = '', pick: string | null = null) {
     showScreen(`<div class="voice"><p>Qui étais-tu ?</p></div>
       <input class="name" id="heroName" maxlength="16" placeholder="Ton nom" autocomplete="off" value="${esc(name)}">
-      <div class="cards" style="margin-top:14px">${['tank', 'prie', 'lame'].map(k => `<button class="card${pick === k ? ' on' : ''}" data-act="k:${k}" style="width:180px;text-align:center"><div class="ic">${KINDS[k].emoji}</div><b>${esc(KINDS[k].name)}</b></button>`).join('')}</div>
+      <div class="cards" style="margin-top:14px">${['tank', 'prie', 'lame', 'arc'].map(k => `<button class="card${pick === k ? ' on' : ''}" data-act="k:${k}" style="width:180px;text-align:center"><div class="ic">${KINDS[k].emoji}</div><b>${esc(KINDS[k].name)}</b></button>`).join('')}</div>
       <div class="row"><button class="btn" data-act="go" ${pick ? '' : 'disabled'}>Ouvrir les yeux</button></div>
       <p class="sub" style="font-size:13px">La personnalisation complète du héros viendra plus tard.</p>`,
     act => {
@@ -87,8 +87,8 @@ export class TitleScene extends Scene {
   /** Accès direct : la classe du héros (ou l'équipe de démonstration), puis le donjon. */
   private classPicker() {
     this.page = 'class';
-    const cards = ['tank', 'prie', 'lame'].map((k, i) => { const K = KINDS[k]; return `<button class="card" data-key data-act="c:${k}" style="width:230px"><div class="ic">${K.emoji}</div><b>${i + 1}. ${esc(K.name)}</b><small>${esc(K.cls ?? '')} — ${esc(K.desc ?? '')}</small><small>${K.spells.map(x => SPELLS[x].icon).join(' ')} · ❤ ${K.hp} PV · ⚡ ${K.en} par tour</small></button>`; }).join('');
-    showScreen(`<h1>Choisissez votre héros</h1><p class="sub">Un héros seul, niveau 1. Rien n'est sauvegardé, mais la partie compte dans les statistiques.</p><div class="cards">${cards}<button class="card" data-key data-act="c:team" style="width:230px"><div class="ic">👥</div><b>4. Équipe de démonstration</b><small>Kael (vous), Brann et Frère Ilya joués par l'IA.</small></button></div><div class="row"><button class="btn alt" data-back data-act="back">↩ Retour</button></div>`,
+    const cards = ['tank', 'prie', 'lame', 'arc'].map((k, i) => { const K = KINDS[k]; return `<button class="card" data-key data-act="c:${k}" style="width:230px"><div class="ic">${K.emoji}</div><b>${i + 1}. ${esc(K.name)}</b><small>${esc(K.cls ?? '')} — ${esc(K.desc ?? '')}</small><small>${K.spells.map(x => SPELLS[x].icon).join(' ')} · ❤ ${K.hp} PV · ⚡ ${K.en} par tour</small></button>`; }).join('');
+    showScreen(`<h1>Choisissez votre héros</h1><p class="sub">Un héros seul, niveau 1. Rien n'est sauvegardé, mais la partie compte dans les statistiques.</p><div class="cards">${cards}<button class="card" data-key data-act="c:team" style="width:230px"><div class="ic">👥</div><b>5. Équipe de démonstration</b><small>Kael (vous), Brann et Frère Ilya joués par l'IA.</small></button></div><div class="row"><button class="btn alt" data-back data-act="back">↩ Retour</button></div>`,
       act => { if (act === 'back') this.settings(); else this.dungeonPicker(act.slice(2)); });
   }
   private dungeonPicker(solo: string) {

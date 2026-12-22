@@ -4,20 +4,20 @@ import type { KindDef } from './types';
 
 export const KINDS: Record<string, KindDef> = {
   lame: {
-    name: "Guerrier",
+    name: "Lancier",
     cls: "Dégâts",
-    emoji: "🗡️",
+    emoji: "🔱",
     hp: 70,
     en: 8,
     pa: 5,
     pm: 3,
     spells: ["slash", "fire", "leap", "quake", "exec"],
-    desc: "Frappe fort au corps à corps et à distance. Fragile."
+    desc: "Sa lance transperce deux ennemis alignés ; frappe aussi à distance. Fragile."
   },
   tank: {
-    name: "Lancier",
+    name: "Guerrier",
     cls: "Tank",
-    emoji: "🔱",
+    emoji: "🛡️",
     hp: 105,
     en: 7,
     pa: 4,
@@ -36,6 +36,17 @@ export const KINDS: Record<string, KindDef> = {
     pm: 3,
     spells: ["smite", "cure", "bless", "aegis"],
     desc: "Soigne et pose des boucliers. Dégâts modestes."
+  },
+  arc: {
+    name: "Archer",
+    cls: "Distance",
+    emoji: "🏹",
+    hp: 60,
+    en: 8,
+    pa: 5,
+    pm: 3,
+    spells: ["shoot", "volley", "flame", "retreat"],
+    desc: "Tire de loin, enflamme et arrose des zones. Fragile au contact."
   },
   bouf: { name: "Ours des bois", emoji: "🐻", hp: 26, pa: 4, pm: 3, spells: ["bite"], ai: "melee", xp: 20 },
   arch: { name: "Gobelin dynamiteur", emoji: "🧨", hp: 18, pa: 5, pm: 2, spells: ["arrow"], ai: "ranged", xp: 22 },
@@ -222,7 +233,7 @@ export const KINDS: Record<string, KindDef> = {
     boss: true,
     xp: 60,
     size: 1.2,
-    info: "🔥 Une tête tranchée repousse en 2 tours (2 fois au plus), sauf si elle est achevée par le feu (Flèche ardente, Bombe). Immobile."
+    info: "🔥 Une tête tranchée repousse en 2 tours (2 fois au plus), sauf si elle est achevée par le feu (Javelot ardent, Flèche enflammée, Bombe). Immobile."
   }
 };
 

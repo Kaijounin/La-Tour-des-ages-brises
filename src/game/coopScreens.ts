@@ -8,7 +8,7 @@ import { esc, showScreen } from './ui';
 export type CoopTeam = [string, number][];
 export interface CoopStart { dungeon: string; coop: { team: CoopTeam; seed: number; bags: Record<number, Record<string, number>>; online: boolean } }
 
-const ORDER = ['tank', 'prie', 'lame'];
+const ORDER = ['tank', 'prie', 'lame', 'arc'];
 let team: CoopTeam = [['tank', 0], ['prie', 1], ['lame', 0]];
 const ownerOf = (k: string) => (team.find(t => t[0] === k) ?? [k, -1])[1];
 const setOwner = (k: string, o: number) => { team = ORDER.map(x => (x === k ? [x, o] : team.find(t => t[0] === x) ?? [x, -1]) as [string, number]).filter(t => t[1] >= 0); };

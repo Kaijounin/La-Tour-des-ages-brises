@@ -74,7 +74,7 @@ export function openBugReport(back: () => void) {
   const draw = (msg = '') => {
     showScreen(`<h1>🐞 Signaler un problème</h1><p class="sub">Décrivez ce qui s'est passé et ce que vous attendiez. L'appareil, la version et l'état de la partie sont joints automatiquement.</p>
       <div class="tabs">${CATS.map(([k, n]) => `<button data-act="c:${k}" class="${cat === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-      <textarea id="bugText" class="name" rows="5" style="width:100%;max-width:560px;text-align:left;font-size:15px" placeholder="Ex. : en salle 4, après avoir lancé Séisme, l'Ours est resté sur place et le jeu ne répondait plus.">${esc(text)}</textarea>
+      <textarea id="bugText" class="name" rows="5" style="width:100%;max-width:560px;text-align:left;font-size:15px" placeholder="Ex. : en salle 4, après avoir lancé Moulinet, l'Ours est resté sur place et le jeu ne répondait plus.">${esc(text)}</textarea>
       <div class="toggle${withGame ? ' on' : ''}" data-act="g" style="max-width:560px;margin:10px auto"><span><b>Joindre l'état de la partie</b><br><small style="opacity:.75">Permet de rejouer exactement la partie pour reproduire le bug.</small></span><span class="sw"></span></div>
       ${msg ? `<p class="sub"><b>${msg}</b></p>` : ''}
       <div class="row">${sender ? '<button class="btn" data-default data-act="send">📨 Envoyer</button>' : ''}<button class="btn ${sender ? 'alt' : ''}" data-act="copy">📋 Copier</button>${'share' in navigator ? '<button class="btn alt" data-act="share">📤 Partager</button>' : ''}<button class="btn alt" data-act="dl">💾 Télécharger</button><button class="btn alt" data-act="gh">🐙 Ticket GitHub</button><button class="btn alt" data-back data-act="back">↩ Retour</button></div>`,

@@ -40,7 +40,7 @@ describe('profil persistant', () => {
     Object.assign(p.res, { w_bois: 50, w_eau: 50, w_fleur: 50, w_champi: 50, w_herbe: 50 });
     p.roster[0].lvl = 7;
     for (const x of RECRUITS[1]) expect(C.recruit(p, x.rid)).toBe(true);
-    expect(p.roster.length).toBe(4);
+    expect(p.roster.length).toBe(RECRUITS[1].length + 1);
     expect(p.team.length).toBe(3);
     expect(p.roster[1].lvl).toBe(6);
     expect(p.roster[1].picks.length).toBe(5);

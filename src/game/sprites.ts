@@ -24,7 +24,7 @@ export const BUILDINGS: Record<string, { w: number; h: number }> = { ...(tsManif
 export const PLACE_BUILDING: Record<string, string> = { ...PLACE_DEFAULT };
 const KIND_TS: Record<string, string> = {
   lame: 'warrior_blue', tank: 'warrior_yellow', prie: 'pawn_blue',
-  bouf: 'sheep', arch: 'tnt_red', sham: 'torch_red'
+  bouf: 'sheep', arch: 'tnt_red', sham: 'torch_red', arc: 'archer_blue'
 };
 /** Projectiles dessinés (images privées) : planche, et quel sort lance lequel. Absents : on garde les petits points colorés. */
 export interface ProjSheet { w: number; h: number; n: number; fps: number; scale: number }

@@ -43,6 +43,7 @@ export function damage(ctx: CombatCtx, src: Entity, tgt: Entity, base: number, o
   if (crit) dmg = Math.round(dmg * (1.5 + (src.critMul || 0)));
   if (tgt.mark && !o.redirect) dmg = Math.round(dmg * 1.3);
   if (src.trait === 'opportun' && !o.raw && (tgt.hp < tgt.maxHp * 0.5 || tgt.rooted || tgt.mark)) dmg = Math.round(dmg * 1.25);
+  if (src.trait === 'tirailleur' && !o.raw && manh(src.x, src.y, tgt.x, tgt.y) >= 4) dmg = Math.round(dmg * 1.2);
   if (tgt.team === 'hero' && !o.raw && ents.some(a => a.alive && a !== tgt && a.team === 'hero' && a.trait === 'rempart' && manh(a.x, a.y, tgt.x, tgt.y) === 1))
     dmg = Math.max(1, Math.round(dmg * 0.85));
   if (tgt.dr) dmg = Math.max(1, Math.round(dmg * (1 - tgt.dr)));
