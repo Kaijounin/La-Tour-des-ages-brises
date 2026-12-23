@@ -17,6 +17,8 @@ export interface Entity {
   controller: 'human' | 'ai'; ai?: 'melee' | 'ranged' | 'support';
   /** Joué par l'IA à la place du joueur : le combat s'arrête avant chacun de ses tours (voir Battle.advance). */
   watch?: boolean;
+  /** Réglage d'IA du héros (bouton en combat) : non, combat seulement, ou combat + améliorations de niveau. */
+  ia?: 'non' | 'combat' | 'tout';
   x: number; y: number;
   hp: number; maxHp: number;
   /** Énergie ⚡ : réserve unique (déplacement + sorts). */

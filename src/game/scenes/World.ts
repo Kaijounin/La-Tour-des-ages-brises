@@ -485,9 +485,8 @@ export class WorldScene extends Scene {
       const K = KINDS[b.kind], inTeam = p.team.includes(b.rid);
       const known = [...K.spells, ...b.picks.filter(x => SPELLS[x])].map(x => SPELLS[x].icon).join('');
       const tr = b.trait ? TRAITS[b.trait] : null, st = STANCES[b.stance || DEFAULT_STANCE[b.kind]];
-      const ctrl = b.ctrl ?? (b.hero ? 'human' : 'ai');
       return `<div class="item"><span style="font-size:28px">${b.emoji ?? K.emoji}</span><span class="grow"><b>${esc(b.name)} · niv. ${b.lvl}</b><small>${esc(b.title ?? '')} · ${esc(K.name)}</small>${tr ? `<small style="color:#d6ffb0">✦ ${esc(tr.n)} : ${esc(tr.d)}</small>` : ''}<small>${known} · ${b.equip.map(i => i.i).join(' ') || 'sans équipement'}</small></span>
-        <span style="display:grid;gap:4px">${b.hero ? '' : `<button class="btn alt" data-act="ctl:${b.rid}">${ctrl === 'ai' ? '🤖 IA' : '🎮 Vous'}</button><button class="btn alt" data-act="stn:${b.rid}" title="${esc(st.d)}">${st.i} ${esc(st.n)}</button>`}
+        <span style="display:grid;gap:4px">${b.hero ? '' : `<button class="btn alt" data-act="stn:${b.rid}" title="${esc(st.d)}">${st.i} ${esc(st.n)}</button>`}
         <button class="btn${inTeam ? '' : ' alt'}" data-act="tm:${b.rid}" ${b.hero ? 'disabled' : ''}>${inTeam ? '✔ Dans l\'équipe' : 'Emmener'}</button></span></div>`;
     };
     const offers = C.recruitOffers(p), lv = C.recruitLevel(p);
@@ -501,7 +500,6 @@ export class WorldScene extends Scene {
       const [a, id] = act.split(':');
       if (a === 'tm') C.toggleTeam(p, id);
       if (a === 'stn') C.cycleStance(p, id);
-      if (a === 'ctl') C.toggleCtrl(p, id);
       if (a === 'rc' && C.recruit(p, id)) { const b = C.rosterGet(p, id)!; this.float(this.me.x, this.me.y, `${b.emoji ?? KINDS[b.kind].emoji} ${b.name} vous rejoint !`, '#d6ffb0'); }
       saveProfile(p); this.barracks();
     });

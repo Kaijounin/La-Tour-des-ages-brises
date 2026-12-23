@@ -16,7 +16,9 @@ export const PROFILE_VERSION = 1;
 /** Un héros conservé entre les expéditions. */
 export interface Build {
   rid: string; hero?: boolean; kind: string; name: string; emoji?: string; title?: string;
-  trait?: string | null; stance?: string; ctrl?: 'ai' | 'human';
+  trait?: string | null; stance?: string;
+  /** Ancien réglage IA/Vous de la Caserne (remplacé par `ia`). */ ctrl?: 'ai' | 'human';
+  /** IA du héros, réglée en combat : non, combat, ou combat + améliorations. */ ia?: IaMode;
   lvl: number; xp: number; pend: number; picks: string[]; equip: ItemInstance[];
 }
 
@@ -59,7 +61,7 @@ export function emptyProfile(): Profile {
 export function newProfile(name: string, kind: string): Profile {
   const p = emptyProfile();
   p.started = true;
-  p.roster = [{ rid: 'hero', hero: true, kind, name: name.trim().slice(0, 16) || 'Sans-Nom', title: 'Âme égarée', trait: 'tenace', ctrl: 'human', lvl: 1, xp: 0, pend: 0, picks: [], equip: [] }];
+  p.roster = [{ rid: 'hero', hero: true, kind, name: name.trim().slice(0, 16) || 'Sans-Nom', title: 'Âme égarée', trait: 'tenace', ia: 'non', lvl: 1, xp: 0, pend: 0, picks: [], equip: [] }];
   p.team = ['hero'];
   return p;
 }
@@ -104,8 +106,8 @@ export function heroFromBuild(f: EntityFactory, b: Build): Entity {
   const scratch = newArmory();
   for (const it of b.equip || []) equip(scratch, h, structuredClone(it));
   h.hp = h.maxHp;
-  const ai = (b.ctrl ?? (b.hero ? 'human' : 'ai')) === 'ai';
-  if (ai) {
+  h.ia = iaOf(b);
+  if (h.ia !== 'non') {
     h.controller = 'ai';
     h.stance = b.stance || DEFAULT_STANCE[b.kind] || 'agressif';
     h.ai = STANCES[h.stance].ai;
@@ -156,7 +158,7 @@ export function recruit(p: Profile, rid: string): boolean {
   if (!r || !canAfford(p.res, r.cost)) return false;
   for (const [k, v] of Object.entries(r.cost)) p.res[k] -= v;
   const lv = recruitLevel(p);
-  p.roster.push({ rid: r.rid, kind: r.kind, name: r.name, emoji: r.emoji, title: r.title, trait: r.trait, stance: DEFAULT_STANCE[r.kind], ctrl: 'ai', lvl: lv, xp: 0, pend: 0, picks: autoPicks(r.kind, lv), equip: [] });
+  p.roster.push({ rid: r.rid, kind: r.kind, name: r.name, emoji: r.emoji, title: r.title, trait: r.trait, stance: DEFAULT_STANCE[r.kind], ia: 'tout', lvl: lv, xp: 0, pend: 0, picks: autoPicks(r.kind, lv), equip: [] });
   if (p.team.length < TEAM_MAX) p.team.push(r.rid);
   return true;
 }
@@ -176,10 +178,11 @@ export function cycleStance(p: Profile, rid: string) {
   b.stance = ks[(ks.indexOf(b.stance || DEFAULT_STANCE[b.kind]) + 1) % ks.length];
 }
 
-export function toggleCtrl(p: Profile, rid: string) {
-  const b = rosterGet(p, rid); if (!b) return;
-  b.ctrl = (b.ctrl ?? (b.hero ? 'human' : 'ai')) === 'ai' ? 'human' : 'ai';
-}
+export type IaMode = 'non' | 'combat' | 'tout';
+export const IA_MODES: IaMode[] = ['non', 'combat', 'tout'];
+/** Réglage d'IA d'un héros (anciens profils : réglage IA/Vous de la Caserne ; un compagnon IA choisissait aussi ses améliorations). */
+export const iaOf = (b: Build): IaMode => b.ia ?? ((b.ctrl ?? (b.hero ? 'human' : 'ai')) === 'ai' ? 'tout' : 'non');
+export function setIa(p: Profile, rid: string, mode: IaMode) { const b = rosterGet(p, rid); if (b) { b.ia = mode; delete b.ctrl; } }
 
 // ------------------------------------------------------------ monde extérieur
 

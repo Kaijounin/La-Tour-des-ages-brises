@@ -15,8 +15,6 @@ export function wipeProfile() { current = null; store.set(KEY, null); }
 
 /** Réglages (mode test). */
 export const settings = {
-  get autoHero() { return store.get('tour_autohero') === '1'; },
-  set autoHero(v: boolean) { store.set('tour_autohero', v ? '1' : '0'); },
   get fast() { return store.get('tour_fast') === '1'; },
   set fast(v: boolean) { store.set('tour_fast', v ? '1' : '0'); },
   /** Vue du plateau : de dessus (Tiny Swords) ou isométrique. */

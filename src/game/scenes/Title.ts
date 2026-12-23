@@ -105,7 +105,6 @@ export class TitleScene extends Scene {
     const p = profile();
     showScreen(`<h1>⚙️ Paramètres</h1><div class="list">
       <h3>Mode test</h3>
-      ${row('autoHero', settings.autoHero, '🤖 L\'IA joue aussi votre héros', 'Aussi en jeu avec la touche P.')}
       ${row('fast', settings.fast, '⏩ Animations ×2,5', 'Aussi en jeu avec la touche V.')}
       <div class="item"><span class="grow"><b>🗺️ Vue du plateau</b><small>De dessus (nouveaux graphismes Tiny Swords) ou isométrique (l'ancienne vue).</small></span><span class="tabs" style="margin:0">${(['top', 'iso'] as const).map(v => `<button class="${settings.view === v ? 'on' : ''}" data-act="view:${v}">${v === 'top' ? 'De dessus' : 'Isométrique'}</button>`).join('')}</span></div>
       <div class="item"><span class="grow"><b>✨ Effets d'ambiance</b><small>Brume et particules animées. « Auto » les coupe si l'appareil a du mal à suivre.</small></span><span class="tabs" style="margin:0">${(['auto', 'on', 'off'] as const).map(v => `<button class="${settings.fx === v ? 'on' : ''}" data-act="fx:${v}">${v === 'auto' ? 'Auto' : v === 'on' ? 'Oui' : 'Non'}</button>`).join('')}</span></div>
@@ -126,7 +125,6 @@ export class TitleScene extends Scene {
       if (act === 'back') { this.home(); return; }
       if (act === 'update') { updateNow(); return; }
       if (act === 'checkver') { checkVersion().then(() => { if (this.page === 'settings') this.settings(); }); return; }
-      if (act === 'autoHero') settings.autoHero = !settings.autoHero;
       if (act === 'fast') settings.fast = !settings.fast;
       if (act.startsWith('fx:')) { settings.fx = act.slice(3) as 'auto'; applyFx(); }
       if (act.startsWith('view:')) { settings.view = act.slice(5) as 'top'; setProjection(settings.view); }
