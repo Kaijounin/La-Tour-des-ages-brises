@@ -713,8 +713,8 @@ const KINDS = {
   spider:{name:'Araignée des bois', emoji:'🕷️', hp:20, ini:13, pa:4, pm:4, spells:['fang'], ai:'melee', xp:20, draw:'leech', info:'🕷️ Rapide. Sa morsure empoisonne (3 dégâts pendant 2 tours).'},
   golem:{name:'Golem ancien', emoji:'🗿', hp:95, ini:4, pa:7, pm:2, spells:['stomp','smash'], ai:'melee', size:1.35, boss:true, xp:120},
   w_golem:{name:'Gardien · forme de Golem', emoji:'🗿', hp:150, ini:4, pa:7, pm:2, spells:['stomp','smash'], ai:'melee', size:1.6, boss:true, xp:150, draw:'golem', next:'w_toad', info:'🌀 Première forme du Gardien des Âges. À sa chute, il renaît en Troll.'},
-  w_toad:{name:'Gardien · forme de Troll', emoji:'🧌', hp:140, ini:5, pa:6, pm:2, spells:['tongue','belly'], ai:'melee', size:1.6, boss:true, xp:150, draw:'toad', next:'w_hydra', summon:['tadpole','tadpole'], info:'🌀 Deuxième forme : vous attire à lui et appelle des moustiques. À sa chute, il renaît en Hydre.'},
-  w_hydra:{name:'Gardien · forme d\'Hydre', emoji:'🐍', hp:130, ini:6, pa:7, pm:1, spells:['hbite','hspit'], ai:'ranged', size:1.5, boss:true, xp:200, draw:'hydra', summon:['leech','leech'], info:'🌀 Dernière forme : crache de l\'acide de loin. Abattez-la pour briser le Gardien.'},
+  w_toad:{name:'Gardien · forme de Troll', emoji:'🧌', hp:140, ini:5, pa:6, pm:2, spells:['tongue','belly'], ai:'melee', size:1.6, boss:true, xp:150, draw:'toad', next:'w_turtle', summon:['tadpole','tadpole'], info:'🌀 Deuxième forme : vous attire à lui et appelle des moustiques. À sa chute, il renaît en Tortue.'},
+  w_turtle:{name:'Gardien · forme de Tortue', emoji:'🐢', hp:130, ini:5, pa:6, pm:2, spells:['tbite','hspit'], ai:'melee', size:1.6, boss:true, xp:200, shell:.2, draw:'toad', summon:['leech','leech'], info:'🌀 Dernière forme : une carapace (bouclier de 20 % de ses PV) que tous les coups usent, reformée 2 tours après avoir été brisée ; le feu la brise d\'un coup. Abattez-la pour briser le Gardien.'},
   golem2:{name:'Golem primordial', emoji:'🗿', hp:160, ini:4, pa:8, pm:2, spells:['stomp','smash'], ai:'melee', size:1.6, boss:true, xp:250, draw:'golem'},
   // --- Marais Putride ---
   toad:  {name:'Poisson-bombe', emoji:'🐡', hp:22, ini:9, pa:4, pm:3, spells:['lick'], ai:'melee', xp:18, explode:{r:1, dmg:[10,14]}, info:'💥 Explose à sa mort : 10–14 dégâts à tous les combattants adjacents, alliés compris.'},
@@ -868,7 +868,7 @@ const DUNGEONS = {
     mobs:['bouf','arch','sham','gnome','spider'], boss:'Golem ancien (salle 5) · Golem primordial (salle 10)',
     theme:{gH:88, gS:44, gL:33, bg:['#1c3a3a','#0d1f24','#050b0e'], fly:'230,255,140', tree:'oak', water:198, skirt:25}},
   gardien: {name:'Antre du Gardien', icon:'🌀', stars:3, rooms:1, hidden:true, res:['laine','plume','herbe','pierre','cristal'],
-    desc:'Le Gardien des Âges retient le passage vers l\'étage suivant. Il prend tour à tour la forme des boss de l\'étage.', rule:'🌀 Trois formes à abattre : Golem, Troll, Hydre. Ses PV augmentent avec le nombre de héros. ⭐ Vos héros gardent leurs niveaux. ✨ En coop : Écho d\'âme, les héros entrent au niveau 5.',
+    desc:'Le Gardien des Âges retient le passage vers l\'étage suivant. Il prend tour à tour la forme des boss de l\'étage.', rule:'🌀 Trois formes à abattre : Golem, Troll, Tortue. Ses PV augmentent avec le nombre de héros. ⭐ Vos héros gardent leurs niveaux. ✨ En coop : Écho d\'âme, les héros entrent au niveau 5.',
     mobs:[], boss:'Gardien des Âges (3 formes)',
     theme:{gH:268, gS:22, gL:24, bg:['#22163a','#0e0a1e','#040308'], fly:'200,160,255', tree:'dead', water:260, skirt:268}},
   neo: {name:'Néo-Ombre', icon:'🌃', stars:0, rooms:1, hidden:true, res:['laine','plume','herbe','pierre','cristal'], desc:'', rule:'', mobs:[], boss:'—',
@@ -2591,13 +2591,14 @@ function soulEcho(h){
 function wardenMorph(e){
   const nk = KINDS[e.kind].next, K = KINDS[nk];
   const n = makeEnt(nk, e.x, e.y, 'mob', 1); n.hp = n.maxHp = Math.round(K.hp*wardenScale());
+  if(K.shell){ n.shield = Math.round(n.maxHp*K.shell); n.shieldBy = 0; n.shellT = 0; }
   n.oy = -TW*3; n.alpha = 1; ents.push(n); order.push(n);
   tweenVal(n, 'oy', 0, 420).then(()=>{ const p=iso(n.x,n.y); dust(p.x,p.y,16); shake(16); sfx.quake(); });
   for(const k of (K.summon||[])){
     const spots = gshuffle(walkCells((x,y)=>manh(x,y,e.x,e.y)<=3)); const s = spots[0];
     if(s){ const m = makeEnt(k, s.x, s.y, 'mob', 2); ents.push(m); order.push(m); }
   }
-  banner(`🌀 Le Gardien prend la forme ${nk==='w_toad' ? 'du Troll' : 'de l\'Hydre'} !`);
+  banner(`🌀 Le Gardien prend la forme ${nk==='w_toad' ? 'du Troll' : 'de la Tortue'} !`);
   const c = chest(e); fx.push({type:'ring', x:c.x, y:c.y+TW*.3, r0:5, r1:TW*3, life:0, max:.7, col:'#c9a0ff'});
   updateTimeline();
 }

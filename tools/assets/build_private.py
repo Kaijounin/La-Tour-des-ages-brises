@@ -73,7 +73,7 @@ if ENEMY:
     }
     for k, (size, anims, sc) in enemies.items(): unit(k, size, anims, sc, units)
     enemy_kinds = {'golem': 'golem', 'golem2': 'golem', 'w_golem': 'golem', 'toadking': 'troll', 'w_toad': 'troll',
-                   'toad': 'bombfish', 'tadpole': 'bee', 'leech': 'lizard', 'witch': 'hexshaman', 'hydra': 'snake', 'w_hydra': 'snake',
+                   'toad': 'bombfish', 'tadpole': 'bee', 'leech': 'lizard', 'witch': 'hexshaman', 'hydra': 'snake', 'w_turtle': 'turtle',
                    'gnome': 'gnome', 'spider': 'spider', 'shark': 'shark', 'gnoll': 'gnoll', 'bouf': 'bear', 'turtle': 'turtle'}
     # projectiles et explosions des sorts (planche horizontale, cases carrées, sans recadrage)
     os.makedirs(os.path.join(DEST, 'proj'), exist_ok=True)

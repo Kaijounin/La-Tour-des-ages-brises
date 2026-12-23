@@ -14,7 +14,7 @@ export const TILE_KEYS = manifest.tiles as string[];
 const KIND_SPRITE: Record<string, string> = {
   lame: 'fighter', tank: 'guardian', prie: 'cleric',
   bouf: 'minotaur', arch: 'gob_archer', sham: 'gob_shaman', gnome: 'gob_archer', spider: 'leech',
-  shark: 'zombie', gnoll: 'skeleton_archer', tadpole: 'slime', leech: 'leech', witch: 'witch', hydra: 'wyvern', w_hydra: 'wyvern', turtle: 'leech'
+  shark: 'zombie', gnoll: 'skeleton_archer', tadpole: 'slime', leech: 'leech', witch: 'witch', hydra: 'wyvern', w_turtle: 'leech', turtle: 'leech'
 };
 /** Vue de dessus : personnages Tiny Swords (Pixel Frog). Ceux qui manquent gardent leur image isométrique. */
 export interface TsSheet { w: number; h: number; n: number; foot: number; top: number; scale: number; anims: Record<string, [number, number, number, boolean]> }

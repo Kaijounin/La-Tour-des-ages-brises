@@ -53,7 +53,7 @@ export const DUNGEONS: Record<string, DungeonDef> = {
     hidden: true,
     res: ["laine", "plume", "herbe", "pierre", "cristal"],
     desc: "Le Gardien des Âges retient le passage vers l'étage suivant. Il prend tour à tour la forme des boss de l'étage.",
-    rule: "🌀 Trois formes à abattre : Golem, Troll, Hydre. Ses PV augmentent avec le nombre de héros. ⭐ Vos héros gardent leurs niveaux. ✨ En coop : Écho d'âme, les héros entrent au niveau 5.",
+    rule: "🌀 Trois formes à abattre : Golem, Troll, Tortue. Ses PV augmentent avec le nombre de héros. ⭐ Vos héros gardent leurs niveaux. ✨ En coop : Écho d'âme, les héros entrent au niveau 5.",
     mobs: [],
     boss: "Gardien des Âges (3 formes)",
     theme: {

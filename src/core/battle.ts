@@ -273,6 +273,7 @@ export class Battle {
     const nk = KINDS[e.kind].next!, K = KINDS[nk];
     const n = makeEntity(this.factory, nk, e.x, e.y, 'mob', 1);
     n.hp = n.maxHp = Math.round(K.hp * this.wardenScale());
+    if (K.shell) { n.shield = Math.round(n.maxHp * K.shell); n.shieldBy = 0; n.shellT = 0; }
     this.ents.push(n); this.order.push(n);
     for (const k of K.summon || []) {
       const s = this.rng.shuffle(this.walkCells((x, y) => manh(x, y, e.x, e.y) <= 3))[0];

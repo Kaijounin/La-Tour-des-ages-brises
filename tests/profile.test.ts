@@ -238,3 +238,18 @@ describe('règles du 23/12 : ligne de vue, Œil de faucon, Tortue géante', () =
     expect(C.waveComp(new C.Rng(1), 'marais', 10, 10, false)).not.toContain('hydra');
   });
 });
+
+describe('Gardien : dernière forme en Tortue', () => {
+  it('le Troll renaît en Tortue, carapace comprise', () => {
+    expect(KINDS.w_toad.next).toBe('w_turtle');
+    expect(KINDS.w_turtle.shell).toBeGreaterThan(0);
+    const f = C.newFactory(), b = { cols: 8, rows: 8, grid: Array.from({ length: 8 }, () => Array.from({ length: 8 }, () => ({ t: 'g' }))), ents: [] as C.Entity[] } as unknown as C.Board;
+    const t = C.makeEntity(f, 'w_toad', 4, 4, 'mob'), h = C.makeEntity(f, 'lame', 3, 4, 'hero');
+    b.ents.push(t, h);
+    const bt = new C.Battle({ board: b, rng: new C.Rng(2), factory: f, party: [h], wave: 1, order: [h, t] });
+    bt.damage(h, t, 9999, { raw: true });
+    const n = b.ents.find(e => e.kind === 'w_turtle')!;
+    expect(n).toBeTruthy();
+    expect(n.shield).toBe(Math.round(n.maxHp * KINDS.w_turtle.shell!));
+  });
+});

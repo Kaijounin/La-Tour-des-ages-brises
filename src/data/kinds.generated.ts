@@ -143,25 +143,26 @@ export const KINDS: Record<string, KindDef> = {
     boss: true,
     xp: 150,
     draw: "toad",
-    next: "w_hydra",
+    next: "w_turtle",
     summon: ["tadpole", "tadpole"],
-    info: "🌀 Deuxième forme : vous attire à lui et appelle des moustiques. À sa chute, il renaît en Hydre."
+    info: "🌀 Deuxième forme : vous attire à lui et appelle des moustiques. À sa chute, il renaît en Tortue."
   },
-  w_hydra: {
-    name: "Gardien · forme d'Hydre",
-    emoji: "🐍",
+  w_turtle: {
+    name: "Gardien · forme de Tortue",
+    emoji: "🐢",
     hp: 130,
-    ini: 6,
-    pa: 7,
-    pm: 1,
-    spells: ["hbite", "hspit"],
-    ai: "ranged",
-    size: 1.5,
+    ini: 5,
+    pa: 6,
+    pm: 2,
+    spells: ["tbite", "hspit"],
+    ai: "melee",
+    size: 1.6,
     boss: true,
     xp: 200,
-    draw: "hydra",
+    shell: 0.2,
+    draw: "toad",
     summon: ["leech", "leech"],
-    info: "🌀 Dernière forme : crache de l'acide de loin. Abattez-la pour briser le Gardien."
+    info: "🌀 Dernière forme : une carapace (bouclier de 20 % de ses PV) que tous les coups usent, reformée 2 tours après avoir été brisée ; le feu la brise d'un coup. Abattez-la pour briser le Gardien."
   },
   golem2: {
     name: "Golem primordial",
