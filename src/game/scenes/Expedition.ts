@@ -204,25 +204,47 @@ export class ExpeditionScene extends Scene {
   private applyAuto(team: Entity[]) {
     team.forEach((h, i) => { h.watch = true; this.setIa(h, h.ia ?? (h.controller === 'ai' ? 'tout' : i === 0 ? 'non' : 'tout')); });
   }
-  static readonly IA_LABEL = { non: '🎮 IA : non', combat: '🤖 IA : combat', tout: '🤖 IA : combat + niv.' } as const;
   static readonly IA_TIP = { non: 'Vous jouez ce héros', combat: 'L\'IA joue ses tours ; vous choisissez ses améliorations', tout: 'L\'IA joue ses tours et choisit ses améliorations (selon sa posture)' } as const;
-  /** Héros dont on peut régler l'IA maintenant : celui dont c'est le tour. */
-  private iaTarget() { const c = this.battle?.cur; return this.exp.phase === 'battle' && c && c.team === 'hero' && c.alive && !this.coop ? c : null; }
-  private iaBtn() { const h = this.iaTarget(), m = h?.ia ?? 'non'; return h ? `<button class="cb ai" data-ai title="${ExpeditionScene.IA_TIP[m]} · touche P">${ExpeditionScene.IA_LABEL[m]}</button>` : ''; }
+  /** Le bouton 🤖 est proposé pendant les combats (hors coop). */
+  private iaBtn() {
+    if (this.exp.phase !== 'battle' || this.coop || !this.battle) return '';
+    return `<button class="cb ai" data-ai title="Régler l'IA de chaque héros (le combat se met en pause) · touche P">🤖 IA</button>`;
+  }
 
-  /** Bouton 🤖 : fait défiler le réglage du héros dont c'est le tour (non → combat → combat + améliorations), retenu pour la suite. */
+  /** Bouton 🤖 : met le combat en pause et affiche tous les héros, chacun avec ses trois réglages. */
   private toggleAuto() {
     if (this.coop) { this.notice('En coop, chacun joue ses héros.'); return; }
-    const h = this.iaTarget(); if (!h) return;
-    const order = ['non', 'combat', 'tout'] as const, mode = order[(order.indexOf(h.ia ?? 'non') + 1) % 3];
-    this.setIa(h, mode);
-    if (this.persistent && h.rid) { const p = profile(); C.setIa(p, h.rid, mode); saveProfile(p); }
-    this.float(this.scale.width / 2, 110, `${h.emoji} ${h.name} · ${mode === 'non' ? '🎮 vous le jouez' : mode === 'combat' ? '🤖 IA en combat' : '🤖 IA en combat et aux niveaux'}`, '#ffe9a8', 20);
-    if (mode !== 'non') this.selectSpell(null);
-    this.actLog.push({ t: 'ia-heros', on: mode, w: this.exp.wave, tour: h.name });
-    this.kick();
-    this.refreshBar();
-    if (screenOpen() && this.exp.phase === 'levelup') this.renderPhase();
+    if (!this.iaBtn()) return;
+    this.paused = true;
+    this.renderIa();
+  }
+  private renderIa() {
+    const T = { non: '🎮 Non', combat: '🤖 Combat', tout: '🤖 Combat + niv.' }, order = ['non', 'combat', 'tout'] as const;
+    const rows = this.exp.party.map((h, i) => {
+      const m = h.ia ?? 'non', cur = this.battle?.cur === h ? ' · <i>son tour</i>' : '';
+      return `<div class="item" style="flex-wrap:wrap"><span>${h.emoji}</span><span class="grow"><b>${esc(h.name)}</b>${h.alive ? '' : ' 💀'}${cur}<small>${ExpeditionScene.IA_TIP[m]}</small></span>
+        <div class="tabs" style="flex-basis:100%;margin:4px 0 0;flex-wrap:nowrap">${order.map(o => `<button class="${o === m ? 'on' : ''}" data-act="ia:${i}:${o}">${T[o]}</button>`).join('')}</div></div>`;
+    }).join('');
+    showScreen(`<h1>🤖 IA des héros</h1><p class="sub">Le combat est en pause. Choisissez qui joue chaque héros ; le réglage est retenu pour la suite.</p><div class="list">${rows}</div>
+      <div class="row"><button class="btn" data-default data-back data-act="resume">▶ Reprendre</button></div>`, act => {
+      const [a, i, mode] = act.split(':');
+      if (a === 'ia') {
+        const h = this.exp.party[+i]; if (!h) return;
+        const m = mode as 'non' | 'combat' | 'tout';
+        this.setIa(h, m);
+        if (this.persistent && h.rid) { const p = profile(); C.setIa(p, h.rid, m); saveProfile(p); }
+        if (m !== 'non' && this.battle?.cur === h) this.selectSpell(null);
+        this.actLog.push({ t: 'ia-heros', on: m, w: this.exp.wave, tour: h.name });
+        this.renderIa(); return;
+      }
+      this.resumeCombat();
+    });
+  }
+  /** Fin d'une pause : on relâche les animations, puis le moteur (via afterAnimations). */
+  private resumeCombat() {
+    this.paused = false;
+    hideScreen(); this.refreshBar();
+    this.play();
   }
 
   /**
@@ -231,7 +253,7 @@ export class ExpeditionScene extends Scene {
    */
   private kick() {
     const b = this.battle;
-    if (this.online || !b || this.exp.phase !== 'battle' || b.result !== 'play' || b.waitingHuman()) return;
+    if (this.paused || this.online || !b || this.exp.phase !== 'battle' || b.result !== 'play' || b.waitingHuman()) return;
     b.advance(); this.exp.afterBattleStep(); this.play();
   }
 
@@ -309,7 +331,7 @@ export class ExpeditionScene extends Scene {
   // ------------------------------------------------------------ rejeu des événements
 
   private play() {
-    if (this.playing) return;
+    if (this.playing || this.paused) return;   // en pause, le combat s'arrête net
     const ev = this.queue.shift();
     if (!ev) { this.syncAll(); this.afterAnimations(); return; }
     this.playing = true;
@@ -916,7 +938,7 @@ export class ExpeditionScene extends Scene {
       switch (act) {
         case 'resume':
           this.paused = false;
-          if (x.phase === 'battle' || this.animating) { hideScreen(); this.refreshBar(); if (!this.animating) this.kick(); }
+          if (x.phase === 'battle' || this.animating) this.resumeCombat();
           else this.renderPhase();
           return;
         case 'fast': this.setFast(!this.fast, true); again(); return;
