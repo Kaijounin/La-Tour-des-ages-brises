@@ -113,7 +113,10 @@ export function pathCost(b: Board, e: Entity, path: [number, number][]) {
 export function los(b: Board, x0: number, y0: number, x1: number, y1: number, ign?: Entity | null) {
   const dx = x1 - x0, dy = y1 - y0, n = Math.max(Math.abs(dx), Math.abs(dy)) * 4;
   for (let i = 1; i < n; i++) {
-    const t = i / n, cx = Math.round(x0 + dx * t + 1e-3), cy = Math.round(y0 + dy * t + 1e-3);
+    const t = i / n, fx = x0 + dx * t, fy = y0 + dy * t;
+    // pile sur un coin entre quatre cases (diagonale) : la vue passe toujours
+    if (Math.abs(fx - Math.floor(fx) - 0.5) < 1e-9 && Math.abs(fy - Math.floor(fy) - 0.5) < 1e-9) continue;
+    const cx = Math.round(fx + 1e-3), cy = Math.round(fy + 1e-3);
     if ((cx === x0 && cy === y0) || (cx === x1 && cy === y1)) continue;
     if (blocksLos(b, cx, cy)) return false;
     const o = entAt(b, cx, cy);

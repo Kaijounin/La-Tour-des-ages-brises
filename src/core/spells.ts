@@ -4,7 +4,7 @@ import type { SpellDef } from '../data/types';
 import { apOf, cell, entAt, los, manh, walkable } from './grid';
 import type { Board, Entity } from './types';
 
-export const spellRange = (c: Entity, sp: SpellDef) => sp.maxR + (sp.boost ? c.range : 0);
+export const spellRange = (c: Entity, sp: SpellDef) => sp.maxR + (sp.boost ? c.range + ((c.farsight || 0) > 0 ? 2 : 0) : 0);
 
 /**
  * Le sort `sp` (identifiant `sid`) peut-il être lancé par `c` sur (tx, ty) depuis (fx, fy) ?

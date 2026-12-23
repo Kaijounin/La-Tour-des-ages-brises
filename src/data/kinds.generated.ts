@@ -269,6 +269,22 @@ export const KINDS: Record<string, KindDef> = {
     explode: { r: 2, dmg: [12, 16] },
     info: "💥 Explose à sa mort dans un rayon de 2 (12–16 dégâts). 👅 Sa langue vous attire à lui."
   },
+  turtle: {
+    name: "Tortue géante",
+    emoji: "🐢",
+    hp: 160,
+    ini: 5,
+    pa: 6,
+    pm: 2,
+    spells: ["tbite", "hspit"],
+    ai: "melee",
+    boss: true,
+    xp: 180,
+    size: 1.5,
+    shell: 0.2,
+    draw: "toad",
+    info: "🐢 Carapace : un bouclier de 20 % de ses PV, que tous les coups usent. Brisée, elle se reforme 2 tours plus tard. 🔥 Le feu la brise d'un coup."
+  },
   hydra: {
     name: "Tête d'Hydre",
     emoji: "🐍",
@@ -301,6 +317,7 @@ export const LOOT: Record<string, Record<string, [number, number]>> = {
   leech: { ecaille: [1, 1], vase: [0, 1] },
   witch: { herbe: [1, 2], vase: [1, 1] },
   toadking: { vase: [3, 4], ecaille: [2, 2], cristal: [1, 1] },
-  hydra: { ecaille: [2, 3], cristal: [0, 1] }
+  hydra: { ecaille: [2, 3], cristal: [0, 1] },
+  turtle: { ecaille: [4, 5], vase: [2, 3], cristal: [1, 2] }
 };
 

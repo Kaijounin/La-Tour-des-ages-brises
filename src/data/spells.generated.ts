@@ -401,6 +401,19 @@ export const SPELLS: Record<string, SpellDef> = {
     target: "enemy",
     desc: "Repousse un ennemi de 2 cases. S'il heurte un obstacle ou un autre combattant, il subit 6 dégâts par case non parcourue."
   },
+  hawk: {
+    perTurn: 1,
+    name: "Œil de faucon",
+    icon: "🦅",
+    cost: 2,
+    minR: 0,
+    maxR: 0,
+    cd: 4,
+    effect: "farsight",
+    fx: "heal",
+    target: "self",
+    desc: "+2 portée à vos tirs pendant ce tour et le suivant. Recharge : 4 tours."
+  },
   pull: {
     perTurn: 1,
     name: "Grappin",
@@ -509,6 +522,16 @@ export const SPELLS: Record<string, SpellDef> = {
     target: "self"
   },
   hbite: { perTurn: 2, name: "Morsure d'hydre", cost: 3, minR: 1, maxR: 2, dmg: [8, 11], fx: "slash", target: "enemy" },
+  tbite: {
+    perTurn: 2,
+    name: "Mâchoire de tortue",
+    cost: 3,
+    minR: 1,
+    maxR: 1,
+    dmg: [8, 11],
+    fx: "slash",
+    target: "enemy"
+  },
   hspit: {
     perTurn: 1,
     name: "Crachat acide",
@@ -661,6 +684,6 @@ export const SPELL_POOL: Record<string, string[]> = {
   tank: ["push", "pull", "swap", "guard", "defi"],
   prie: ["hymn", "regen", "roots", "recall"],
   lame: ["warcry", "bleed", "mark", "riposte"],
-  arc: ["mark", "roots", "push", "pull"]
+  arc: ["mark", "roots", "push", "hawk"]
 };
 

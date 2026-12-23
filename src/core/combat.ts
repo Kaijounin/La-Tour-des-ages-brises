@@ -1,5 +1,6 @@
 // Dégâts et soins. Les effets visuels et sonores ne sont pas ici : chaque étape
 // est signalée par un événement que l'affichage (Phaser) traduit en animation.
+import { KINDS } from '../data';
 import { manh } from './grid';
 import type { Rng } from './rng';
 import type { Board, Entity } from './types';
@@ -58,6 +59,8 @@ export function damage(ctx: CombatCtx, src: Entity, tgt: Entity, base: number, o
       if (half > 0) { dmg -= half; ctx.emit?.({ type: 'guard', tgt, guard: gd, amount: half }); damage(ctx, src, gd, half, { raw: true, redirect: true }); }
     }
   }
+  // carapace (Tortue géante) : le feu la brise d'un coup
+  if (o.fire && tgt.shield > 0 && KINDS[tgt.kind]?.shell) { tgt.shield = 0; ctx.emit?.({ type: 'shield', tgt, absorbed: 0, broke: true }); }
   if (tgt.shield > 0) {
     const ab = Math.min(tgt.shield, dmg);
     tgt.shield -= ab; dmg -= ab;

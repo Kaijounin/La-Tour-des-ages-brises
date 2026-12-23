@@ -38,7 +38,8 @@ interface InfoWin { el: HTMLDivElement; kind: 'ent' | 'cell'; id?: number; x?: n
 const INTENT_ICON: Record<string, string> = { attack: '⚔️', heal: '💚', summon: '🦟', move: '👣', wait: '💤' };
 const STATUS_TXT: Record<string, string> = {
   taunt: 'Provoqué !', root: '🌿 Immobilisé', dot: '☠️ Empoisonné', mark: '🎯 Marqué', riposte: '🔁 En garde', rage: '💢 Rage',
-  hot: '⏳ Soin continu', guard: '🤝 Protégé', cleanse: '🧴 Purifié', bleed: '🩸 Saigne', energy: '+3 ⚡'
+  hot: '⏳ Soin continu', guard: '🤝 Protégé', cleanse: '🧴 Purifié', bleed: '🩸 Saigne', energy: '+3 ⚡',
+  shell: '🐢 Carapace reformée', farsight: '🦅 +2 portée'
 };
 const resIcon = (k: string) => RES[k]?.i ?? k;
 
@@ -397,7 +398,7 @@ export class ExpeditionScene extends Scene {
       }
       case 'hit': { const d = D(ev.tgt); d.hp = Math.max(0, d.hp - ev.dmg); d.pose = 'hurt'; d.poseT = this.time.now + 260; { const q = toScreen(this.view, d.x, d.y); this.burst(q.sx, q.sy - 16 * this.view.z, ev.crit ? 14 : 7, ev.crit ? [0xffe040, 0xffffff] : [0xff6a5a, 0xffd0c0], 120); } this.floatOn(ev.tgt, `-${ev.dmg}`, ev.crit ? '#ffe040' : '#ff6a5a', ev.crit ? 26 : 20); this.cameras.main.shake(ev.crit ? 160 : 80, ev.crit ? 0.006 : 0.003); return 200; }
       case 'heal': { if (ev.amount <= 0) return 0; const d = D(ev.e); d.hp = Math.min(ev.e.maxHp, d.hp + ev.amount); this.floatOn(ev.e, `+${ev.amount}`, '#6bff7a', 17); return 140; }
-      case 'shield': this.floatOn(ev.tgt, `🛡️ -${ev.absorbed}`, '#8fd8ff', 15); return 120;
+      case 'shield': this.floatOn(ev.tgt, ev.absorbed ? `🛡️ -${ev.absorbed}` : '🔥 Carapace brisée !', ev.absorbed ? '#8fd8ff' : '#ffb347', ev.absorbed ? 15 : 17); return ev.absorbed ? 120 : 260;
       case 'guard': this.floatOn(ev.tgt, `🤝 ${ev.amount}`, '#8fd8ff', 14); return 80;
       case 'energy': this.floatOn(ev.e, `+${ev.amount} ⚡`, '#ffe27a', 15); return 80;
       case 'tenace': { D(ev.e).hp = 1; this.floatOn(ev.e, '👻 Âme accrochée !', '#d9c8ff', 16); return 300; }
@@ -956,6 +957,15 @@ export class ExpeditionScene extends Scene {
 
   // ------------------------------------------------------------ écrans entre les combats
 
+  /** Vie de l'équipe (feu de camp, portes) : pour savoir si un soin vaut le coup. */
+  private partyHp() {
+    const rows = this.exp.party.map(h => {
+      const p = Math.max(0, Math.min(1, h.hp / h.maxHp)), dead = !h.alive || h.hp <= 0;
+      return `<div class="php"><span>${h.emoji} ${esc(h.name)}</span><span class="bar"><i style="width:${Math.round(p * 100)}%"></i></span><b>${dead ? '💀' : `${h.hp}/${h.maxHp}`}</b></div>`;
+    }).join('');
+    return `<div class="phps">${rows}</div>`;
+  }
+
   private renderPhase() {
     // jamais d'écran entre deux salles pendant que le combat précédent s'anime encore :
     // afterAnimations() l'affichera à la fin
@@ -997,13 +1007,13 @@ export class ExpeditionScene extends Scene {
       case 'doors': {
         const doors = x.doors.map((d, i) => `<button class="card door" data-key data-act="door:${i}"><small>Porte ${i + 1}</small><div class="ic">${d.reveal || d.type === 'boss' ? ROOMS[d.type].i : '🚪'}</div><i>« ${esc(d.hint)} »</i>${d.reveal ? `<small>🗺️ ${ROOMS[d.type].n}</small>` : ''}</button>`).join('');
         const loot = Object.entries(x.lastLoot).map(([k, n]) => `${resIcon(k)} +${n}`).join(' · ');
-        showScreen(`<h1>${x.doors[0].type === 'boss' ? '👑 La salle du boss' : '🚪 Choisissez une porte'}</h1><p class="sub">Salle ${x.wave + 1} sur ${x.rooms}. Derrière chaque porte, un indice… pas toujours fiable.${loot ? `<br>Butin de la salle : ${loot}` : ''}</p><div class="cards">${doors}</div><div class="row"><button class="btn alt" data-act="equip">🎒 Changer d'équipement</button></div>`, on);
+        showScreen(`<h1>${x.doors[0].type === 'boss' ? '👑 La salle du boss' : '🚪 Choisissez une porte'}</h1><p class="sub">Salle ${x.wave + 1} sur ${x.rooms}. Derrière chaque porte, un indice… pas toujours fiable.${loot ? `<br>Butin de la salle : ${loot}` : ''}</p>${this.partyHp()}<div class="cards">${doors}</div><div class="row"><button class="btn alt" data-act="equip">🎒 Changer d'équipement</button></div>`, on);
         return;
       }
       case 'fire': {
         const opts = x.fireOptions();
-        if (x.roomResult) { showScreen(`<h1>🔥 Feu de camp</h1><p class="sub">${esc(x.roomResult)}</p><div class="row"><button class="btn" data-default data-act="leave">Continuer ▶</button></div>`, on); return; }
-        showScreen(`<h1>🔥 Feu de camp</h1><p class="sub">Un feu crépite dans une alcôve tranquille. Vous avez le temps pour une seule chose.</p><div class="list">${opts.map((o, i) => `<button class="item card" style="width:auto" data-key data-act="fire:${i}"><span class="grow"><b>${i + 1}. ${esc(o.label)}</b><small>${esc(o.desc)}</small></span></button>`).join('')}</div>`, on);
+        if (x.roomResult) { showScreen(`<h1>🔥 Feu de camp</h1><p class="sub">${esc(x.roomResult)}</p>${this.partyHp()}<div class="row"><button class="btn" data-default data-act="leave">Continuer ▶</button></div>`, on); return; }
+        showScreen(`<h1>🔥 Feu de camp</h1><p class="sub">Un feu crépite dans une alcôve tranquille. Vous avez le temps pour une seule chose.</p>${this.partyHp()}<div class="list">${opts.map((o, i) => `<button class="item card" style="width:auto" data-key data-act="fire:${i}"><span class="grow"><b>${i + 1}. ${esc(o.label)}</b><small>${esc(o.desc)}</small></span></button>`).join('')}</div>`, on);
         return;
       }
       case 'event': {

@@ -33,8 +33,11 @@ def unit(name, size, anims, scale, units):
         if b: box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
     cx = size // 2; half = max(cx - box[0], box[2] - cx); box = (cx - half, box[1], cx + half, box[3])
     allf = [f.crop(box) for f in allf]; W, H = allf[0].size
-    sheet = Image.new('RGBA', (W * len(allf), H))
-    for i, f in enumerate(allf): sheet.alpha_composite(f, (i * W, 0))
+    # planche en grille de 4096 px de large au plus : certains téléphones refusent les images plus larges (carré noir).
+    # Phaser lit les cases ligne par ligne, de gauche à droite : les numéros d'images ne changent pas.
+    cols = max(1, min(len(allf), 4096 // W)); rows = -(-len(allf) // cols)
+    sheet = Image.new('RGBA', (W * cols, H * rows))
+    for i, f in enumerate(allf): sheet.alpha_composite(f, ((i % cols) * W, (i // cols) * H))
     os.makedirs(os.path.join(DEST, 'units'), exist_ok=True); sheet.save(os.path.join(DEST, 'units', f'{name}.png'))
     b0 = allf[0].getbbox()
     units[name] = {'w': W, 'h': H, 'n': len(allf), 'foot': b0[3], 'top': b0[1], 'scale': scale, 'anims': spec}
@@ -65,12 +68,13 @@ if ENEMY:
         'gnome': (192, {'idle': (E('Slingshot Gnome', 'Slingshot Gnome_Idle.png'), 9, True), 'run': (E('Slingshot Gnome', 'Slingshot Gnome_Run.png'), 12, True), 'attack': (E('Slingshot Gnome', 'Slingshot Gnome_Shoot.png'), 16, False)}, 1.0),
         'spider': (192, {'idle': (E('Spider', 'Spider_Idle.png'), 9, True), 'run': (E('Spider', 'Spider_Run.png'), 14, True), 'attack': (E('Spider', 'Spider_Attack.png'), 16, False)}, 0.9),
         'shark': (192, {'idle': (E('Harpoon Shark', 'Harpoon Shark_Idle.png'), 9, True), 'run': (E('Harpoon Shark', 'Harpoon Shark_Run.png'), 12, True), 'attack': (E('Harpoon Shark', 'Harpoon Shark_Throw.png'), 16, False)}, 1.0),
+        'turtle': (320, {'idle': (E('Turtle', 'Turtle_Idle.png'), 9, True), 'run': (E('Turtle', 'Turtle_Walk.png'), 10, True), 'attack': (E('Turtle', 'Turtle_Attack.png'), 14, False)}, 0.9),
         'gnoll': (192, {'idle': (E('Gnoll', 'Gnoll_Idle.png'), 9, True), 'run': (E('Gnoll', 'Gnoll_Walk.png'), 12, True), 'attack': (E('Gnoll', 'Gnoll_Throw.png'), 16, False)}, 1.0),
     }
     for k, (size, anims, sc) in enemies.items(): unit(k, size, anims, sc, units)
     enemy_kinds = {'golem': 'golem', 'golem2': 'golem', 'w_golem': 'golem', 'toadking': 'troll', 'w_toad': 'troll',
                    'toad': 'bombfish', 'tadpole': 'bee', 'leech': 'lizard', 'witch': 'hexshaman', 'hydra': 'snake', 'w_hydra': 'snake',
-                   'gnome': 'gnome', 'spider': 'spider', 'shark': 'shark', 'gnoll': 'gnoll', 'bouf': 'bear'}
+                   'gnome': 'gnome', 'spider': 'spider', 'shark': 'shark', 'gnoll': 'gnoll', 'bouf': 'bear', 'turtle': 'turtle'}
     # projectiles et explosions des sorts (planche horizontale, cases carrées, sans recadrage)
     os.makedirs(os.path.join(DEST, 'proj'), exist_ok=True)
     for k, (path, fps, sc) in {'acorn': (E('Slingshot Gnome', 'Acorn_Projectile.png'), 14, 0.7), 'bone': (E('Gnoll', 'Gnoll_Bone.png'), 16, 0.8),

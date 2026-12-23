@@ -25,7 +25,14 @@ export function attachGestures(scene: Scene, h: GestureHandlers) {
   let down: { id: number; x: number; y: number; sx: number; sy: number; moved: boolean; t: number } | null = null;
   let longTimer: ReturnType<typeof setTimeout> | null = null, longDone = false, pinch = 0;
   const clearLong = () => { if (longTimer) { clearTimeout(longTimer); longTimer = null; } };
-  const touches = () => [input.pointer1, input.pointer2].filter(p => p?.isDown);
+  // Doigts réellement posés, d'après le navigateur. Phaser peut croire qu'un doigt est encore posé
+  // s'il a été levé au-dessus d'un écran (pause, rapport…) : chaque toucher devenait alors un zoom à deux doigts.
+  let live = 0;
+  const upd = (ev: TouchEvent) => { live = ev.touches.length; if (live < 2) pinch = 0; };
+  const opts = { capture: true, passive: true } as const;
+  for (const t of ['touchstart', 'touchend', 'touchcancel'] as const) window.addEventListener(t, upd, opts);
+  scene.events.once('shutdown', () => { for (const t of ['touchstart', 'touchend', 'touchcancel'] as const) window.removeEventListener(t, upd, opts); });
+  const touches = () => live >= 2 ? [input.pointer1, input.pointer2].filter(p => p?.isDown) : [];
   const blocked = () => !!document.querySelector('#ui .screen');
 
   input.on('pointerdown', (p: Input.Pointer) => {

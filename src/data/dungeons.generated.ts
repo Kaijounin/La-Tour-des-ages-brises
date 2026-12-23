@@ -94,10 +94,10 @@ export const DUNGEONS: Record<string, DungeonDef> = {
     icon: "🐸",
     stars: 2,
     res: ["vase", "ecaille", "herbe", "pierre", "cristal", "os", "dent"],
-    desc: "Poissons-bombes, lézards, chamans maudits, requins harponneurs et gnolls. Gare au Troll et à l'Hydre.",
+    desc: "Poissons-bombes, lézards, chamans maudits, requins harponneurs et gnolls. Gare au Troll et à la Tortue géante.",
     rule: "☠️ Les flaques de poison infligent 4 dégâts à qui y finit son tour. 🟫 La boue coûte 2 ⚡ par case.",
     mobs: ["toad", "leech", "witch", "shark", "gnoll"],
-    boss: "Troll des marais (salle 5) · Hydre à 3 têtes (salle 10)",
+    boss: "Troll des marais (salle 5) · Tortue géante (salle 10)",
     theme: {
       gH: 68,
       gS: 26,

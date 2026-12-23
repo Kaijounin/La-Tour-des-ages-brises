@@ -62,10 +62,10 @@ export function waveComp(rng: Rng, dungeon: string, w: number, rooms = 10, endle
       1: ['toad', 'leech'], 2: ['toad', 'leech', 'shark'], 3: ['toad', 'leech', 'witch'], 4: ['toad', 'leech', 'shark', 'gnoll'],
       5: ['toadking', 'tadpole', 'tadpole'], 6: ['toad', 'toad', 'leech', 'witch', 'shark'], 7: ['toad', 'leech', 'gnoll', 'witch', 'shark'],
       8: ['toad', 'toad', 'leech', 'shark', 'gnoll', 'witch'], 9: ['toad', 'toad', 'leech', 'leech', 'shark', 'gnoll', 'witch'],
-      10: ['hydra', 'hydra', 'hydra', 'leech', 'leech']
+      10: ['turtle', 'leech', 'leech', 'witch']
     };
     if (fixed[w] && !(endless && w > rooms)) return fixed[w].slice();
-    if (w % 5 === 0) return w % 10 === 0 ? ['hydra', 'hydra', 'hydra', 'leech', 'witch'] : ['toadking', 'tadpole', 'tadpole', 'leech'];
+    if (w % 5 === 0) return w % 10 === 0 ? ['turtle', 'leech', 'leech', 'witch'] : ['toadking', 'tadpole', 'tadpole', 'leech'];
     return Array.from({ length: Math.min(8, 4 + Math.floor(w / 4)) }, () => rng.choice(['toad', 'toad', 'leech', 'leech', 'witch', 'shark', 'gnoll']));
   }
   if (w === rooms && !endless) return ['golem2', 'bouf', 'arch', 'sham'];
@@ -106,7 +106,7 @@ export function createRoom(o: RoomOptions): { board: Board; order: Entity[] } {
   for (const h of party) {
     const hc = rng.choice(walkCells((x, y) => x <= 2 && board.grid[y][x].t !== 'p'));
     h.x = hc.x; h.y = hc.y; h.cd = {}; h.en = 0; h.shield = 0; h.shieldBy = 0; h.dots = []; h.hots = [];
-    h.guardBy = 0; h.riposte = 0; h.buff = 0; h.buffBy = 0;
+    h.guardBy = 0; h.riposte = 0; h.buff = 0; h.buffBy = 0; h.farsight = 0;
     if (!h.alive) { h.alive = true; h.hp = Math.round(h.maxHp * 0.35); }      // les héros tombés reviennent
     else if (wave > 1) h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp * 0.35));
     board.ents.push(h);
@@ -143,6 +143,7 @@ export function createRoom(o: RoomOptions): { board: Board; order: Entity[] } {
     if (KINDS[k].next) m.hp = m.maxHp = Math.round(KINDS[k].hp * scale);
     board.ents.push(m);
   });
+  for (const e of board.ents) { const sh = KINDS[e.kind]?.shell; if (sh) { e.shield = Math.round(e.maxHp * sh); e.shieldBy = 0; e.shellT = 0; } }
   const order = byInitiative([...party, ...board.ents.filter(e => e.team === 'mob')]);
   if (o.elite) {
     const el = board.ents.filter(e => e.team === 'mob' && !e.boss).sort((a, b) => b.maxHp - a.maxHp)[0];

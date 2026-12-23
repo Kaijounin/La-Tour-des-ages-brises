@@ -671,6 +671,7 @@ const SPELLS = {
   riposte:{perTurn:1, name:'Riposte', icon:'🔁', cost:2, minR:0, maxR:0, cd:2, effect:'riposte', fx:'shield', target:'self', desc:'Jusqu\'à votre prochain tour, chaque attaque au corps à corps reçue est contrée (8–11 dégâts).'},
   warcry:{perTurn:1, name:'Cri de guerre', icon:'📯', cost:3, minR:0, maxR:0, cd:3, area:{t:'circle',r:2}, effect:'rage', fx:'taunt', target:'self', desc:'Vous et vos alliés à 2 cases ou moins infligez +25 % de dégâts jusqu\'à votre prochain tour. Recharge : 3 tours.'},
   push: {perTurn:2, name:'Repousser', icon:'🫸', cost:2, minR:1, maxR:1, dmg:[3,5], effect:'push', fx:'slash', target:'enemy', desc:'Repousse un ennemi de 2 cases. S\'il heurte un obstacle ou un autre combattant, il subit 6 dégâts par case non parcourue.'},
+  hawk: {perTurn:1, name:'Œil de faucon', icon:'🦅', cost:2, minR:0, maxR:0, cd:4, effect:'farsight', fx:'heal', target:'self', desc:'+2 portée à vos tirs pendant ce tour et le suivant. Recharge : 4 tours.'},
   pull: {perTurn:1, name:'Grappin', icon:'🪝', cost:3, minR:2, maxR:5, line:true, los:true, cd:1, dmg:[4,6], effect:'pull', fx:'arrow', target:'enemy', desc:'Attire un ennemi en ligne droite jusqu\'à vous (ligne de vue requise).'},
   lick:  {perTurn:2, name:'Coup de nageoire', cost:3, minR:1, maxR:1, dmg:[4,6], fx:'slash', target:'enemy'},
   nip:   {perTurn:2, name:'Piqûre', cost:2, minR:1, maxR:1, dmg:[2,4], fx:'slash', target:'enemy'},
@@ -682,6 +683,7 @@ const SPELLS = {
   tongue:{perTurn:1, name:'Chaîne du troll', cost:3, minR:2, maxR:5, line:true, los:true, cd:1, dmg:[5,7], effect:'pull', fx:'arrow', target:'enemy'},
   belly: {perTurn:1, name:'Coup de massue', cost:3, minR:0, maxR:0, cd:2, dmg:[9,12], area:{t:'circle',r:1}, fx:'quake', target:'self'},
   hbite: {perTurn:2, name:'Morsure d\'hydre', cost:3, minR:1, maxR:2, dmg:[8,11], fx:'slash', target:'enemy'},
+  tbite: {perTurn:2, name:'Mâchoire de tortue', cost:3, minR:1, maxR:1, dmg:[8,11], fx:'slash', target:'enemy'},
   hspit: {perTurn:1, name:'Crachat acide', cost:3, minR:2, maxR:6, cd:1, dmg:[3,4], effect:'dot', dot:[4,2], fx:'venom', target:'enemy'},
   antidote:{perTurn:1, item:true, name:'Antidote', icon:'🧴', cost:1, minR:0, maxR:1, heal:[10,10], effect:'cleanse', fx:'heal', target:'ally', desc:'Retire poisons et saignements et rend 10 PV (vous ou un allié adjacent).'},
   potion:{perTurn:1, item:true, name:'Potion de soin', icon:'🧪', cost:1, minR:0, maxR:1, heal:[25,25], fx:'heal', target:'ally', desc:'Rend 25 PV à vous ou à un allié adjacent.'},
@@ -722,13 +724,14 @@ const KINDS = {
   leech: {name:'Lézard agrippeur', emoji:'🦎', hp:26, ini:12, pa:4, pm:3, spells:['suck'], ai:'melee', xp:20, leech:true, info:'🦎 Agrippé à un héros, chaque case lui coûte +1 ⚡. Repoussez-le ou attirez-le pour le décrocher.'},
   witch: {name:'Chaman maudit', emoji:'🪬', hp:24, ini:10, pa:5, pm:2, spells:['venom','summon'], ai:'support', xp:26, info:'🦟 Invoque un Moustique tous les 3 tours. ☠️ Son venin empoisonne.'},
   toadking:{name:'Troll des marais', emoji:'🧌', hp:95, ini:5, pa:6, pm:2, spells:['tongue','belly'], ai:'melee', size:1.5, boss:true, xp:110, draw:'toad', explode:{r:2, dmg:[12,16]}, info:'💥 Explose à sa mort dans un rayon de 2 (12–16 dégâts). 👅 Sa langue vous attire à lui.'},
+  turtle: {name:'Tortue géante', emoji:'🐢', hp:160, ini:5, pa:6, pm:2, spells:['tbite','hspit'], ai:'melee', boss:true, xp:180, size:1.5, shell:.2, draw:'toad', info:'🐢 Carapace : un bouclier de 20 % de ses PV, que tous les coups usent. Brisée, elle se reforme 2 tours plus tard. 🔥 Le feu la brise d\'un coup.'},
   hydra: {name:'Tête d\'Hydre', emoji:'🐍', hp:50, ini:6, pa:6, pm:0, spells:['hbite','hspit'], ai:'ranged', anchored:true, boss:true, xp:60, size:1.2, info:'🔥 Une tête tranchée repousse en 2 tours (2 fois au plus), sauf si elle est achevée par le feu (Javelot ardent, Flèche enflammée, Bombe). Immobile.'}
 };
 
 /* ------------------------- RESSOURCES & ARTISANAT ------------------------- */
 const RES = { vase:{n:'Vase', i:'🫧'}, ecaille:{n:'Écaille', i:'🦎'}, laine:{n:'Fourrure', i:'🐾'}, plume:{n:'Plume', i:'🪶'}, herbe:{n:'Herbe sylvestre', i:'🌿'}, pierre:{n:'Éclat runique', i:'🪨'}, cristal:{n:'Cristal', i:'💎'}, soie:{n:'Soie', i:'🕸️'}, os:{n:'Os', i:'🦴'}, dent:{n:'Dent de requin', i:'🦷'} };
 const LOOT = { bouf:{laine:[1,2]}, arch:{plume:[1,2]}, sham:{herbe:[1,2]}, gnome:{herbe:[1,1], plume:[0,1]}, spider:{soie:[1,2]}, shark:{dent:[1,1], ecaille:[1,1]}, gnoll:{os:[1,2], pierre:[0,1]}, golem:{pierre:[3,4], cristal:[1,2]}, golem2:{pierre:[4,5], cristal:[2,3]},
-  toad:{vase:[1,2]}, tadpole:{vase:[0,1]}, leech:{ecaille:[1,1], vase:[0,1]}, witch:{herbe:[1,2], vase:[1,1]}, toadking:{vase:[3,4], ecaille:[2,2], cristal:[1,1]}, hydra:{ecaille:[2,3], cristal:[0,1]} };
+  toad:{vase:[1,2]}, tadpole:{vase:[0,1]}, leech:{ecaille:[1,1], vase:[0,1]}, witch:{herbe:[1,2], vase:[1,1]}, toadking:{vase:[3,4], ecaille:[2,2], cristal:[1,1]}, hydra:{ecaille:[2,3], cristal:[0,1]}, turtle:{ecaille:[4,5], vase:[2,3], cristal:[1,2]} };
 const SLOTS = { arme:'Arme', armure:'Armure', amulette:'Amulette' };
 const ITEMS = [
   {id:'epee',     slot:'arme',     i:'🗡️', n:'Épée dentelée',      d:'+15 % de dégâts',                         mods:{dmg:.15},          cost:{plume:2, pierre:2}, sp:{bleedChance:.2}},
@@ -871,8 +874,8 @@ const DUNGEONS = {
   neo: {name:'Néo-Ombre', icon:'🌃', stars:0, rooms:1, hidden:true, res:['laine','plume','herbe','pierre','cristal'], desc:'', rule:'', mobs:[], boss:'—',
     theme:{gH:232, gS:28, gL:19, bg:['#2a1450','#0e0824','#03020a'], fly:'255,70,170', tree:'neon', water:186, skirt:240}},
   marais: {name:'Marais Putride', icon:'🐸', stars:2, res:['vase','ecaille','herbe','pierre','cristal','os','dent'],
-    desc:'Poissons-bombes, lézards, chamans maudits, requins harponneurs et gnolls. Gare au Troll et à l\'Hydre.', rule:'☠️ Les flaques de poison infligent 4 dégâts à qui y finit son tour. 🟫 La boue coûte 2 ⚡ par case.',
-    mobs:['toad','leech','witch','shark','gnoll'], boss:'Troll des marais (salle 5) · Hydre à 3 têtes (salle 10)',
+    desc:'Poissons-bombes, lézards, chamans maudits, requins harponneurs et gnolls. Gare au Troll et à la Tortue géante.', rule:'☠️ Les flaques de poison infligent 4 dégâts à qui y finit son tour. 🟫 La boue coûte 2 ⚡ par case.',
+    mobs:['toad','leech','witch','shark','gnoll'], boss:'Troll des marais (salle 5) · Tortue géante (salle 10)',
     theme:{gH:68, gS:26, gL:25, bg:['#26341c','#121a0e','#050804'], fly:'170,255,110', tree:'dead', water:160, skirt:30}}
 };
 let dungeon = 'foret', endless = false;
@@ -936,7 +939,9 @@ function pathTo(res, tx, ty){
 function los(x0,y0,x1,y1,ign){
   const dx=x1-x0, dy=y1-y0, n=Math.max(Math.abs(dx),Math.abs(dy))*4;
   for(let i=1;i<n;i++){
-    const t=i/n, cx=Math.round(x0+dx*t+1e-3), cy=Math.round(y0+dy*t+1e-3);
+    const t=i/n, fx=x0+dx*t, fy=y0+dy*t;
+    if(Math.abs(fx-Math.floor(fx)-.5)<1e-9 && Math.abs(fy-Math.floor(fy)-.5)<1e-9) continue;   // pile sur un coin : la vue passe
+    const cx=Math.round(fx+1e-3), cy=Math.round(fy+1e-3);
     if((cx===x0&&cy===y0)||(cx===x1&&cy===y1)) continue;
     if(blocksLos(cx,cy)) return false;
     const o = entAt(cx,cy); if(o && o!==ign) return false;
@@ -1035,7 +1040,13 @@ function screenToCell(px,py){
 }
 
 /* ------------------------- SORTS ------------------------- */
-function spellRange(c, sp){ return sp.maxR + (sp.boost ? c.range : 0); }
+/** Carapace (Tortue géante) : brisée, elle se reforme au 2e début de tour suivant. */
+function shellTurn(e){
+  const K = KINDS[e.kind]; if(!K || !K.shell) return;
+  if(e.shield > 0){ e.shellT = 0; return; }
+  if(++e.shellT >= 2){ e.shield = Math.round(e.maxHp*K.shell); e.shieldBy = 0; e.shellT = 0; const q=chest(e); floatText(q.x, q.y-50, '🐢 La carapace se reforme', '#8fd8ff', 15); }
+}
+function spellRange(c, sp){ return sp.maxR + (sp.boost ? c.range + (c.farsight>0 ? 2 : 0) : 0); }
 function canCast(c, sp, tx, ty, fx=c.x, fy=c.y){
   if(apOf(c) < sp.cost || (c.cd[sp.id]||0) > 0) return false;
   if(RULES.limits && sp.perTurn && (c.casts[sp.id]||0) >= sp.perTurn) return false;
@@ -1181,6 +1192,7 @@ async function castSpell(c, sp, tx, ty){
     if(sp.heal && e.team===c.team && e.alive){ healEnt(e, Math.round(gri(sp.heal[0], sp.heal[1]) * (c.healMul||1))); if(c.shieldOnHeal){ e.shield = Math.max(e.shield, c.shieldOnHeal); e.shieldBy = c.id; } }
     if(sp.effect==='energy' && e===c){ c.en += 3; const q=chest(c); floatText(q.x, q.y-30, '+3 ⚡', '#ffe27a', 18); }
     if(sp.shield && e.team===c.team && e.alive){ const v = gri(sp.shield[0], sp.shield[1]); e.shield = Math.max(e.shield, v); e.shieldBy = c.id; const q=chest(e); floatText(q.x, q.y-20, `🛡️ ${v}`, '#8fd8ff', 18); }
+    if(sp.effect==='farsight' && e===c){ c.farsight = 2; const q=chest(c); floatText(q.x, q.y-34, '🦅 +2 portée', '#9fe0ff', 16); }
     if(sp.effect==='rage' && e.team===c.team && e.alive){ e.buff = sp.buff||.25; e.buffBy = c.id; const q=chest(e); floatText(q.x, q.y-34, `💢 +${Math.round((sp.buff||.25)*100)} %`, '#ff9a4a', 16); burst(q.x,q.y,10,{color:['#ff9a4a','#ffd85a'],add:true,g:-80,max:80}); }
     if((sp.effect==='push'||sp.effect==='pull') && e.team!==c.team) movers.push(e);
     if((sp.effect==='swap'||sp.effect==='recall') && e.team===c.team && e!==c) movers.push(e);
@@ -1271,6 +1283,7 @@ function damage(src, tgt, base, o={}){
     const gd = ents.find(x=>x.id===tgt.guardBy && x.alive);
     if(gd && gd!==tgt){ const half = Math.floor(dmg/2); if(half>0){ dmg -= half; const q=chest(tgt); floatText(q.x-18, q.y-30, `🤝 ${half}`, '#8fd8ff', 14); damage(src, gd, half, {raw:true, redirect:true}); } }
   }
+  if(o.fire && tgt.shield > 0 && KINDS[tgt.kind] && KINDS[tgt.kind].shell){ tgt.shield = 0; const q=chest(tgt); floatText(q.x, q.y-50, '🔥 Carapace brisée !', '#ffb347', 16); }
   if(tgt.shield > 0){
     const ab = Math.min(tgt.shield, dmg); tgt.shield -= ab; dmg -= ab;
     const q = chest(tgt); floatText(q.x+16, q.y-30, `🛡️ -${ab}`, '#8fd8ff', 15);
@@ -1390,7 +1403,7 @@ const SPELL_POOL = {
   tank: ['push','pull','swap','guard','defi'],   // contrôle et protection
   prie: ['hymn','regen','roots','recall'],       // soutien, soins dans la durée, contrôle
   lame: ['warcry','bleed','mark','riposte'],     // dégâts dans la durée, préparation, contre-attaque
-  arc:  ['mark','roots','push','pull']           // préparation et contrôle à distance
+  arc:  ['mark','roots','push','hawk']           // préparation et contrôle à distance
 };
 function nextLevelStep(){
   const h = party.find(x=>x.pend>0);
@@ -1476,6 +1489,8 @@ async function startTurn(e){
   if(e.regen && e.hp < e.maxHp) healEnt(e, e.regen, true);
   if(e.trait) traitTurnStart(e);
   if(e.ward){ e.shield = Math.max(e.shield, e.ward); e.shieldBy = e.id; }
+  if(e.farsight>0) e.farsight--;
+  shellTurn(e);
   if(e.controller === 'human'){
     if(hero!==e || !$('#spells').children.length){ hero = e; buildSpellBar(); }
     if(tuto && tuto.f.endturn) tutoFlag('turn2');
@@ -2746,9 +2761,9 @@ $('#bTutoMenu').addEventListener('click', ()=>{ $('#sTuto').classList.remove('on
 function waveCompMarais(w){
   const fixed = {1:['toad','leech'], 2:['toad','leech','shark'], 3:['toad','leech','witch'], 4:['toad','leech','shark','gnoll'],
     5:['toadking','tadpole','tadpole'], 6:['toad','toad','leech','witch','shark'], 7:['toad','leech','gnoll','witch','shark'],
-    8:['toad','toad','leech','shark','gnoll','witch'], 9:['toad','toad','leech','leech','shark','gnoll','witch'], 10:['hydra','hydra','hydra','leech','leech']};
+    8:['toad','toad','leech','shark','gnoll','witch'], 9:['toad','toad','leech','leech','shark','gnoll','witch'], 10:['turtle','leech','leech','witch']};
   if(fixed[w] && !(endless && w>roomsOf())) return fixed[w].slice();
-  if(w%5===0) return (w%10===0 ? ['hydra','hydra','hydra','leech','witch'] : ['toadking','tadpole','tadpole','leech']);
+  if(w%5===0) return (w%10===0 ? ['turtle','leech','leech','witch'] : ['toadking','tadpole','tadpole','leech']);
   return Array.from({length:Math.min(8, 4+Math.floor(w/4))}, ()=>gchoice(['toad','toad','leech','leech','witch','shark','gnoll']));
 }
 function waveComp(w){
@@ -2768,7 +2783,7 @@ async function startWave(){
   genMap();
   for(const h of party){
     const hc = dungeon==='tuto' ? {x:2, y:6} : gchoice(walkCells((x,y)=>x<=2 && grid[y][x].t!=='p'));
-    h.x = h.rx = hc.x; h.y = h.ry = hc.y; h.cd = {}; h.dir = 1; h.en = 0; h.shield = 0; h.shieldBy = 0; h.lt = 1; h.dots=[]; h.hots=[]; h.guardBy=0; h.riposte=0; h.buff=0; h.buffBy=0;
+    h.x = h.rx = hc.x; h.y = h.ry = hc.y; h.cd = {}; h.dir = 1; h.en = 0; h.shield = 0; h.shieldBy = 0; h.lt = 1; h.dots=[]; h.hots=[]; h.guardBy=0; h.riposte=0; h.buff=0; h.buffBy=0; h.farsight=0;
     if(!h.alive){ h.alive = true; h.dying = 0; h.hp = Math.round(h.maxHp*.35); }        // les héros tombés reviennent
     else if(wave>1) h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp*.35));
     ents.push(h);
@@ -2795,6 +2810,7 @@ async function startWave(){
   const roomMul = pendFaille ? 1.4 : 1;
   comp.forEach((k,i)=>{ const s = sp2[i]; if(s){ const m = makeEnt(k, s.x, s.y, 'mob', wave + lvB); if(roomMul>1){ m.hp = m.maxHp = Math.round(m.maxHp*roomMul); } if(KINDS[k].next){ m.hp = m.maxHp = Math.round(KINDS[k].hp*wardenScale()); } ents.push(m); } });
   for(const e of ents){ e.oy = -H*.6; e.alpha = 0; }
+  for(const e of ents) if(KINDS[e.kind].shell){ e.shield = Math.round(e.maxHp*KINDS[e.kind].shell); e.shieldBy = 0; e.shellT = 0; }
   order = byInitiative([...party, ...ents.filter(e=>e.team==='mob')]);
   $('#wave').textContent = endless ? `${wave} ∞` : `${wave}/${roomsOf()}`; hover = kb ? {x:hero.x, y:hero.y} : null;
   if(roomType==='elite'){ const pool = ents.filter(e=>e.team==='mob' && !e.boss); const el = pool.sort((a,b)=>b.maxHp-a.maxHp)[0]; if(el){ el.elite = true; el.maxHp = el.hp = Math.round(el.maxHp*1.8); el.dmgMul *= 1.3; el.size *= 1.18; el.name = '★ ' + el.name + ' (élite)'; } }

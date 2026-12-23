@@ -7,7 +7,7 @@ export type Team = 'hero' | 'mob' | 'env';
 export type SpellTarget = 'cell' | 'empty' | 'self' | 'enemy' | 'ally';
 export type SpellEffect =
   | 'taunt' | 'swap' | 'guard' | 'rage' | 'hot' | 'root' | 'recall' | 'dot' | 'mark'
-  | 'riposte' | 'push' | 'pull' | 'summon' | 'cleanse' | 'energy';
+  | 'riposte' | 'push' | 'pull' | 'summon' | 'cleanse' | 'energy' | 'farsight';
 
 export interface SpellDef {
   name: string; fx?: string;
@@ -30,6 +30,7 @@ export interface SpellDef {
 export interface KindDef {
   name: string; emoji: string; hp: number; pa: number; pm: number; spells: string[];
   /** Initiative : les plus vifs jouent en premier (8 par défaut). */ ini?: number;
+  /** Carapace : bouclier égal à cette part des PV max, reformé 2 tours après avoir été brisé. */ shell?: number;
   /** Énergie par tour des héros (sinon pa + pm). */ en?: number;
   cls?: string; desc?: string; info?: string; size?: number;
   ai?: 'melee' | 'ranged' | 'support'; xp?: number; boss?: boolean;

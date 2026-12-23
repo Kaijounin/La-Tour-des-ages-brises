@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as C from '../src/core';
-import { RECRUITS, WCONS } from '../src/data';
+import { KINDS, RECRUITS, SPELL_POOL, SPELLS, WCONS } from '../src/data';
 
 describe('profil persistant', () => {
   it('nouvelle aventure, sauvegarde et relecture', () => {
@@ -193,5 +193,48 @@ describe('forge : retirer un objet', () => {
     expect(forge.equipFromChest(arc, a.chest[0].uid!)).toBe(true);
     expect(arc.equip.armure?.id).toBe('manteau');
     expect(forge.unequipToChest(tank, 'armure')).toBe(false);   // rien à retirer
+  });
+});
+
+describe('règles du 23/12 : ligne de vue, Œil de faucon, Tortue géante', () => {
+  const plain = () => ({ cols: 8, rows: 8, grid: Array.from({ length: 8 }, () => Array.from({ length: 8 }, () => ({ t: 'g' }))), ents: [] as C.Entity[] }) as unknown as C.Board;
+  it('une diagonale passe toujours entre deux coins occupés', () => {
+    const f = C.newFactory(), b = plain();
+    const pr = C.makeEntity(f, 'prie', 0, 7, 'hero'), arc = C.makeEntity(f, 'arc', 1, 6, 'hero');
+    const g1 = C.makeEntity(f, 'golem', 1, 7, 'mob'), g2 = C.makeEntity(f, 'golem', 0, 6, 'mob');
+    b.ents.push(pr, arc, g1);
+    expect(C.los(b, 0, 7, 1, 6, pr)).toBe(true);           // un coin bloqué
+    b.ents.push(g2);
+    expect(C.los(b, 0, 7, 1, 6, pr)).toBe(true);           // les deux coins bloqués
+    expect(C.los(b, 0, 7, 0, 5, pr)).toBe(false);          // en ligne droite, le monstre bloque toujours
+  });
+  it('Œil de faucon : +2 portée aux tirs pendant ce tour et le suivant', () => {
+    const f = C.newFactory(), b = plain(), a = C.makeEntity(f, 'arc', 0, 0, 'hero');
+    const sp = SPELLS.shoot, base = C.spellRange(a, sp);
+    a.farsight = 2; expect(C.spellRange(a, sp)).toBe(base + 2);
+    const bt = new C.Battle({ board: b, rng: new C.Rng(1), factory: f, party: [a], wave: 1, order: [a] });
+    b.ents.push(a);
+    bt.startTurn(a); expect(C.spellRange(a, sp)).toBe(base + 2);   // tour suivant : encore actif
+    bt.startTurn(a); expect(C.spellRange(a, sp)).toBe(base);       // puis fini
+    expect(SPELL_POOL.arc).toContain('hawk');
+    expect(SPELL_POOL.arc).not.toContain('pull');
+  });
+  it('Tortue géante : carapace usée par tous, brisée par le feu, reformée 2 tours plus tard', () => {
+    const f = C.newFactory(), b = plain(), r = new C.Rng(3);
+    const t = C.makeEntity(f, 'turtle', 5, 5, 'mob'), h = C.makeEntity(f, 'lame', 4, 5, 'hero');
+    b.ents.push(t, h);
+    const bt = new C.Battle({ board: b, rng: r, factory: f, party: [h], wave: 1, order: [h, t] });
+    t.shield = Math.round(t.maxHp * KINDS.turtle.shell!);
+    const full = t.shield, hp0 = t.hp;
+    bt.damage(h, t, 10, { raw: true });
+    expect(t.shield).toBe(full - 10); expect(t.hp).toBe(hp0);         // le coup use la carapace
+    bt.damage(h, t, 5, { raw: true, fire: true });
+    expect(t.shield).toBe(0); expect(t.hp).toBe(hp0 - 5);             // le feu la brise d'un coup
+    bt.startTurn(t); expect(t.shield).toBe(0);
+    bt.startTurn(t); expect(t.shield).toBe(full);                     // reformée au 2e tour
+  });
+  it('le boss du marais est la Tortue géante (plus de têtes d\'Hydre)', () => {
+    expect(C.waveComp(new C.Rng(1), 'marais', 10, 10, false)).toContain('turtle');
+    expect(C.waveComp(new C.Rng(1), 'marais', 10, 10, false)).not.toContain('hydra');
   });
 });

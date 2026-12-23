@@ -28,5 +28,5 @@ redistribuée. Elle ne va donc pas dans ce dépôt public : elle vit dans un dé
 `python3 tools/assets/build_private.py "<dossier Tiny Swords (Free Pack)>" "<copie du dépôt privé>" "<dossier Enemy Pack>"`
 
 Le 3e dossier est le **Tiny Swords Enemy Pack** (acheté) : golems, troll, poissons-bombes, moustiques,
-lézards, chamans maudits et hydres. Il ne doit, lui non plus, jamais aller dans le dépôt public.
+lézards, chamans maudits, tortue géante et hydre du Gardien. Il ne doit, lui non plus, jamais aller dans le dépôt public.
 fabrique les planches et le `manifest.json` (rubrique `kinds` : quel combattant prend quelle image).

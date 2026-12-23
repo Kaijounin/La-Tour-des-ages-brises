@@ -29,7 +29,9 @@ export interface Entity {
   shield: number; shieldBy: number; taunt: number; rooted: number; mark: number;
   guardBy: number; guardSrc: number; riposte: number; buff: number; buffBy: number;
   dots: Dot[]; hots: Hot[];
-  anchored: boolean; regrow: number; regrows?: number; boss: boolean; size: number;
+  anchored: boolean; regrow: number; regrows?: number;
+  /** Œil de faucon : tours restants de +2 portée. Carapace : tours depuis qu'elle est brisée. */
+  farsight?: number; shellT?: number; boss: boolean; size: number;
   lvl: number; xp: number; pend: number; lvEn: number; picks?: string[];
   equip: Record<SlotId, ItemInstance | null>;
   owner: number; alive: boolean;

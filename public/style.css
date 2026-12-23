@@ -344,3 +344,10 @@ body.lowfx #amb .parts { display: none; }
 #ui .screen { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 button, .cb, .card { touch-action: manipulation; }
 #hud .chips i.maptest { background: #5a2a8ccc; pointer-events: auto; } #hud .chips i.maptest a { color: #ffe9a8; }
+/* vie de l'équipe entre les salles (feu de camp, portes) */
+.phps { display: grid; gap: 4px; margin: 4px auto 10px; max-width: 420px; }
+.php { display: grid; grid-template-columns: minmax(0, 9em) 1fr auto; align-items: center; gap: 8px; font-size: 13px; }
+.php span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.php .bar { height: 8px; border-radius: 4px; background: #0008; border: 1px solid #fff2; overflow: hidden; }
+.php .bar i { display: block; height: 100%; background: linear-gradient(180deg, #ff6a5a, #c0302a); }
+.php b { font-size: 12px; min-width: 4.5em; text-align: right; }

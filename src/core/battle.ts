@@ -171,6 +171,16 @@ export class Battle {
     if (e.regen && e.hp < e.maxHp) this.heal(e, e.regen, true);
     if (e.trait) this.traitTurnStart(e);
     if (e.ward) { e.shield = Math.max(e.shield, e.ward); e.shieldBy = e.id; }
+    if ((e.farsight || 0) > 0) e.farsight!--;
+    this.shellTurn(e);
+  }
+
+  /** Carapace (Tortue géante) : brisée, elle se reforme au 2e début de tour suivant. */
+  private shellTurn(e: Entity) {
+    const sh = KINDS[e.kind]?.shell; if (!sh) return;
+    if (e.shield > 0) { e.shellT = 0; return; }
+    e.shellT = (e.shellT || 0) + 1;
+    if (e.shellT >= 2) { e.shield = Math.round(e.maxHp * sh); e.shieldBy = 0; e.shellT = 0; this.emit({ type: 'status', e, what: 'shell' }); }
   }
 
   private traitTurnStart(e: Entity) {
@@ -340,6 +350,7 @@ export class Battle {
       }
       if (sp.effect === 'energy' && e === c) c.en += 3;
       if (sp.shield && e.team === c.team && e.alive) { const v = this.rng.int(sp.shield[0], sp.shield[1]); e.shield = Math.max(e.shield, v); e.shieldBy = c.id; }
+      if (sp.effect === 'farsight' && e === c) { c.farsight = 2; this.emit({ type: 'status', e: c, what: 'farsight' }); }
       if (sp.effect === 'rage' && e.team === c.team && e.alive) { e.buff = sp.buff || 0.25; e.buffBy = c.id; }
       if ((sp.effect === 'push' || sp.effect === 'pull') && e.team !== c.team) movers.push(e);
       if ((sp.effect === 'swap' || sp.effect === 'recall') && e.team === c.team && e !== c) movers.push(e);
