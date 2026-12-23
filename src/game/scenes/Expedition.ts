@@ -164,14 +164,14 @@ export class ExpeditionScene extends Scene {
     }
     if (this.persistent) {
       const team = C.teamOf(profile(), this.factory);
-      this.applyAuto(team[0]);
+      this.applyAuto(team, true);
       return team;
     }
     if (this.solo !== 'team') {
       const h = C.makeEntity(this.factory, this.solo, 0, 0, 'hero');
       h.trait = 'tenace';
       if (this.dungeon === 'gardien') C.soulEcho(h);
-      this.applyAuto(h);
+      this.applyAuto([h], true);
       return [h];
     }
     const mk = (kind: string, name: string, ai: boolean, stance?: string, trait?: string) => {
@@ -181,8 +181,9 @@ export class ExpeditionScene extends Scene {
       return h;
     };
     const hero = mk('lame', 'Kael', false, undefined, 'tenace');
-    this.applyAuto(hero);
-    return [hero, mk('tank', 'Brann', true, 'protecteur', 'rempart'), mk('prie', 'Frère Ilya', true, 'soutien', 'priere')];
+    const demo = [hero, mk('tank', 'Brann', true, 'protecteur', 'rempart'), mk('prie', 'Frère Ilya', true, 'soutien', 'priere')];
+    this.applyAuto(demo, true);
+    return demo;
   }
 
   /** Animations accélérées ×2,5 (touche V), retenu d'une partie à l'autre. */
@@ -194,18 +195,25 @@ export class ExpeditionScene extends Scene {
     if (!quiet) this.float(512, 90, on ? '⏩ Vitesse ×2,5' : '▶ Vitesse normale', '#ffe9a8', 20);
   }
 
-  private applyAuto(h: Entity) {
-    if (this.autoHero) { h.controller = 'ai'; h.stance = 'agressif'; h.ai = STANCES.agressif.ai; h.watch = true; }
-    else { h.controller = 'human'; h.stance = undefined; h.watch = undefined; }
+  /** Bouton 🤖 IA (solo) : oui = l'IA joue toute l'équipe ; non = vous jouez tout le monde.
+   *  Au départ d'une expédition (initial), sans IA, chaque compagnon garde son réglage de la Caserne.
+   *  Tous les héros sont « surveillés » : le combat s'arrête avant chacun de leurs tours, pour qu'un changement prenne effet aussitôt. */
+  private applyAuto(team: Entity[], initial = false) {
+    team.forEach((h, i) => {
+      h.watch = true;
+      const st = h.stance || DEFAULT_STANCE[h.kind] || 'agressif';
+      if (this.autoHero) { h.controller = 'ai'; h.stance = st; h.ai = STANCES[st].ai; }
+      else if (!initial || i === 0) h.controller = 'human';
+    });
   }
 
-  /** Active ou coupe l'IA sur votre héros ; elle reprend la main tout de suite si c'est son tour. */
+  /** Active ou coupe l'IA sur toute votre équipe ; le changement vaut dès le prochain tour d'un héros (ou tout de suite si c'est le sien). */
   private toggleAuto() {
     if (this.coop) { this.notice('En coop, chacun joue ses héros.'); return; }
     this.autoHero = !this.autoHero;
     settings.autoHero = this.autoHero;
-    this.applyAuto(this.exp.party[0]);
-    this.float(this.scale.width / 2, 110, this.autoHero ? '🤖 IA aux commandes' : '🎮 Vous reprenez la main', '#ffe9a8', 20);
+    this.applyAuto(this.exp.party);
+    this.float(this.scale.width / 2, 110, this.autoHero ? '🤖 L\'IA joue toute l\'équipe' : '🎮 Vous jouez toute l\'équipe', '#ffe9a8', 20);
     if (this.autoHero) this.selectSpell(null);
     this.actLog.push({ t: 'ia-heros', on: this.autoHero, w: this.exp.wave, tour: this.battle?.cur?.name });
     this.kick();
@@ -893,7 +901,7 @@ export class ExpeditionScene extends Scene {
     const row = (id: string, on: boolean, n: string, d: string) => `<div class="toggle${on ? ' on' : ''}" data-act="${id}"><span><b>${n}</b><br><small style="opacity:.75">${d}</small></span><span class="sw"></span></div>`;
     showScreen(`<h1>⏸️ Pause</h1><p class="sub">${DUNGEONS[x.dungeon].icon} ${esc(DUNGEONS[x.dungeon].name)} · salle ${x.wave} sur ${x.rooms}</p>
       <div class="list">
-      ${this.coop ? '' : row('auto', this.autoHero, '🤖 L\'IA joue votre héros', 'Touche P. Reprenez la main ici à tout moment.')}
+      ${this.coop ? '' : row('auto', this.autoHero, '🤖 L\'IA joue toute l\'équipe', 'Touche P. Non : vous jouez tous vos héros. Reprenez la main ici à tout moment.')}
       ${row('fast', this.fast, '⏩ Animations ×2,5', 'Touche V.')}
       ${this.coop ? '' : row('rooms', settings.autoRooms, '🚪 Choix automatiques entre les salles', 'Quand l\'IA joue toute l\'équipe.')}
       <h3>Vue</h3>
@@ -957,8 +965,8 @@ export class ExpeditionScene extends Scene {
         const spell = c.list[0] && 'spell' in c.list[0];
         const theirs = this.online && c.hero.controller === 'human' && !this.mine(c.hero);
         const who = this.coop ? ` · 🎮 Joueur ${c.hero.owner + 1}` : '';
-        showScreen(`<h1>⭐ ${c.hero.emoji} ${esc(c.hero.name)} · niveau ${c.lvl}${who}</h1><p class="sub">${theirs ? 'Votre ami choisit…' : spell ? 'Nouveau sort ! Choisissez celui que vous apprenez.' : 'Choisissez la statistique à améliorer.'}${c.hero.controller === 'ai' && (!c.hero.watch || settings.autoRooms) ? ' (choix automatique selon sa posture)' : ''}</p><div class="cards">${theirs ? cards.replace(/data-act=/g, 'disabled data-act=') : cards}</div>`, on);
-        const autoPick = c.hero.controller === 'ai' && (!c.hero.watch || settings.autoRooms);
+        showScreen(`<h1>⭐ ${c.hero.emoji} ${esc(c.hero.name)} · niveau ${c.lvl}${who}</h1><p class="sub">${theirs ? 'Votre ami choisit…' : spell ? 'Nouveau sort ! Choisissez celui que vous apprenez.' : 'Choisissez la statistique à améliorer.'}${c.hero.controller === 'ai' && (!this.autoHero || settings.autoRooms) ? ' (choix automatique selon sa posture)' : ''}</p><div class="cards">${theirs ? cards.replace(/data-act=/g, 'disabled data-act=') : cards}</div>`, on);
+        const autoPick = c.hero.controller === 'ai' && (!this.autoHero || settings.autoRooms);
         if (autoPick && (!this.online || net.role === 'host')) this.time.delayedCall(900, () => { if (x.phase === 'levelup' && x.levelChoice()?.hero === c.hero) this.onAct(`lv:${C.autoPickIdx(c.hero, c.list)}`); });
         return;
       }
