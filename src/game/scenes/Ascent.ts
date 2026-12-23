@@ -28,6 +28,9 @@ export class AscentScene extends Scene {
   private pos = { x: 0, y: 0, lift: 0, alpha: 1 };
 
   constructor() { super('Ascent'); }
+  /** Ascension refaite pour le plaisir : au bout, retour au hameau (pas au Gardien). */
+  private replay = false;
+  init(data: { replay?: boolean }) { this.replay = !!data?.replay; }
 
   create() {
     this.a = new C.Ascent();
@@ -183,14 +186,16 @@ export class AscentScene extends Scene {
   }
 
   private win() {
-    const p = profile(); p.asc[p.cur] = true; saveProfile(p);
+    const p = profile(), prev = p.ascBest;
+    const record = !prev || this.a.t < prev.t || (this.a.t === prev.t && this.a.falls < prev.falls);
+    p.asc[p.cur] = true; if (record) p.ascBest = { t: this.a.t, falls: this.a.falls }; saveProfile(p);
     const { sx, sy } = toScreen(this.view, this.pos.x, this.pos.y);
     for (let i = 0; i < 40; i++) {
       const c = this.add.circle(sx, sy - 20, 2 + Math.random() * 3, [0xc9a0ff, 0xffffff, 0xffe27a][i % 3]).setDepth(40), a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 140;
       this.tweens.add({ targets: c, x: sx + Math.cos(a) * v, y: sy - 20 + Math.sin(a) * v - 60, alpha: 0, duration: 900, onComplete: () => c.destroy() });
     }
-    this.float(sx, sy - 70, 'Ascension réussie !', '#e0c8ff');
-    document.getElementById('hud')!.innerHTML = `<div class="chips"><i>🌀 ${esc('Ascension réussie')} en ${this.a.t} battements · ${this.a.falls} chute${this.a.falls > 1 ? 's' : ''}</i></div>`;
-    this.time.delayedCall(1100, () => this.scene.start('World', { portal: 'gardien' }));
+    this.float(sx, sy - 70, record && prev ? 'Nouveau record !' : 'Ascension réussie !', '#e0c8ff');
+    document.getElementById('hud')!.innerHTML = `<div class="chips"><i>🌀 ${esc('Ascension réussie')} en ${this.a.t} battements · ${this.a.falls} chute${this.a.falls > 1 ? 's' : ''}${record && prev ? ' · 🏅 nouveau record' : prev ? ` · record : ${prev.t} battements` : ''}</i></div>`;
+    this.time.delayedCall(1400, () => this.scene.start('World', this.replay ? {} : { portal: 'gardien' }));
   }
 }

@@ -47,6 +47,8 @@ export interface Profile {
   stats: { runs: number; wins: number; best: Record<string, number> };
   /** Encyclopédie : ce que l'on a découvert (voir codex.ts). */
   codex?: Codex;
+  /** Meilleure Ascension (moins de battements). */
+  ascBest?: { t: number; falls: number };
   /** Autel des Échos : tirage en attente, par héros. */
   altar?: Record<string, string[]>;
 }

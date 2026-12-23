@@ -363,7 +363,7 @@ export class WorldScene extends Scene {
       const p = profile();
       el.innerHTML = o.fl === 2 ? '<b>🌀 Faille descendante</b> · redescendre à l\'étage 1, les Terres d\'Ombrebois.'
         : p.down[1] ? '<b>🌀 La Faille</b> · le Gardien est vaincu : elle mène à l\'étage 2.'
-        : p.asc[1] ? '<b>🌀 La Faille</b> · vous avez franchi l\'Ascension : elle mène directement devant le Gardien.'
+        : p.asc[1] ? '<b>🌀 La Faille</b> · vous avez franchi l\'Ascension : elle mène directement devant le Gardien, ou vous laisse la refaire.'
         : '<b>🌀 La Faille</b> · une déchirure dans le ciel. Derrière : l\'Ascension, puis le Gardien des Âges.';
       return;
     }
@@ -435,8 +435,20 @@ export class WorldScene extends Scene {
       case 'rift':
         if (this.lockOf(o)) { showScreen(`<h1>🔒 La Faille</h1><p class="sub">${esc(this.lockOf(o)!)}</p><div class="row"><button class="btn" data-default data-back data-act="ok">D'accord</button></div>`, () => this.close()); return; }
         if (o.fl === 2) { p.cur = 1; saveProfile(p); this.scene.restart({}); return; }
-        if (p.down[1]) { p.cur = 2; saveProfile(p); this.scene.restart({}); return; }
-        if (p.asc[1]) { this.bag = C.defaultBag(p); this.portal('gardien'); return; }
+        if (p.asc[1]) {
+          // Ascension déjà franchie : on peut la refaire (pour le plaisir, ou battre son record)
+          const rec = p.ascBest ? `<br>🏅 Votre record : ${p.ascBest.t} battements · ${p.ascBest.falls} chute${p.ascBest.falls > 1 ? 's' : ''}` : '';
+          showScreen(`<h1>🌀 La Faille</h1><p class="sub">Vous avez déjà franchi l'Ascension.${rec}</p><div class="cards">
+            ${p.down[1] ? '<button class="card" data-act="down"><b>⬇️ Étage 2</b><small>Descendre vers les étages inférieurs.</small></button>' : '<button class="card" data-act="warden"><b>🌀 Affronter le Gardien</b><small>La Faille mène directement devant lui.</small></button>'}
+            <button class="card" data-act="asc"><b>🔁 Refaire l'Ascension</b><small>Les plateformes, rien que les plateformes. Sans risque.</small></button>
+          </div><div class="row"><button class="btn alt" data-back data-act="back">↩ Plus tard</button></div>`, act => {
+            if (act === 'down') { p.cur = 2; saveProfile(p); hideScreen(); this.scene.restart({}); return; }
+            if (act === 'warden') { this.bag = C.defaultBag(p); this.portal('gardien'); return; }
+            if (act === 'asc') { hideScreen(); this.scene.start('Ascent', { replay: true }); return; }
+            this.close();
+          });
+          return;
+        }
         this.scene.start('Ascent'); return;
       case 'locked': this.float(o.x, o.y, `🔒 ${o.n} : bientôt`, '#ffd85a'); return;
       case 'dummy': this.scene.start('Expedition', { dungeon: 'tuto' }); return;
