@@ -178,3 +178,20 @@ describe('décors solides', () => {
     expect(C.walkable(b, 9, 13)).toBe(false);
   });
 });
+
+describe('forge : retirer un objet', () => {
+  it('un objet porté retourne dans la réserve, ses bonus disparaissent, un autre héros peut le prendre', () => {
+    const f = C.newFactory(), a = C.newArmory(), inv: Record<string, number> = { laine: 3 };
+    const tank = C.makeEntity(f, 'tank', 0, 0, 'hero'), arc = C.makeEntity(f, 'arc', 0, 0, 'hero'), hp0 = tank.maxHp;
+    const forge = new C.Forge(a, inv);
+    expect(forge.craft(tank, 'manteau')).toBe(true);
+    expect(tank.maxHp).toBe(hp0 + 15);
+    expect(forge.unequipToChest(tank, 'armure')).toBe(true);
+    expect(tank.equip.armure).toBeFalsy();
+    expect(tank.maxHp).toBe(hp0);
+    expect(a.chest.map(i => i.id)).toEqual(['manteau']);
+    expect(forge.equipFromChest(arc, a.chest[0].uid!)).toBe(true);
+    expect(arc.equip.armure?.id).toBe('manteau');
+    expect(forge.unequipToChest(tank, 'armure')).toBe(false);   // rien à retirer
+  });
+});

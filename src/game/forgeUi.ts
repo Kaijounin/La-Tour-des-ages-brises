@@ -33,7 +33,7 @@ export class ForgeUI {
     const tabs = v.party.map((p, i) => `<button class="${p === h ? 'on' : ''}" data-act="hero:${i}">${p.emoji} ${esc(p.name)} · niv. ${p.lvl}</button>`).join('');
     const slots = (['arme', 'armure', 'amulette'] as const).map(s => {
       const it = h.equip[s];
-      return `<div class="item click${it && this.fuseSel.includes(it) ? ' sel' : ''}${this.slot === s ? ' on' : ''}" data-act="slot:${s}" title="Voir les modèles : ${s}"><span>${it ? it.i : '·'}</span><span class="grow"><b>${it ? esc(C.instName(it)) : `<i>${s} vide</i>`}</b>${it ? `<small>${esc(modsText(it.mods))}</small>` : ''}</span>${!camp && it ? `<button class="btn alt" data-act="fsel:eq:${s}">Fusion</button>` : ''}</div>`;
+      return `<div class="item click${it && this.fuseSel.includes(it) ? ' sel' : ''}${this.slot === s ? ' on' : ''}" data-act="slot:${s}" title="Voir les modèles : ${s}"><span>${it ? it.i : '·'}</span><span class="grow"><b>${it ? esc(C.instName(it)) : `<i>${s} vide</i>`}</b>${it ? `<small>${esc(modsText(it.mods))}</small>` : ''}</span>${it ? `<button class="btn alt" data-act="un:${s}" title="Ranger dans la réserve">Retirer</button>` : ''}${!camp && it ? `<button class="btn alt" data-act="fsel:eq:${s}">Fusion</button>` : ''}</div>`;
     }).join('');
     const SL = { arme: '🗡️ Armes', armure: '🛡️ Armures', amulette: '📿 Amulettes' } as const, f = this.slot;
     const filt = `<div class="tabs" style="margin:6px 0 0"><button class="${f ? '' : 'on'}" data-act="slot:tout">Tout</button>${(Object.keys(SL) as (keyof typeof SL)[]).map(k => `<button class="${f === k ? 'on' : ''}" data-act="slot:${k}">${SL[k]}</button>`).join('')}</div>`;
@@ -65,6 +65,7 @@ export class ForgeUI {
       case 'slot': this.slot = b === 'tout' || this.slot === b ? null : b as 'arme'; return true;
       case 'eq': if (send) send({ t: 'eq', h: hi, uid: +b }); else x.equipFromChest(h, +b); this.fuseSel = []; return true;
       case 'craft': if (send) send({ t: 'craft', h: hi, id: b }); else x.craft(h, b); return true;
+      case 'un': if (send) send({ t: 'un', h: hi, slot: b as 'arme' }); else x.unequipToChest(h, b as 'arme'); this.fuseSel = []; return true;
       case 'fsel': {
         const it = b === 'eq' ? h.equip[c as 'arme'] : x.armory.chest.find(i => i.uid === +c);
         if (it) { const i = this.fuseSel.indexOf(it); if (i >= 0) this.fuseSel.splice(i, 1); else this.fuseSel = [...this.fuseSel.slice(-1), it]; }
@@ -81,13 +82,14 @@ export class ForgeUI {
   }
 }
 
-export type ForgeAction = { t: 'eq'; h: number; uid: number } | { t: 'craft'; h: number; id: string } | { t: 'fuse'; h: number; a: number; b: number };
+export type ForgeAction = { t: 'eq'; h: number; uid: number } | { t: 'un'; h: number; slot: 'arme' | 'armure' | 'amulette' } | { t: 'craft'; h: number; id: string } | { t: 'fuse'; h: number; a: number; b: number };
 
 /** Applique une action de forge reçue (objets retrouvés par leur numéro). */
 export function applyForge(forge: C.Forge, party: Entity[], a: ForgeAction): boolean {
   const h = party[a.h]; if (!h) return false;
   if (a.t === 'eq') return forge.equipFromChest(h, a.uid);
   if (a.t === 'craft') return forge.craft(h, a.id);
+  if (a.t === 'un') return forge.unequipToChest(h, a.slot);
   const find = (uid: number) => Object.values(h.equip).find(i => i?.uid === uid) ?? forge.armory.chest.find(i => i.uid === uid);
   const ia = find(a.a), ib = find(a.b);
   return !!ia && !!ib && forge.fuse(h, ia, ib);

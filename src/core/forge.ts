@@ -35,6 +35,13 @@ export class Forge {
     equip(this.armory, h, this.armory.chest.splice(i, 1)[0]);
     return true;
   }
+  /** Retire l'objet porté à cet emplacement et le range dans la réserve (gratuit). */
+  unequipToChest(h: Entity, slot: ItemInstance['slot']) {
+    const it = unequip(h, slot);
+    if (!it) return false;
+    this.armory.chest.push(it);
+    return true;
+  }
   /** Fusionne deux objets du même emplacement (portés ou en réserve). */
   fuse(h: Entity, a: ItemInstance, b: ItemInstance) {
     if (a === b || a.slot !== b.slot || !this.canPay(FUSE_COST)) return false;
