@@ -4,8 +4,10 @@ import { setAmbiance } from '../ambiance';
 import { Scene, type GameObjects } from 'phaser';
 import * as C from '../../core';
 import { DUNGEONS, KINDS } from '../../data';
-import { diamond, diamondPath, drawTile, hsl } from '../draw';
-import { TH, TW, toCell, toScreen, type IsoView } from '../iso';
+import { diamond, diamondPath } from '../draw';
+import { PROJ, TH, TW, toCell, toScreen, type IsoView } from '../iso';
+import { spriteOf, TS, UNITS } from '../sprites';
+import { TileLayer } from '../tiles';
 import { attachGestures } from '../gestures';
 import { profile, saveProfile } from '../save';
 import { esc, screenOpen } from '../ui';
@@ -14,10 +16,13 @@ import { crumb, setReportContext } from '../bugReport';
 export class AscentScene extends Scene {
   private a!: C.Ascent;
   private view: IsoView = { ox: 512, oy: 360, z: 1, rot: 0, n: 14 };
-  private g!: GameObjects.Graphics;
   private fx!: GameObjects.Graphics;
-  private hero!: GameObjects.Text;
-  private labels: GameObjects.Text[] = [];
+  private hero!: GameObjects.Text | GameObjects.Sprite;
+  private heroKey = '';
+  private tilesL!: TileLayer;
+  /** Plateformes mouvantes : dalle, écume et compte à rebours, par case. */
+  private plats = new Map<string, { box: GameObjects.Container; top: GameObjects.Image; label: GameObjects.Text; x: number; y: number; on: boolean }>();
+  private goalGlow!: GameObjects.Graphics;
   private busy = false;
   private hover: { x: number; y: number } | null = null;
   private pos = { x: 0, y: 0, lift: 0, alpha: 1 };
@@ -26,15 +31,34 @@ export class AscentScene extends Scene {
 
   create() {
     this.a = new C.Ascent();
-    this.busy = false; this.labels = [];
+    this.busy = false;
     this.view.n = this.a.board.cols;
     setAmbiance('neon', DUNGEONS.gardien.theme);
-    this.g = this.add.graphics();
     this.fx = this.add.graphics().setDepth(1);
-    const hb = C.heroBuild(profile());
-    this.hero = this.add.text(0, 0, hb.emoji ?? KINDS[hb.kind].emoji, { fontFamily: 'system-ui, "Segoe UI Emoji", "Apple Color Emoji", sans-serif', fontSize: '30px' }).setOrigin(0.5, 1).setDepth(10);
+    this.plats.clear();
+    this.tilesL = new TileLayer(this);
+    this.drawIslands();
+    // héros : le même personnage animé que dans le hameau (émoji si les images manquent)
+    const hb = C.heroBuild(profile()), sk = spriteOf(hb.kind);
+    if (sk && this.textures.exists(`u_${sk}`)) {
+      this.heroKey = sk;
+      this.hero = sk.startsWith('ts_')
+        ? this.add.sprite(0, 0, `u_${sk}`, 0).setOrigin(0.5, TS[sk.slice(3)].foot / TS[sk.slice(3)].h).setScale(1.3).play(`a_${sk}_idle`)
+        : this.add.sprite(0, 0, `u_${sk}`, 0).setOrigin(0.5, UNITS[sk].foot / UNITS[sk].h).setScale(2.6);
+    } else this.hero = this.add.text(0, 0, hb.emoji ?? KINDS[hb.kind].emoji, { fontFamily: 'system-ui, "Segoe UI Emoji", "Apple Color Emoji", sans-serif', fontSize: '30px' }).setOrigin(0.5, 1);
+    this.hero.setDepth(10);
+    // la sortie : un tourbillon de lumière qui pulse
     const goal = toScreen(this.view, this.a.goal.x, this.a.goal.y);
-    this.add.text(goal.sx, goal.sy + 4, '🌀', { fontSize: '40px' }).setOrigin(0.5, 1).setDepth(9);
+    this.goalGlow = this.add.graphics().setDepth(2).setPosition(goal.sx, goal.sy);
+    for (let i = 5; i > 0; i--) { this.goalGlow.fillStyle(0xc9a0ff, 0.07 * (6 - i)); this.goalGlow.fillEllipse(0, 0, 30 + i * 18, 18 + i * 9); }
+    this.tweens.add({ targets: this.goalGlow, scale: 1.18, alpha: 0.7, yoyo: true, repeat: -1, duration: 900, ease: 'Sine.easeInOut' });
+    const sw = this.add.text(goal.sx, goal.sy - 10, '🌀', { fontSize: '44px' }).setOrigin(0.5).setDepth(9);
+    this.tweens.add({ targets: sw, angle: 360, repeat: -1, duration: 2600 });
+    this.tweens.add({ targets: sw, y: goal.sy - 18, yoyo: true, repeat: -1, duration: 1100, ease: 'Sine.easeInOut' });
+    this.time.addEvent({ delay: 260, loop: true, callback: () => {
+      const a = Math.random() * Math.PI * 2, c = this.add.circle(goal.sx + Math.cos(a) * 34, goal.sy + Math.sin(a) * 16, 1.5 + Math.random() * 2, [0xc9a0ff, 0xffffff, 0xffe27a][(Math.random() * 3) | 0]).setDepth(9);
+      this.tweens.add({ targets: c, y: c.y - 40 - Math.random() * 30, alpha: 0, duration: 1200, onComplete: () => c.destroy() });
+    } });
     this.pos = { x: this.a.x, y: this.a.y, lift: 0, alpha: 1 };
     // cadrage : tout le parcours visible, centré, quelle que soit la taille de l'écran
     const frame = () => {
@@ -64,33 +88,48 @@ export class AscentScene extends Scene {
   private hud() {
     const el = document.getElementById('hud')!;
     el.innerHTML = `<div class="chips"><i>🌀 L'Ascension · battement ${this.a.t}</i><i>💀 chutes : ${this.a.falls}</i><button data-w>⏳ Attendre</button><button data-q>↩ Quitter</button></div>
-      <div class="hint">Chaque pas (ou ⏳ attente, touche Espace) fait avancer le temps d'un <b>battement</b>. Les plateformes apparaissent et disparaissent en rythme.<br>🟩 sûre au prochain battement · 🟥 vous tomberez · bord pointillé : absente, le chiffre dit dans combien de battements elle revient. Sautez par-dessus le vide en cliquant 2 cases plus loin. Atteignez 🌀.</div>`;
+      <div class="hint">Chaque pas (ou ⏳ attente, touche Espace) fait avancer le temps d'un <b>battement</b>. Les plateformes apparaissent et disparaissent en rythme.<br>🟩 sûre au prochain battement · 🟥 vous tomberez · une dalle rougit et tremble juste avant de sombrer ; absente, le chiffre dit dans combien de battements elle remonte. Sautez par-dessus le vide en cliquant 2 cases plus loin. Atteignez 🌀.</div>`;
     el.querySelector('[data-w]')!.addEventListener('click', () => this.step(0, 0, true));
     el.querySelector('[data-q]')!.addEventListener('click', () => this.scene.start('World'));
   }
 
-  private draw() {
-    const g = this.g, b = this.a.board, th = DUNGEONS.gardien.theme;
-    g.clear();
-    for (const l of this.labels) l.destroy();
-    this.labels = [];
+  /** Îles fixes : herbe de la Faille sur une mer violette, falaise sous chaque bord. Les plateformes mouvantes ont leur propre dalle. */
+  private drawIslands() {
+    const b = this.a.board, th = DUNGEONS.foret.theme;   // herbe et pierre d'origine ; seule la mer prend la teinte de la Faille
+    // la mer de la Faille déborde largement du parcours
+    const mid = toScreen(this.view, (b.cols - 1) / 2, (b.rows - 1) / 2);
+    if (this.textures.exists('ts_water')) this.add.tileSprite(mid.sx, mid.sy, 64 * 40, 64 * 40, 'ts_water').setDepth(-15).setTint(0x5a4aa0);
+    const grid = b.grid.map(row => row.map(c => (c.cyc ? { ...c, t: 'v' as const } : { ...c, h: c.t === 'v' ? 0 : 1 })));
+    if (PROJ === 'top') this.tilesL.draw(this.view, grid as C.Cell[][], th);
+    for (const im of this.tilesL.imgs) if ('texture' in im && im.texture.key === 'ts_water') (im as GameObjects.TileSprite).setTint(0x5a4aa0);
+    if (!this.textures.exists('ts_elev')) return;
     for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) {
       const c = b.grid[y][x];
-      if (c.t === 'v') continue;
+      if (!c.cyc) continue;
       const { sx, sy } = toScreen(this.view, x, y);
-      if (!this.a.solidAt(x, y)) {
-        g.lineStyle(1.5, 0xc8aaff, 0.45); diamondPath(g, this.view, x, y, 0.86); g.strokePath();
-        this.labels.push(this.add.text(sx, sy, String(this.a.backIn(x, y)), { fontFamily: 'system-ui, sans-serif', fontSize: '13px', color: '#d9c8ff', fontStyle: 'bold' }).setOrigin(0.5));
-        continue;
+      // un petit pilier de pierre coiffé d'herbe, qui monte et descend dans la mer
+      const foam = this.add.sprite(0, 18, 'ts_foam', 0).setScale(0.7).setTint(0xc8b8ff).play({ key: 'a_ts_foam', startFrame: (x * 3 + y) % 8 });
+      const cliff = this.add.image(0, 58, 'ts_elev', 23).setScale(0.9);
+      const base = this.add.image(0, 0, 'ts_elev', 19).setScale(0.9);
+      const top = this.add.image(0, 0, 'ts_flat', 33).setScale(0.9);
+      const box = this.add.container(sx, sy, [foam, cliff, base, top]).setDepth(-8 + y * 0.02);
+      const label = this.add.text(sx, sy, '', { fontFamily: 'system-ui, sans-serif', fontSize: '22px', color: '#f0e6ff', fontStyle: 'bold', stroke: '#2a1850', strokeThickness: 5 }).setOrigin(0.5).setDepth(3);
+      this.plats.set(`${x},${y}`, { box, top, label, x, y, on: true });
+    }
+  }
+
+  /** État des plateformes mouvantes : présentes, sur le point de disparaître (rouge), ou absentes (le chiffre dit dans combien de battements elles reviennent). */
+  private draw() {
+    for (const p of this.plats.values()) {
+      const on = this.a.solidAt(p.x, p.y), next = this.a.solidAt(p.x, p.y, this.a.t + 1);
+      if (on !== p.on) {
+        const { sy } = toScreen(this.view, p.x, p.y);
+        this.tweens.add({ targets: p.box, alpha: on ? 1 : 0.18, scale: on ? 1 : 0.7, y: on ? sy : sy + 18, duration: 300, ease: on ? 'Back.easeOut' : 'Quad.easeIn' });
+        p.on = on;
       }
-      // épaisseur de la plateforme
-      const w = TW / 2, h = TH / 2, d = TH * 0.45;
-      g.fillStyle(c.cyc ? hsl(268, 30, 18) : hsl(30, 25, 20), 1);
-      g.beginPath(); g.moveTo(sx - w, sy); g.lineTo(sx, sy + h); g.lineTo(sx + w, sy); g.lineTo(sx + w, sy + d); g.lineTo(sx, sy + h + d); g.lineTo(sx - w, sy + d); g.closePath(); g.fillPath();
-      drawTile(g, this.view, c, x, y, th);
-      if (c.cyc) { g.fillStyle(0xc9a0ff, 0.25); diamond(g, this.view, x, y, 0.5); }
-      const next = this.a.solidAt(x, y, this.a.t + 1);
-      if (c.cyc && !next) { g.lineStyle(2, 0xff6a5a, 0.9); diamondPath(g, this.view, x, y, 0.92); g.strokePath(); }
+      if (on && !next) p.top.setTint(0xff6a5a); else p.top.clearTint();
+      p.label.setText(on ? '' : String(this.a.backIn(p.x, p.y)));
+      if (on && !next) this.tweens.add({ targets: p.box, x: p.box.x + 2, yoyo: true, repeat: 3, duration: 50 });
     }
   }
 
@@ -121,8 +160,11 @@ export class AscentScene extends Scene {
     this.busy = true;
     if (r === 'goal') { await this.tween({ x, y }, 200); this.win(); return; }
     if (!wait) {
+      const s0 = toScreen(this.view, from.x, from.y), s1 = toScreen(this.view, x, y);
+      if (this.heroKey && 'play' in this.hero) { if (s1.sx !== s0.sx) this.hero.setFlipX(s1.sx < s0.sx); if (this.anims.exists(`a_${this.heroKey}_run`)) this.hero.play(`a_${this.heroKey}_run`); }
       if (t!.jump) await Promise.all([this.tween({ x, y }, 300), this.tween({ lift: -20 }, 150).then(() => this.tween({ lift: 0 }, 150))]);
       else await this.tween({ x, y }, 160);
+      if (this.heroKey && 'play' in this.hero && this.anims.exists(`a_${this.heroKey}_idle`)) this.hero.play(`a_${this.heroKey}_idle`);
     } else { const { sx, sy } = toScreen(this.view, from.x, from.y); this.float(sx, sy - 40, '⏳', '#d9c8ff'); await new Promise(res => this.time.delayedCall(200, res)); }
     if (r === 'fall') {
       const { sx, sy } = toScreen(this.view, this.pos.x, this.pos.y);
