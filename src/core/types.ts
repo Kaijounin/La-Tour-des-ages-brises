@@ -35,6 +35,8 @@ export interface Entity {
   owner: number; alive: boolean;
   /** Champs optionnels : bonus d'équipement, traits, postures. */
   mudproof?: number; dr?: number; flatRed?: number; critMul?: number; critEn?: number; critHeal?: number;
+  /** Objets : bonus d'initiative, dégâts renvoyés au contact, bonus contre une cible sous la moitié de ses PV. */
+  ini?: number; thorns?: number; finisher?: number;
   trait?: string | null; tenaceUsed?: boolean; stance?: string; rid?: string; elite?: boolean;
   ward?: number; mudEn?: number; bleedChance?: number; shieldOnHeal?: number; carry?: number;
   intent?: Intent | null;

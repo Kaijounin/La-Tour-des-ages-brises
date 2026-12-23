@@ -87,7 +87,7 @@ export interface RoomOptions {
 
 /** Prépare une salle : carte, héros à gauche, monstres à droite, ordre de jeu. */
 /** Initiative d'un combattant (8 par défaut). */
-export const iniOf = (e: Entity) => KINDS[e.kind]?.ini ?? 8;
+export const iniOf = (e: Entity) => (KINDS[e.kind]?.ini ?? 8) + (e.ini || 0);
 /** Ordre de jeu : les plus vifs d'abord ; à égalité, les héros, puis l'ordre d'arrivée. */
 export function byInitiative(list: Entity[]): Entity[] {
   return list.map((e, i) => ({ e, i })).sort((a, b) => iniOf(b.e) - iniOf(a.e) || (a.e.team === 'hero' ? 0 : 1) - (b.e.team === 'hero' ? 0 : 1) || a.i - b.i).map(o => o.e);

@@ -44,6 +44,7 @@ export function damage(ctx: CombatCtx, src: Entity, tgt: Entity, base: number, o
   if (tgt.mark && !o.redirect) dmg = Math.round(dmg * 1.3);
   if (src.trait === 'opportun' && !o.raw && (tgt.hp < tgt.maxHp * 0.5 || tgt.rooted || tgt.mark)) dmg = Math.round(dmg * 1.25);
   if (src.trait === 'tirailleur' && !o.raw && manh(src.x, src.y, tgt.x, tgt.y) >= 4) dmg = Math.round(dmg * 1.2);
+  if (src.finisher && !o.raw && tgt.hp < tgt.maxHp * 0.5) dmg = Math.round(dmg * (1 + src.finisher));
   if (tgt.team === 'hero' && !o.raw && ents.some(a => a.alive && a !== tgt && a.team === 'hero' && a.trait === 'rempart' && manh(a.x, a.y, tgt.x, tgt.y) === 1))
     dmg = Math.max(1, Math.round(dmg * 0.85));
   if (tgt.dr) dmg = Math.max(1, Math.round(dmg * (1 - tgt.dr)));
@@ -70,6 +71,8 @@ export function damage(ctx: CombatCtx, src: Entity, tgt: Entity, base: number, o
     if (src.critHeal && src.alive) heal(ctx, src, src.critHeal, true);
   }
   if (src.team === 'hero' && src.steal > 0) { const h = Math.round(dmg * src.steal); if (h > 0) heal(ctx, src, h, true); }
+  // épines : renvoie des dégâts à l'attaquant au contact (sans jamais l'achever)
+  if (tgt.thorns && tgt.hp > 0 && !o.raw && src.alive && src !== tgt && src.hp > 1 && manh(src.x, src.y, tgt.x, tgt.y) === 1) damage(ctx, tgt, src, Math.min(tgt.thorns, src.hp - 1), { raw: true });
   if (tgt.hp <= 0 && tgt.trait === 'tenace' && !tgt.tenaceUsed) { tgt.hp = 1; tgt.tenaceUsed = true; ctx.emit?.({ type: 'tenace', e: tgt }); }
   if (tgt.hp > 0 && tgt.trait === 'blindage') { tgt.shield = Math.min(12, (tgt.shield || 0) + 3); tgt.shieldBy = tgt.id; }
   if (tgt.hp <= 0) {

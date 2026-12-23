@@ -11,7 +11,9 @@ export const MODTXT: Record<string, (v: number) => string> = {
   critMul: v => `critiques ×${String(+(1.5 + v).toFixed(2)).replace('.', ',')}`,
   flatRed: v => `−${v} dégâts sur chaque coup subi`, critEn: v => `un critique rend ${v} ⚡`,
   critHeal: v => `un critique vous soigne de ${v} PV`, mudEn: v => `+${v} ⚡ si vous commencez votre tour dans la boue`,
-  shieldOnHeal: v => `vos soins ajoutent un bouclier de ${v}`
+  shieldOnHeal: v => `vos soins ajoutent un bouclier de ${v}`,
+  ini: v => `+${v} initiative`, thorns: v => `renvoie ${v} dégâts à qui vous frappe au contact`,
+  finisher: v => `+${pct(v)} % de dégâts sur une cible sous la moitié de ses PV`
 };
 
 export const modsText = (m: Mods) =>

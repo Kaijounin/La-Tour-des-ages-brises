@@ -726,8 +726,8 @@ const KINDS = {
 };
 
 /* ------------------------- RESSOURCES & ARTISANAT ------------------------- */
-const RES = { vase:{n:'Vase', i:'🫧'}, ecaille:{n:'Écaille', i:'🦎'}, laine:{n:'Fourrure', i:'🐾'}, plume:{n:'Plume', i:'🪶'}, herbe:{n:'Herbe sylvestre', i:'🌿'}, pierre:{n:'Éclat runique', i:'🪨'}, cristal:{n:'Cristal', i:'💎'} };
-const LOOT = { bouf:{laine:[1,2]}, arch:{plume:[1,2]}, sham:{herbe:[1,2]}, gnome:{herbe:[1,1], plume:[0,1]}, spider:{herbe:[1,2]}, shark:{ecaille:[1,2]}, gnoll:{pierre:[1,1], vase:[0,1]}, golem:{pierre:[3,4], cristal:[1,2]}, golem2:{pierre:[4,5], cristal:[2,3]},
+const RES = { vase:{n:'Vase', i:'🫧'}, ecaille:{n:'Écaille', i:'🦎'}, laine:{n:'Fourrure', i:'🐾'}, plume:{n:'Plume', i:'🪶'}, herbe:{n:'Herbe sylvestre', i:'🌿'}, pierre:{n:'Éclat runique', i:'🪨'}, cristal:{n:'Cristal', i:'💎'}, soie:{n:'Soie', i:'🕸️'}, os:{n:'Os', i:'🦴'}, dent:{n:'Dent de requin', i:'🦷'} };
+const LOOT = { bouf:{laine:[1,2]}, arch:{plume:[1,2]}, sham:{herbe:[1,2]}, gnome:{herbe:[1,1], plume:[0,1]}, spider:{soie:[1,2]}, shark:{dent:[1,1], ecaille:[1,1]}, gnoll:{os:[1,2], pierre:[0,1]}, golem:{pierre:[3,4], cristal:[1,2]}, golem2:{pierre:[4,5], cristal:[2,3]},
   toad:{vase:[1,2]}, tadpole:{vase:[0,1]}, leech:{ecaille:[1,1], vase:[0,1]}, witch:{herbe:[1,2], vase:[1,1]}, toadking:{vase:[3,4], ecaille:[2,2], cristal:[1,1]}, hydra:{ecaille:[2,3], cristal:[0,1]} };
 const SLOTS = { arme:'Arme', armure:'Armure', amulette:'Amulette' };
 const ITEMS = [
@@ -743,7 +743,21 @@ const ITEMS = [
   {id:'bottes',   slot:'armure',   i:'🥾', n:'Bottes de marais',    d:'+10 PV, la boue ne ralentit plus, immunité aux flaques', mods:{hp:10, mudproof:1}, cost:{vase:3, ecaille:1}, sp:{mudEn:1}},
   {id:'cotte',    slot:'armure',   i:'🦎', n:'Cotte d\'écailles',   d:'+15 PV, −10 % de dégâts subis',            mods:{hp:15, dr:.1},     cost:{ecaille:3, pierre:2}, sp:{flatRed:2}},
   {id:'oeil',     slot:'amulette', i:'👁️', n:'Œil de crapaud',      d:'+6 % critique, +1 portée à distance',     mods:{crit:.06, range:1}, cost:{vase:2, ecaille:1, cristal:1}, sp:{crit:.05}},
-  {id:'croc',     slot:'amulette', i:'🩸', n:'Croc vampirique',     d:'Vol de vie 15 %',                         mods:{steal:.15},        cost:{laine:2, plume:2, cristal:1}, sp:{critHeal:10}}
+  {id:'croc',     slot:'amulette', i:'🩸', n:'Croc vampirique',     d:'Vol de vie 15 %',                         mods:{steal:.15},        cost:{laine:2, plume:2, cristal:1}, sp:{critHeal:10}},
+  // Forêt
+  {id:'arc',      slot:'arme',     i:'🏹', n:'Arc d\'if',            d:'+1 portée à distance, +10 % de dégâts',   mods:{range:1, dmg:.1},  cost:{plume:3, herbe:2}, sp:{crit:.05}},
+  {id:'masse',    slot:'arme',     i:'🔨', n:'Masse du pèlerin',    d:'+20 % de soins, vos soins ajoutent un bouclier de 4', mods:{heal:.2, shieldOnHeal:4}, cost:{herbe:3, pierre:2}, sp:{regen:2}},
+  {id:'hache',    slot:'arme',     i:'🪓', n:'Hache de bûcheron',   d:'Critiques ×2, +4 % de critique',          mods:{critMul:.5, crit:.04}, cost:{pierre:3, laine:1}, sp:{dmg:.1}},
+  {id:'chene',    slot:'armure',   i:'🪵', n:'Bouclier de chêne',   d:'+10 PV, −2 dégâts sur chaque coup subi',  mods:{hp:10, flatRed:2}, cost:{pierre:2, laine:2}, sp:{ward:3}},
+  {id:'tunique',  slot:'armure',   i:'👘', n:'Tunique de soie',     d:'+10 PV, +1 ⚡ de réserve, +2 initiative',  mods:{hp:10, res:1, ini:2}, cost:{soie:3, plume:1}, sp:{ini:1}},
+  {id:'lievre',   slot:'amulette', i:'🐇', n:'Talisman du lièvre',  d:'+3 initiative : vous jouez plus tôt',     mods:{ini:3},            cost:{plume:2, laine:1, herbe:1}, sp:{crit:.05}},
+  {id:'sang',     slot:'amulette', i:'♦️', n:'Pierre de sang',      d:'Un critique vous soigne de 6 PV, +4 % de critique', mods:{critHeal:6, crit:.04}, cost:{cristal:2, herbe:1}, sp:{critHeal:4}},
+  // Marais
+  {id:'barbelee', slot:'arme',     i:'🪝', n:'Lance barbelée',      d:'+10 % de dégâts, 25 % de chances de faire saigner', mods:{dmg:.1, bleedChance:.25}, cost:{os:2, pierre:2}, sp:{bleedChance:.15}},
+  {id:'dague',    slot:'arme',     i:'🔪', n:'Dague en dent de requin', d:'+8 % de critique, un critique rend 2 ⚡', mods:{crit:.08, critEn:2}, cost:{dent:2, ecaille:1}, sp:{crit:.05}},
+  {id:'ossature', slot:'armure',   i:'💀', n:'Armure d\'os',         d:'+20 PV, renvoie 3 dégâts à qui vous frappe au contact', mods:{hp:20, thorns:3}, cost:{os:3, ecaille:1}, sp:{thorns:2}},
+  {id:'tabard',   slot:'armure',   i:'🌾', n:'Tabard du marais',    d:'+2 PV à chaque tour, +1 ⚡ si vous commencez dans la boue', mods:{regen:2, mudEn:1}, cost:{vase:2, herbe:2}, sp:{hp:10}},
+  {id:'collier',  slot:'amulette', i:'📿', n:'Collier de dents',    d:'+25 % de dégâts sur une cible sous la moitié de ses PV', mods:{finisher:.25}, cost:{dent:2, cristal:1}, sp:{finisher:.1}}
 ];
 const CONS = [ {id:'potion', cost:{herbe:2, laine:1}, costs:{marais:{herbe:2, vase:1}}}, {id:'bomb', cost:{pierre:1, plume:2}, costs:{marais:{pierre:1, vase:2}}}, {id:'antidote', cost:{vase:2, herbe:1}}, {id:'elixir', cost:{cristal:1, herbe:1}}, {id:'vial', cost:{pierre:2, herbe:1}} ];
 const CONS_IDS = CONS.map(c=>c.id), BAG_MAX = 3;
@@ -781,9 +795,10 @@ const MODTXT = {
   ward:v=>`bouclier de ${v} PV chaque tour`, heal:v=>`+${Math.round(v*100)} % de soins`, mudproof:()=>`ignore la boue et les flaques`,
   dr:v=>`−${Math.round(v*100)} % de dégâts subis`, regen:v=>`+${v} PV au début de chaque tour`, bleedChance:v=>`${Math.round(v*100)} % de chances de faire saigner`,
   critMul:v=>`critiques ×${String(+(1.5+v).toFixed(2)).replace('.',',')}`, flatRed:v=>`−${v} dégâts sur chaque coup subi`, critEn:v=>`un critique rend ${v} ⚡`,
-  critHeal:v=>`un critique vous soigne de ${v} PV`, mudEn:v=>`+${v} ⚡ si vous commencez votre tour dans la boue`, shieldOnHeal:v=>`vos soins ajoutent un bouclier de ${v}`
+  critHeal:v=>`un critique vous soigne de ${v} PV`, mudEn:v=>`+${v} ⚡ si vous commencez votre tour dans la boue`, shieldOnHeal:v=>`vos soins ajoutent un bouclier de ${v}`,
+  ini:v=>`+${v} initiative`, thorns:v=>`renvoie ${v} dégâts à qui vous frappe au contact`, finisher:v=>`+${Math.round(v*100)} % de dégâts sur une cible sous la moitié de ses PV`
 };
-const INT_MODS = ['hp','en','res','range','ward','regen','flatRed','critEn','critHeal','mudEn','shieldOnHeal','mudproof'];
+const INT_MODS = ['hp','en','res','range','ward','regen','flatRed','critEn','critHeal','mudEn','shieldOnHeal','mudproof','ini','thorns'];
 const RANK_MUL = [1, 1.5, 2], FUSE_RATE = .75, FUSE_COST = {cristal:2};
 const modsText = m => Object.entries(m).filter(([,v])=>v).map(([k,v])=>MODTXT[k] ? MODTXT[k](v) : k).join(', ');
 const roundMod = (k,v) => k==='mudproof' ? (v>0?1:0) : INT_MODS.includes(k) ? Math.round(v) : Math.round(v*1000)/1000;
@@ -845,7 +860,7 @@ const DUNGEONS = {
   tuto: {name:'Tutoriel', icon:'🎓', stars:0, rooms:1, hidden:true, res:['laine','plume','herbe','pierre','cristal'],
     desc:'Un combat guidé pour apprendre les bases.', rule:'', mobs:['bouf','arch'], boss:'—',
     theme:{gH:88, gS:44, gL:33, bg:['#1c3a3a','#0d1f24','#050b0e'], fly:'230,255,140', tree:'oak', water:198, skirt:25}},
-  foret: {name:'Forêt d\'Ombrebois', icon:'🌲', stars:1, res:['laine','plume','herbe','pierre','cristal'],
+  foret: {name:'Forêt d\'Ombrebois', icon:'🌲', stars:1, res:['laine','plume','herbe','pierre','cristal','soie'],
     desc:'Le donjon d\'apprentissage. Ours, gobelins, gnomes lance-pierres et araignées.', rule:'Aucune règle particulière.',
     mobs:['bouf','arch','sham','gnome','spider'], boss:'Golem ancien (salle 5) · Golem primordial (salle 10)',
     theme:{gH:88, gS:44, gL:33, bg:['#1c3a3a','#0d1f24','#050b0e'], fly:'230,255,140', tree:'oak', water:198, skirt:25}},
@@ -855,7 +870,7 @@ const DUNGEONS = {
     theme:{gH:268, gS:22, gL:24, bg:['#22163a','#0e0a1e','#040308'], fly:'200,160,255', tree:'dead', water:260, skirt:268}},
   neo: {name:'Néo-Ombre', icon:'🌃', stars:0, rooms:1, hidden:true, res:['laine','plume','herbe','pierre','cristal'], desc:'', rule:'', mobs:[], boss:'—',
     theme:{gH:232, gS:28, gL:19, bg:['#2a1450','#0e0824','#03020a'], fly:'255,70,170', tree:'neon', water:186, skirt:240}},
-  marais: {name:'Marais Putride', icon:'🐸', stars:2, res:['vase','ecaille','herbe','pierre','cristal'],
+  marais: {name:'Marais Putride', icon:'🐸', stars:2, res:['vase','ecaille','herbe','pierre','cristal','os','dent'],
     desc:'Poissons-bombes, lézards, chamans maudits, requins harponneurs et gnolls. Gare au Troll et à l\'Hydre.', rule:'☠️ Les flaques de poison infligent 4 dégâts à qui y finit son tour. 🟫 La boue coûte 2 ⚡ par case.',
     mobs:['toad','leech','witch','shark','gnoll'], boss:'Troll des marais (salle 5) · Hydre à 3 têtes (salle 10)',
     theme:{gH:68, gS:26, gL:25, bg:['#26341c','#121a0e','#050804'], fly:'170,255,110', tree:'dead', water:160, skirt:30}}
@@ -966,7 +981,7 @@ function walkCells(f){ const out=[]; for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;
 
 /* ------------------------- ENTITÉS ------------------------- */
 // Initiative : qui joue en premier. Les plus vifs d'abord ; à égalité, les héros, puis l'ordre d'arrivée.
-function iniOf(e){ return KINDS[e.kind]?.ini ?? 8; }
+function iniOf(e){ return (KINDS[e.kind]?.ini ?? 8) + (e.ini || 0); }
 function byInitiative(list){ return list.map((e,i)=>({e,i})).sort((a,b)=> (iniOf(b.e)-iniOf(a.e)) || ((a.e.team==='hero'?0:1)-(b.e.team==='hero'?0:1)) || (a.i-b.i)).map(o=>o.e); }
 function makeEnt(kind, x, y, team, w=1){
   const K = KINDS[kind], mul = team==='mob' ? 1 + .16*(w-1) : 1;
@@ -1246,6 +1261,7 @@ function damage(src, tgt, base, o={}){
   if(tgt.mark && !o.redirect){ dmg = Math.round(dmg*1.3); }
   if(src.trait==='opportun' && !o.raw && (tgt.hp < tgt.maxHp*.5 || tgt.rooted || tgt.mark)) dmg = Math.round(dmg*1.25);
   if(src.trait==='tirailleur' && !o.raw && manh(src.x,src.y,tgt.x,tgt.y) >= 4) dmg = Math.round(dmg*1.2);
+  if(src.finisher && !o.raw && tgt.hp < tgt.maxHp*.5) dmg = Math.round(dmg*(1+src.finisher));
   if(tgt.team==='hero' && !o.raw && ents.some(a=>a.alive && a!==tgt && a.team==='hero' && a.trait==='rempart' && manh(a.x,a.y,tgt.x,tgt.y)===1)) dmg = Math.max(1, Math.round(dmg*.85));
   if(tgt.dr) dmg = Math.max(1, Math.round(dmg*(1-tgt.dr)));
   if(tgt.flatRed && !o.raw) dmg = Math.max(1, dmg - tgt.flatRed);
@@ -1275,6 +1291,8 @@ function damage(src, tgt, base, o={}){
   burst(c.x, c.y, crit?22:12, {color:colors, max:crit?260:170, smax:crit?5:4});
   shake(crit ? 13 : 4 + dmg*.22); sfx.hit(crit);
   if(src.team==='hero'){ addScore(dmg); if(src.steal>0){ const h=Math.round(dmg*src.steal); if(h>0) healEnt(src,h,true); } }
+  // épines : renvoie des dégâts à l'attaquant au contact (sans jamais l'achever)
+  if(tgt.thorns && tgt.hp>0 && !o.raw && src.alive && src!==tgt && src.hp>1 && manh(src.x,src.y,tgt.x,tgt.y)===1) damage(tgt, src, Math.min(tgt.thorns, src.hp-1), {raw:true});
   if(tgt.team==='hero'){ dmgFlash = Math.min(1, .45 + dmg/40); const w=$('#hpwrap'); w.classList.remove('hurt'); void w.offsetWidth; w.classList.add('hurt'); }
   if(tgt.hp <= 0 && tgt.trait==='tenace' && !tgt.tenaceUsed){ tgt.hp = 1; tgt.tenaceUsed = true; const q=chest(tgt); floatText(q.x, q.y-60, '👻 Âme accrochée !', '#d9c8ff', 18); burst(q.x,q.y,24,{color:['#d9c8ff','#fff'],add:true}); }
   if(tgt.hp > 0 && tgt.trait==='blindage'){ tgt.shield = Math.min(12, (tgt.shield||0) + 3); tgt.shieldBy = tgt.id; }
