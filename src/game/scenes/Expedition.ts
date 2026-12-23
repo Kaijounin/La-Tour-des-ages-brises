@@ -826,7 +826,7 @@ export class ExpeditionScene extends Scene {
     this.preview = 0;
     if (b && h && this.humanTurn()) {
       if (this.selected) this.preview = SPELLS[this.selected].cost;
-      else if (this.hover) { const p = C.pathTo(b.board, C.reachOf(b.board, h), this.hover.x, this.hover.y); if (p) this.preview = C.pathCost(b.board, h, p); }
+      else if (this.hover) { const p = C.pathTo(b.board, C.reachOf(b.board, h), this.hover.x, this.hover.y); if (p) this.preview = h.trait === 'leger' && !h.legerUsed ? 0 : C.pathCost(b.board, h, p); }
     }
     if (prev !== this.preview) this.refreshBar();
   }

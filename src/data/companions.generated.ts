@@ -26,7 +26,7 @@ export const TRAITS: Record<string, TraitDef> = {
   surcadence: { n: "Surcadence", d: "Chaque ennemi abattu lui rend 2 ⚡." },
   tirailleur: { n: "Tirailleur", d: "+20 % de dégâts sur les cibles à 4 cases ou plus." },
   pyromane: { n: "Pyromane", d: "+30 % de dégâts de feu." },
-  leger: { n: "Pied léger", d: "+1 point de mouvement au premier tour de chaque combat." },
+  leger: { n: "Pied léger", d: "Son premier déplacement de chaque combat ne coûte pas d'énergie." },
   vigilant: { n: "Vigilant", d: "+3 d'initiative : joue plus tôt." },
   vampire: { n: "Vampire", d: "Récupère 10 % des dégâts infligés en PV." },
   enracine: { n: "Enraciné", d: "Ne peut être ni repoussé ni attiré." },

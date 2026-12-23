@@ -8,7 +8,7 @@ import { declText, fnText } from '../tools/proto.mjs';
 import * as D from '../src/data';
 
 const FNS = ['gseed', 'grng', 'cell', 'walkable', 'blocksLos', 'entAt', 'free', 'manh', 'leeched', 'moveCost',
-  'reachOf', 'pathCost', 'bfs', 'pathTo', 'los', 'modsFor', 'makeInst', 'fuseInst', 'applyMods', 'spellRange', 'canCast',
+  'reachOf', 'pathCost', 'moveSpend', 'bfs', 'pathTo', 'los', 'modsFor', 'makeInst', 'fuseInst', 'applyMods', 'spellRange', 'canCast',
   'areaCells', 'damage', 'healEnt', 'pickRoomType', 'spend', 'walkCells', 'makeEnt', 'castSpell', 'knock', 'hook',
   'swapPlaces', 'recallAlly', 'kill', 'explode', 'dropLoot', 'grantXP', 'levelUpFX', 'wardenMorph', 'wardenScale',
   'gainRes', 'poisonHit', 'newRound', 'nearestFoe', 'weakestAlly', 'aiPlan', 'aiApproach', 'aiTurn', 'predictIntent',

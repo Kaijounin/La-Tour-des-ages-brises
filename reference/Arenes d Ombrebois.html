@@ -900,6 +900,8 @@ function leeched(e){ return e.team==='hero' && ents.some(m=>m.alive && KINDS[m.k
 function moveCost(e, x, y, lch){ const c = cell(x,y); let k = (c && c.t==='m' && !e.mudproof) ? 2 : 1; if(lch) k++; return k; }
 function reachOf(e, max=mpOf(e)){ const l = leeched(e); return bfs(e.x, e.y, max, free, (x,y)=>moveCost(e,x,y,l)); }
 function pathCost(e, path){ const l = leeched(e); return path.reduce((s,[x,y])=>s+moveCost(e,x,y,l), 0); }
+/** Énergie payée pour un déplacement : Pied léger rend gratuit le premier de chaque combat. */
+function moveSpend(e, pc){ if(e.trait==='leger' && !e.legerUsed){ e.legerUsed = true; return; } spend(e, pc, 'pm'); }
 function bfs(sx, sy, max, pass, cost){
   if(cost){ // Dijkstra (petite grille : file triée suffisante)
     const dist = new Map(), par = new Map(), open = [[0,sx,sy]];
@@ -1472,7 +1474,6 @@ async function startTurn(e){
   turnNo++; if(netOn()) netHash();
   if(netOn() && NET.peerGone && e.team==='hero' && e.owner!==NET.localPid && e.controller!=='ai'){ e.controller = 'ai'; e.ai = e.kind==='prie' ? 'support' : 'melee'; }
   cur = e; e.pa = e.maxPa; e.pm = e.maxPm; e.casts = {};
-  if(e.trait==='leger' && !e.legerUsed){ e.pm += 1; e.legerUsed = true; }
   for(const o of ents){ if(o.shieldBy===e.id){ o.shield = 0; o.shieldBy = 0; } if(o.buffBy===e.id){ o.buff = 0; o.buffBy = 0; } if(o.guardBy===e.id) o.guardBy = 0; }
   e.riposte = 0;
   // effets sur la durée
@@ -1620,7 +1621,7 @@ async function aiTurn(e){
   }
   if(mpOf(e) > 0 && e.alive){
     const p = aiApproach(e);
-    if(p && p.length){ const pc = pathCost(e, p); await moveAlong(e, p); spend(e, pc, 'pm'); }
+    if(p && p.length){ const pc = pathCost(e, p); await moveAlong(e, p); moveSpend(e, pc); }
   }
 }
 
@@ -2351,7 +2352,7 @@ const TRAITS = {
   surcadence:{n:'Surcadence', d:'Chaque ennemi abattu lui rend 2 ⚡.'},
   tirailleur:{n:'Tirailleur', d:'+20 % de dégâts sur les cibles à 4 cases ou plus.'},
   pyromane:  {n:'Pyromane', d:'+30 % de dégâts de feu.'},
-  leger:     {n:'Pied léger', d:'+1 point de mouvement au premier tour de chaque combat.'},
+  leger:     {n:'Pied léger', d:'Son premier déplacement de chaque combat ne coûte pas d\'énergie.'},
   vigilant:  {n:'Vigilant', d:'+3 d\'initiative : joue plus tôt.'},
   vampire:   {n:'Vampire', d:'Récupère 10 % des dégâts infligés en PV.'},
   enracine:  {n:'Enraciné', d:'Ne peut être ni repoussé ni attiré.'},
@@ -3170,7 +3171,7 @@ async function doMove(path){
   busy = true; updateHUD();
   await moveAlong(hero, path);
   if(g!==gameId) return;
-  spend(hero, cost, 'pm'); if(rec){ rec.moves += path.length; if(recTurn) recTurn.moves += path.length; } busy = false; refreshIntents(); updateHUD();
+  moveSpend(hero, cost); if(rec){ rec.moves += path.length; if(recTurn) recTurn.moves += path.length; } busy = false; refreshIntents(); updateHUD();
 }
 function act(c){
   if(state==='world'){ worldAct(c); return; }

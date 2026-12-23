@@ -280,15 +280,17 @@ describe('Autel des Échos et encyclopédie', () => {
     expect(c.kills.bouf).toBe(5); expect(c.met.arch).toBe(true); expect(c.events.stele).toBe(true);
     expect(C.codexProgress(p).kinds[0]).toBe(2);
   });
-  it('nouveaux passifs : vigilant joue plus tôt, enraciné ne bouge pas, pied léger +1 PM au premier tour', () => {
+  it('nouveaux passifs : vigilant joue plus tôt, enraciné ne bouge pas, pied léger se déplace gratis une fois par combat', () => {
     const f = C.newFactory(), a = C.makeEntity(f, 'lame', 0, 0, 'hero');
     const i0 = C.iniOf(a); a.trait = 'vigilant'; expect(C.iniOf(a)).toBe(i0 + 3);
     const b = { cols: 8, rows: 8, grid: Array.from({ length: 8 }, () => Array.from({ length: 8 }, () => ({ t: 'g' }))), ents: [] as C.Entity[] } as unknown as C.Board;
     const h = C.makeEntity(f, 'tank', 3, 3, 'hero'), m = C.makeEntity(f, 'bouf', 4, 3, 'mob');
     h.trait = 'leger'; b.ents.push(h, m);
     const bt = new C.Battle({ board: b, rng: new C.Rng(1), factory: f, party: [h], wave: 1, order: [h, m] });
-    bt.startTurn(h); expect(h.pm).toBe(h.maxPm + 1);
-    bt.startTurn(h); expect(h.pm).toBe(h.maxPm);
+    bt.startTurn(h); const en0 = h.en;
+    bt.move(h, [[3, 4], [3, 5]]); expect(h.en).toBe(en0);            // premier déplacement gratuit
+    bt.move(h, [[3, 6]]); expect(h.en).toBe(en0 - 1);                 // les suivants se paient
+    h.x = 3; h.y = 3;
     h.trait = 'enracine';
     (bt as unknown as { knock(c: C.Entity, e: C.Entity, n: number): void }).knock(m, h, 2);
     expect([h.x, h.y]).toEqual([3, 3]);

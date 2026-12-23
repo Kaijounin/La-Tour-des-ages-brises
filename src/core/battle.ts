@@ -146,7 +146,6 @@ export class Battle {
   startTurn(e: Entity) {
     this.turnNo++;
     this.cur = e; e.pa = e.maxPa; e.pm = e.maxPm; e.casts = {};
-    if (e.trait === 'leger' && !e.legerUsed) { e.pm += 1; e.legerUsed = true; }
     for (const o of this.ents) {
       if (o.shieldBy === e.id) { o.shield = 0; o.shieldBy = 0; }
       if (o.buffBy === e.id) { o.buff = 0; o.buffBy = 0; }
@@ -290,7 +289,8 @@ export class Battle {
   move(e: Entity, path: P[]) {
     const cost = pathCost(this.board, e, path);
     for (const [x, y] of path) { e.x = x; e.y = y; }
-    spend(e, cost, 'pm');
+    // Pied léger : le premier déplacement de chaque combat ne coûte rien
+    if (e.trait === 'leger' && !e.legerUsed) e.legerUsed = true; else spend(e, cost, 'pm');
     this.emit({ type: 'move', e, path, how: 'walk' });
   }
 
