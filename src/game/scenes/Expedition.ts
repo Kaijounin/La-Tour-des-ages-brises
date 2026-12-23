@@ -1106,7 +1106,7 @@ export class ExpeditionScene extends Scene {
       case 'leave': return ['smith', 'fire', 'event'].includes(x.phase) ? null : 'rien à quitter';
       case 'endless': case 'finish': return x.phase === 'won' && !this.recorded ? null : 'pas de victoire';
       case 'abandon': return x.phase === 'won' || x.phase === 'lost' ? 'partie terminée' : null;
-      case 'eq': case 'craft': case 'fuse': {
+      case 'eq': case 'un': case 'craft': case 'fuse': {
         if (x.phase !== 'smith' && x.phase !== 'doors') return 'forge fermée';
         if (a.t !== 'eq' && x.phase !== 'smith') return 'forge fermée';
         const h = x.party[a.h]; if (!h) return 'héros inconnu';
@@ -1133,7 +1133,7 @@ export class ExpeditionScene extends Scene {
     if (!this.online) {
       if (this.coop) { // coop locale : la main passe au propriétaire du héros concerné
         if (a.t === 'lv') a.pid = this.exp.levelChoice()?.hero.owner ?? 0;
-        if (a.t === 'eq' || a.t === 'craft' || a.t === 'fuse') a.pid = this.exp.party[a.h]?.owner ?? 0;
+        if (a.t === 'eq' || a.t === 'un' || a.t === 'craft' || a.t === 'fuse') a.pid = this.exp.party[a.h]?.owner ?? 0;
       }
       const err = this.validate(a); if (err) { this.notice(err); return; }
       this.applyGame(a); return;
@@ -1203,8 +1203,8 @@ export class ExpeditionScene extends Scene {
       case 'endless': x.continueEndless(); break;
       case 'finish': this.finalize('victoire'); break;
       case 'abandon': this.queue = []; this.abandoned = true; x.phase = 'lost'; this.closeInfos(); break;
-      case 'eq': case 'craft': case 'fuse':
-        if (applyForge(x, x.party, a) && a.t !== 'eq') this.rec?.craft(x.wave, a.t === 'craft' ? a.id : 'fusion');
+      case 'eq': case 'un': case 'craft': case 'fuse':
+        if (applyForge(x, x.party, a) && a.t !== 'eq' && a.t !== 'un') this.rec?.craft(x.wave, a.t === 'craft' ? a.id : 'fusion');
         break;
     }
     // Un combat entièrement joué par l'IA se résout d'un coup : on rejoue d'abord ses animations.
