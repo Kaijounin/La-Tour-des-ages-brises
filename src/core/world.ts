@@ -6,7 +6,7 @@ import { Rng } from './rng';
 import MONDE1 from '../data/monde1.json';
 import type { Board, Cell, Terrain } from './types';
 
-export type WorldObjType = 'alch' | 'barracks' | 'smith' | 'chest' | 'board' | 'portal' | 'rift' | 'node' | 'dummy' | 'pigeon' | 'locked' | 'house';
+export type WorldObjType = 'alch' | 'barracks' | 'smith' | 'chest' | 'board' | 'altar' | 'portal' | 'rift' | 'node' | 'dummy' | 'pigeon' | 'locked' | 'house';
 export interface WorldObj { idx: number; type: WorldObjType; x: number; y: number; dg?: string; kind?: string; id?: string; fl?: number; icon?: string; n?: string }
 export interface World { board: Board; objs: WorldObj[]; spawn: { x: number; y: number } }
 
@@ -99,7 +99,7 @@ export function checkWorld(d: WorldData): { level: 'bloquant' | 'conseil'; msg: 
   if (!d || !Array.isArray(d.rows) || !Array.isArray(d.objs) || d.rows.length !== d.size || d.rows.some(r => r.length !== d.size)) { bad('Fichier de carte illisible.'); return out; }
   const w = buildWorld(d), sp = cell(w.board, d.spawn[0], d.spawn[1]);
   if (!sp || !walkable(w.board, d.spawn[0], d.spawn[1])) bad('Le point de départ doit être sur une case où l\'on peut marcher (herbe, chemin, marais), sans objet.');
-  const need: [WorldObjType, string, string?][] = [['alch', "l'Alchimiste"], ['smith', 'le Forgeron'], ['barracks', 'la Caserne'], ['chest', 'le Coffre'], ['board', 'le Tableau des exploits'],
+  const need: [WorldObjType, string, string?][] = [['alch', "l'Alchimiste"], ['smith', 'le Forgeron'], ['barracks', 'la Caserne'], ['chest', 'le Coffre'], ['board', 'le Tableau des exploits'], ['altar', "l'Autel des Échos"],
     ['dummy', 'le Mannequin'], ['pigeon', 'le Pigeonnier'], ['portal', 'le portail de la Forêt', 'foret'], ['portal', 'le portail du Marais', 'marais'], ['rift', 'la Faille']];
   for (const [t, name, dg] of need) {
     const n = d.objs.filter(o => o.type === t && (!dg || o.dg === dg)).length;
@@ -142,7 +142,7 @@ function genWorld2(): World {
   for (let y = 8; y <= 15; y++) for (let x = 3; x <= 9; x++) { const c = C(x, y)!; if (c.t !== 'd') c.t = 'g'; }
   const objs: WorldObj[] = [];
   const place = (o: Omit<WorldObj, 'idx'>) => { const c = C(o.x, o.y); if (!c) return; if (c.t !== 'd') c.t = 'g'; const w = { ...o, idx: objs.length }; c.obj = w.idx; objs.push(w); };
-  place({ type: 'alch', x: 5, y: 9 }); place({ type: 'pigeon', x: 8, y: 14 }); place({ type: 'chest', x: 8, y: 10 }); place({ type: 'board', x: 4, y: 13 });
+  place({ type: 'alch', x: 5, y: 9 }); place({ type: 'pigeon', x: 8, y: 14 }); place({ type: 'chest', x: 8, y: 10 }); place({ type: 'board', x: 4, y: 13 }); place({ type: 'altar', x: 6, y: 1 });
   place({ type: 'locked', x: 17, y: 2, icon: '🏢', n: 'Tour Ombretech' }); place({ type: 'locked', x: 18, y: 17, icon: '🕳️', n: 'Égouts de la ville basse' });
   place({ type: 'barracks', x: 7, y: 9 }); place({ type: 'smith', x: 3, y: 9 });
   place({ type: 'rift', x: 20, y: 10, fl: 2 });

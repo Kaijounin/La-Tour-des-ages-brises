@@ -8,6 +8,7 @@ export const RES: Record<string, ResDef> = {
   laine: { n: "Fourrure", i: "🐾" },
   plume: { n: "Plume", i: "🪶" },
   herbe: { n: "Herbe sylvestre", i: "🌿" },
+  eclat: { n: "Éclat d'écho", i: "✨" },
   pierre: { n: "Éclat runique", i: "🪨" },
   cristal: { n: "Cristal", i: "💎" },
   soie: { n: "Soie", i: "🕸️" },

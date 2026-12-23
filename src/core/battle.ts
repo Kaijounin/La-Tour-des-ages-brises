@@ -146,6 +146,7 @@ export class Battle {
   startTurn(e: Entity) {
     this.turnNo++;
     this.cur = e; e.pa = e.maxPa; e.pm = e.maxPm; e.casts = {};
+    if (e.trait === 'leger' && !e.legerUsed) { e.pm += 1; e.legerUsed = true; }
     for (const o of this.ents) {
       if (o.shieldBy === e.id) { o.shield = 0; o.shieldBy = 0; }
       if (o.buffBy === e.id) { o.buff = 0; o.buffBy = 0; }
@@ -262,6 +263,7 @@ export class Battle {
     for (const [k, [a, b]] of Object.entries(LOOT[e.kind] || {})) got[k] = this.rng.int(a, b);
     if (this.rng.next() < 0.35) got.pierre = (got.pierre || 0) + 1;
     if (this.rng.next() < 0.1) got.cristal = (got.cristal || 0) + 1;
+    if (e.elite && this.rng.next() < 0.2) got.eclat = (got.eclat || 0) + 1;
     for (const [k, n] of Object.entries(got)) this.loot[k] = (this.loot[k] || 0) + n;
     this.emit({ type: 'loot', e, got });
   }
@@ -384,7 +386,7 @@ export class Battle {
 
   /** Poussée de `n` cases ; un obstacle inflige un choc. */
   private knock(c: Entity, e: Entity, n: number) {
-    if (e.anchored) return;
+    if (e.anchored || e.trait === 'enracine') return;
     const dx = Math.sign(e.x - c.x), dy = Math.sign(e.y - c.y), path: P[] = [];
     for (let i = 0; i < n; i++) {
       const nx = e.x + dx, ny = e.y + dy;
@@ -403,7 +405,7 @@ export class Battle {
 
   /** Attraction jusqu'au contact du lanceur. */
   private hook(c: Entity, e: Entity) {
-    if (e.anchored) return;
+    if (e.anchored || e.trait === 'enracine') return;
     const dx = Math.sign(c.x - e.x), dy = Math.sign(c.y - e.y), path: P[] = [];
     while (manh(e.x, e.y, c.x, c.y) > 1) {
       const nx = e.x + dx, ny = e.y + dy;

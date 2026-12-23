@@ -729,9 +729,9 @@ const KINDS = {
 };
 
 /* ------------------------- RESSOURCES & ARTISANAT ------------------------- */
-const RES = { vase:{n:'Vase', i:'🫧'}, ecaille:{n:'Écaille', i:'🦎'}, laine:{n:'Fourrure', i:'🐾'}, plume:{n:'Plume', i:'🪶'}, herbe:{n:'Herbe sylvestre', i:'🌿'}, pierre:{n:'Éclat runique', i:'🪨'}, cristal:{n:'Cristal', i:'💎'}, soie:{n:'Soie', i:'🕸️'}, os:{n:'Os', i:'🦴'}, dent:{n:'Dent de requin', i:'🦷'} };
-const LOOT = { bouf:{laine:[1,2]}, arch:{plume:[1,2]}, sham:{herbe:[1,2]}, gnome:{herbe:[1,1], plume:[0,1]}, spider:{soie:[1,2]}, shark:{dent:[1,1], ecaille:[1,1]}, gnoll:{os:[1,2], pierre:[0,1]}, golem:{pierre:[3,4], cristal:[1,2]}, golem2:{pierre:[4,5], cristal:[2,3]},
-  toad:{vase:[1,2]}, tadpole:{vase:[0,1]}, leech:{ecaille:[1,1], vase:[0,1]}, witch:{herbe:[1,2], vase:[1,1]}, toadking:{vase:[3,4], ecaille:[2,2], cristal:[1,1]}, hydra:{ecaille:[2,3], cristal:[0,1]}, turtle:{ecaille:[4,5], vase:[2,3], cristal:[1,2]} };
+const RES = { vase:{n:'Vase', i:'🫧'}, ecaille:{n:'Écaille', i:'🦎'}, laine:{n:'Fourrure', i:'🐾'}, plume:{n:'Plume', i:'🪶'}, herbe:{n:'Herbe sylvestre', i:'🌿'}, eclat:{n:'Éclat d\'écho', i:'✨'}, pierre:{n:'Éclat runique', i:'🪨'}, cristal:{n:'Cristal', i:'💎'}, soie:{n:'Soie', i:'🕸️'}, os:{n:'Os', i:'🦴'}, dent:{n:'Dent de requin', i:'🦷'} };
+const LOOT = { bouf:{laine:[1,2]}, arch:{plume:[1,2]}, sham:{herbe:[1,2]}, gnome:{herbe:[1,1], plume:[0,1]}, spider:{soie:[1,2]}, shark:{dent:[1,1], ecaille:[1,1]}, gnoll:{os:[1,2], pierre:[0,1]}, golem:{pierre:[3,4], cristal:[1,2], eclat:[1,1]}, golem2:{pierre:[4,5], cristal:[2,3], eclat:[1,1]},
+  toad:{vase:[1,2]}, tadpole:{vase:[0,1]}, leech:{ecaille:[1,1], vase:[0,1]}, witch:{herbe:[1,2], vase:[1,1]}, toadking:{vase:[3,4], ecaille:[2,2], cristal:[1,1], eclat:[1,1]}, hydra:{ecaille:[2,3], cristal:[0,1]}, turtle:{ecaille:[4,5], vase:[2,3], cristal:[1,2], eclat:[1,1]}, w_turtle:{eclat:[1,1]} };
 const SLOTS = { arme:'Arme', armure:'Armure', amulette:'Amulette' };
 const ITEMS = [
   {id:'epee',     slot:'arme',     i:'🗡️', n:'Épée dentelée',      d:'+15 % de dégâts',                         mods:{dmg:.15},          cost:{plume:2, pierre:2}, sp:{bleedChance:.2}},
@@ -781,6 +781,7 @@ function dropLoot(e){
   for(const [k,[a,b]] of Object.entries(table)) got[k] = gri(a,b);
   if(grng() < .35) got.pierre = (got.pierre||0) + 1;
   if(grng() < .10) got.cristal = (got.cristal||0) + 1;
+  if(e.elite && grng() < .2) got.eclat = (got.eclat||0) + 1;
   const c = chest(e); let dy = 0;
   for(const [k,n] of Object.entries(got)){ gainRes(k,n); floatText(c.x + 22, c.y - 64 - dy, `+${n} ${RES[k].i}`, '#ffe9a8', 15); dy += 18; }
   burst(c.x, c.y, 10, {color:['#ffe27a','#fff'], add:true, g:-200, min:20, max:80});
@@ -986,7 +987,7 @@ function walkCells(f){ const out=[]; for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;
 
 /* ------------------------- ENTITÉS ------------------------- */
 // Initiative : qui joue en premier. Les plus vifs d'abord ; à égalité, les héros, puis l'ordre d'arrivée.
-function iniOf(e){ return (KINDS[e.kind]?.ini ?? 8) + (e.ini || 0); }
+function iniOf(e){ return (KINDS[e.kind]?.ini ?? 8) + (e.ini || 0) + (e.trait==='vigilant' ? 3 : 0); }
 function byInitiative(list){ return list.map((e,i)=>({e,i})).sort((a,b)=> (iniOf(b.e)-iniOf(a.e)) || ((a.e.team==='hero'?0:1)-(b.e.team==='hero'?0:1)) || (a.i-b.i)).map(o=>o.e); }
 function makeEnt(kind, x, y, team, w=1){
   const K = KINDS[kind], mul = team==='mob' ? 1 + .16*(w-1) : 1;
@@ -1224,7 +1225,7 @@ async function castSpell(c, sp, tx, ty){
 }
 /* déplacements forcés */
 async function knock(c, e, n){
-  if(e.anchored){ const q=chest(e); floatText(q.x, q.y-40, 'Inébranlable', '#cde', 14); return; }
+  if(e.anchored || e.trait==='enracine'){ const q=chest(e); floatText(q.x, q.y-40, 'Inébranlable', '#cde', 14); return; }
   const dx = Math.sign(e.x-c.x), dy = Math.sign(e.y-c.y);
   for(let i=0;i<n;i++){
     const nx=e.x+dx, ny=e.y+dy;
@@ -1257,7 +1258,7 @@ async function recallAlly(c, a){
   fx.push({type:'pillar', x:to.x, y:to.y+TW*.3, life:0, max:.4});
 }
 async function hook(c, e){
-  if(e.anchored){ const q=chest(e); floatText(q.x, q.y-40, 'Inébranlable', '#cde', 14); return; }
+  if(e.anchored || e.trait==='enracine'){ const q=chest(e); floatText(q.x, q.y-40, 'Inébranlable', '#cde', 14); return; }
   const dx = Math.sign(c.x-e.x), dy = Math.sign(c.y-e.y);
   fx.push({type:'ring', x:chest(e).x, y:chest(e).y, r0:TW*.5, r1:4, life:0, max:.3, col:'#d9c49a'});
   while(manh(e.x,e.y,c.x,c.y) > 1){
@@ -1268,7 +1269,7 @@ async function hook(c, e){
 }
 function damage(src, tgt, base, o={}){
   let dmg = o.raw ? Math.round(base) : Math.round(base * (src.dmgMul + (src.buff||0)));
-  const crit = !o.raw && grng() < src.crit;
+  const crit = !o.raw && grng() < src.crit + (src.trait==='oeilsur' && tgt.mark ? .1 : 0);
   if(crit) dmg = Math.round(dmg*(1.5 + (src.critMul||0)));
   if(tgt.mark && !o.redirect){ dmg = Math.round(dmg*1.3); }
   if(src.trait==='opportun' && !o.raw && (tgt.hp < tgt.maxHp*.5 || tgt.rooted || tgt.mark)) dmg = Math.round(dmg*1.25);
@@ -1277,6 +1278,7 @@ function damage(src, tgt, base, o={}){
   if(tgt.team==='hero' && !o.raw && ents.some(a=>a.alive && a!==tgt && a.team==='hero' && a.trait==='rempart' && manh(a.x,a.y,tgt.x,tgt.y)===1)) dmg = Math.max(1, Math.round(dmg*.85));
   if(tgt.dr) dmg = Math.max(1, Math.round(dmg*(1-tgt.dr)));
   if(tgt.flatRed && !o.raw) dmg = Math.max(1, dmg - tgt.flatRed);
+  if(src.trait==='pyromane' && o.fire) dmg = Math.round(dmg*1.3);
   tgt._fire = !!o.fire;
   // Protection : le gardien encaisse la moitié
   if(tgt.guardBy && !o.redirect){
@@ -1303,7 +1305,7 @@ function damage(src, tgt, base, o={}){
   const colors = tgt.kind==='bouf' ? ['#fffaf0','#efe6d2','#ff5050'] : tgt.kind==='golem' ? ['#8a919b','#6b7280','#5fe0ff'] : tgt.kind==='arch' ? ['#7fd05a','#ff5050'] : tgt.kind==='sham' ? ['#b27cff','#ff5050'] : ['#ff5050','#ffb0a0','#fff'];
   burst(c.x, c.y, crit?22:12, {color:colors, max:crit?260:170, smax:crit?5:4});
   shake(crit ? 13 : 4 + dmg*.22); sfx.hit(crit);
-  if(src.team==='hero'){ addScore(dmg); if(src.steal>0){ const h=Math.round(dmg*src.steal); if(h>0) healEnt(src,h,true); } }
+  if(src.team==='hero'){ addScore(dmg); const st=(src.steal||0)+(src.trait==='vampire'?.1:0); if(st>0){ const h=Math.round(dmg*st); if(h>0) healEnt(src,h,true); } }
   // épines : renvoie des dégâts à l'attaquant au contact (sans jamais l'achever)
   if(tgt.thorns && tgt.hp>0 && !o.raw && src.alive && src!==tgt && src.hp>1 && manh(src.x,src.y,tgt.x,tgt.y)===1) damage(tgt, src, Math.min(tgt.thorns, src.hp-1), {raw:true});
   if(tgt.team==='hero'){ dmgFlash = Math.min(1, .45 + dmg/40); const w=$('#hpwrap'); w.classList.remove('hurt'); void w.offsetWidth; w.classList.add('hurt'); }
@@ -1470,6 +1472,7 @@ async function startTurn(e){
   turnNo++; if(netOn()) netHash();
   if(netOn() && NET.peerGone && e.team==='hero' && e.owner!==NET.localPid && e.controller!=='ai'){ e.controller = 'ai'; e.ai = e.kind==='prie' ? 'support' : 'melee'; }
   cur = e; e.pa = e.maxPa; e.pm = e.maxPm; e.casts = {};
+  if(e.trait==='leger' && !e.legerUsed){ e.pm += 1; e.legerUsed = true; }
   for(const o of ents){ if(o.shieldBy===e.id){ o.shield = 0; o.shieldBy = 0; } if(o.buffBy===e.id){ o.buff = 0; o.buffBy = 0; } if(o.guardBy===e.id) o.guardBy = 0; }
   e.riposte = 0;
   // effets sur la durée
@@ -2340,13 +2343,19 @@ const STANCES = {
 const DEFAULT_STANCE = {tank:'protecteur', prie:'soutien', lame:'agressif', arc:'prudent'};
 const TRAITS = {
   tenace:    {n:'Âme accrochée', d:'Une fois par expédition, reste à 1 PV au lieu de tomber.'},
-  rempart:   {n:'Rempart', d:'Les alliés au contact de Brann subissent 15 % de dégâts en moins.'},
+  rempart:   {n:'Rempart', d:'Les alliés à son contact subissent 15 % de dégâts en moins.'},
   priere:    {n:'Prière continue', d:'Au début de son tour, soigne de 4 PV l\'allié le plus blessé à 4 cases.'},
   opportun:  {n:'Opportuniste', d:'+25 % de dégâts sur les cibles sous 50 % de PV, enracinées ou marquées.'},
   blindage:  {n:'Blindage réactif', d:'Chaque coup reçu lui donne 3 de bouclier (12 max) jusqu\'à son tour.'},
-  nanobots:  {n:'Nuage de nanobots', d:'Au début de son tour, donne 3 de bouclier aux alliés à 2 cases (elle comprise).'},
+  nanobots:  {n:'Nuage de nanobots', d:'Au début de son tour, donne 3 de bouclier aux alliés à 2 cases (lui compris).'},
   surcadence:{n:'Surcadence', d:'Chaque ennemi abattu lui rend 2 ⚡.'},
-  tirailleur:{n:'Tirailleur', d:'+20 % de dégâts sur les cibles à 4 cases ou plus.'}
+  tirailleur:{n:'Tirailleur', d:'+20 % de dégâts sur les cibles à 4 cases ou plus.'},
+  pyromane:  {n:'Pyromane', d:'+30 % de dégâts de feu.'},
+  leger:     {n:'Pied léger', d:'+1 point de mouvement au premier tour de chaque combat.'},
+  vigilant:  {n:'Vigilant', d:'+3 d\'initiative : joue plus tôt.'},
+  vampire:   {n:'Vampire', d:'Récupère 10 % des dégâts infligés en PV.'},
+  enracine:  {n:'Enraciné', d:'Ne peut être ni repoussé ni attiré.'},
+  oeilsur:   {n:'Œil sûr', d:'+10 % de chances de critique sur les cibles marquées.'}
 };
 let autoplay = store.get('ombre_autoplay', false), fastAI = store.get('ombre_fast', false), autoShop = store.get('ombre_autoshop', false);
 function setHeroAI(h, stance){ h.controller = 'ai'; h.stance = stance || h.stance || DEFAULT_STANCE[h.kind]; h.ai = STANCES[h.stance].ai; }
@@ -2491,7 +2500,14 @@ const EVENTS = [
     {l:'Passer son chemin', d:'Rien ne se passe.', f(){ return 'La faille se referme dans un bruit de verre brisé.'; }} ]},
   {id:'coffre', i:'🧰', t:'Le coffre scellé', x:'Un coffre bardé de fer, couvert de mécanismes. Certains ont l\'air… piégés.', c:[
     {l:'L\'ouvrir', d:'65 % : un objet ★ et 4 matériaux. 35 % : un piège, 12 dégâts à toute l\'équipe.', f(){ if(grng()<.65){ const it = randItem(); chestItems.push(makeInst(it.id, 1)); for(let i=0;i<4;i++) gainRes(randRes(), 1); return `Clic. Le couvercle s'ouvre : ${it.i} ${it.n} et des matériaux.`; } for(const h of party) if(h.alive) h.hp = Math.max(1, h.hp-12); shake(14); return 'Clac ! Des lames jaillissent. Toute l\'équipe : −12 PV.'; }},
-    {l:'Passer son chemin', d:'Rien ne se passe.', f(){ return 'Certains coffres doivent rester fermés.'; }} ]}
+    {l:'Passer son chemin', d:'Rien ne se passe.', f(){ return 'Certains coffres doivent rester fermés.'; }} ]},
+  {id:'stele', i:'🪦', t:'La stèle des échos', x:'Une pierre dressée murmure avec la voix de ceux qui sont passés avant vous. Un éclat de lumière tremble dans une fissure.', c:[
+    {l:'Arracher l\'éclat', d:'Toute l\'équipe perd 20 % de ses PV max. +1 ✨ Éclat d\'écho.', f(){ for(const h of party) if(h.alive) h.hp = Math.max(1, h.hp - Math.round(h.maxHp*.2)); gainRes('eclat', 1); return 'La pierre hurle. L\'éclat est froid dans votre main.'; }},
+    {l:'Passer son chemin', d:'Rien ne se passe.', f(){ return 'Les murmures s\'éteignent derrière vous.'; }} ]},
+  {id:'spectre', i:'👻', t:'Le spectre du vétéran', x:'Un guerrier translucide vous barre la route. « J\'ai connu bien des combats. Écoute-moi… ou prouve ta valeur. »', c:[
+    {l:'L\'écouter', d:'Il vous révèle un passif encore inconnu (encyclopédie).', f(){ return 'Il vous parle longtemps d\'une manière de se battre que vous ne connaissiez pas.'; }},
+    {l:'Le défier', d:'Votre héros le plus solide perd 30 % de ses PV max. +1 ✨ Éclat d\'écho.', f(){ const h = party.filter(x=>x.alive).sort((a,b)=>b.hp-a.hp)[0]; if(h) h.hp = Math.max(1, h.hp - Math.round(h.maxHp*.3)); gainRes('eclat', 1); return 'Le spectre s\'incline et se dissout, laissant un éclat de lumière.'; }},
+    {l:'Passer son chemin', d:'Rien ne se passe.', f(){ return 'Il vous regarde partir sans un mot.'; }} ]}
 ];
 function pickRoomType(){ const ks = Object.keys(ROOMS).filter(k=>ROOMS[k].w>0), tot = ks.reduce((a,k)=>a+ROOMS[k].w,0); let r = grng()*tot; for(const k of ks){ r -= ROOMS[k].w; if(r<=0) return k; } return 'combat'; }
 function showDoors(){
@@ -2784,7 +2800,7 @@ async function startWave(){
   genMap();
   for(const h of party){
     const hc = dungeon==='tuto' ? {x:2, y:6} : gchoice(walkCells((x,y)=>x<=2 && grid[y][x].t!=='p'));
-    h.x = h.rx = hc.x; h.y = h.ry = hc.y; h.cd = {}; h.dir = 1; h.en = 0; h.shield = 0; h.shieldBy = 0; h.lt = 1; h.dots=[]; h.hots=[]; h.guardBy=0; h.riposte=0; h.buff=0; h.buffBy=0; h.farsight=0;
+    h.x = h.rx = hc.x; h.y = h.ry = hc.y; h.cd = {}; h.dir = 1; h.en = 0; h.shield = 0; h.shieldBy = 0; h.lt = 1; h.dots=[]; h.hots=[]; h.guardBy=0; h.riposte=0; h.buff=0; h.buffBy=0; h.farsight=0; h.legerUsed=false;
     if(!h.alive){ h.alive = true; h.dying = 0; h.hp = Math.round(h.maxHp*.35); }        // les héros tombés reviennent
     else if(wave>1) h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp*.35));
     ents.push(h);

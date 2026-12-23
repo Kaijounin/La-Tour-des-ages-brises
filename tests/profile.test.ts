@@ -253,3 +253,44 @@ describe('Gardien : dernière forme en Tortue', () => {
     expect(n.shield).toBe(Math.round(n.maxHp * KINDS.w_turtle.shell!));
   });
 });
+
+describe('Autel des Échos et encyclopédie', () => {
+  it('un tirage coûte 1 éclat, propose 3 passifs différents du sien, et on peut en garder un ou relancer', () => {
+    const p = C.newProfile('Aube', 'lame'), r = new C.Rng(5);
+    expect(C.altarRoll(p, 'hero', r)).toBeNull();                 // pas d'éclat
+    p.inv.eclat = 2;
+    const o = C.altarRoll(p, 'hero', r)!;
+    expect(o).toHaveLength(3); expect(new Set(o).size).toBe(3); expect(o).not.toContain('tenace');
+    expect(p.inv.eclat).toBe(1);
+    expect(C.altarPick(p, 'hero', 'inexistant')).toBe(false);
+    const o2 = C.altarRoll(p, 'hero', r)!;                          // relance
+    expect(p.inv.eclat).toBe(0);
+    expect(C.altarPick(p, 'hero', o2[1])).toBe(true);
+    expect(p.roster[0].trait).toBe(o2[1]); expect(p.altar?.hero).toBeUndefined();
+    for (const t of [...o, ...o2]) expect(C.codexOf(p).traits[t]).toBe(true);   // découverts
+    expect(C.heroFromBuild(C.newFactory(), p.roster[0]).trait).toBe(o2[1]);
+  });
+  it("garder son passif annule le tirage ; l'encyclopédie compte les découvertes de l'expédition", () => {
+    const p = C.newProfile('Aube', 'lame'); p.inv.eclat = 1;
+    C.altarRoll(p, 'hero', new C.Rng(1)); C.altarKeep(p, 'hero');
+    expect(p.roster[0].trait).toBe('tenace'); expect(p.altar?.hero).toBeUndefined();
+    C.noteFound(p, { met: { bouf: true, arch: true }, kills: { bouf: 3 }, events: { stele: true }, traits: {} });
+    C.noteFound(p, { met: {}, kills: { bouf: 2 }, events: {}, traits: {} });
+    const c = C.codexOf(p);
+    expect(c.kills.bouf).toBe(5); expect(c.met.arch).toBe(true); expect(c.events.stele).toBe(true);
+    expect(C.codexProgress(p).kinds[0]).toBe(2);
+  });
+  it('nouveaux passifs : vigilant joue plus tôt, enraciné ne bouge pas, pied léger +1 PM au premier tour', () => {
+    const f = C.newFactory(), a = C.makeEntity(f, 'lame', 0, 0, 'hero');
+    const i0 = C.iniOf(a); a.trait = 'vigilant'; expect(C.iniOf(a)).toBe(i0 + 3);
+    const b = { cols: 8, rows: 8, grid: Array.from({ length: 8 }, () => Array.from({ length: 8 }, () => ({ t: 'g' }))), ents: [] as C.Entity[] } as unknown as C.Board;
+    const h = C.makeEntity(f, 'tank', 3, 3, 'hero'), m = C.makeEntity(f, 'bouf', 4, 3, 'mob');
+    h.trait = 'leger'; b.ents.push(h, m);
+    const bt = new C.Battle({ board: b, rng: new C.Rng(1), factory: f, party: [h], wave: 1, order: [h, m] });
+    bt.startTurn(h); expect(h.pm).toBe(h.maxPm + 1);
+    bt.startTurn(h); expect(h.pm).toBe(h.maxPm);
+    h.trait = 'enracine';
+    (bt as unknown as { knock(c: C.Entity, e: C.Entity, n: number): void }).knock(m, h, 2);
+    expect([h.x, h.y]).toEqual([3, 3]);
+  });
+});

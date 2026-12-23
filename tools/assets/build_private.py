@@ -50,7 +50,7 @@ for color in ('Blue', 'Yellow', 'Purple'):
     unit(f'warrior2_{c}', 192, {'idle': (U + 'Warrior/Warrior_Idle.png', 9, True), 'run': (U + 'Warrior/Warrior_Run.png', 12, True), 'attack': (U + 'Warrior/Warrior_Attack1.png', 14, False)}, 1.0, units)
     unit(f'archer2_{c}', 192, {'idle': (U + 'Archer/Archer_Idle.png', 9, True), 'run': (U + 'Archer/Archer_Run.png', 12, True), 'attack': (U + 'Archer/Archer_Shoot.png', 14, False)}, 1.0, units)
 # monstres de l'Enemy Pack (payant) : nom -> (dossier, taille de case, anims, échelle)
-enemy_kinds, projectiles, spell_fx = {}, {}, {}
+enemy_kinds, projectiles, spell_fx, avatars = {}, {}, {}, {}
 if ENEMY:
     E = lambda d, f: os.path.join(ENEMY, d, f)
     G = 'Golem'
@@ -72,6 +72,12 @@ if ENEMY:
         'gnoll': (192, {'idle': (E('Gnoll', 'Gnoll_Idle.png'), 9, True), 'run': (E('Gnoll', 'Gnoll_Walk.png'), 12, True), 'attack': (E('Gnoll', 'Gnoll_Throw.png'), 16, False)}, 1.0),
     }
     for k, (size, anims, sc) in enemies.items(): unit(k, size, anims, sc, units)
+    # portraits des monstres (bestiaire de l'encyclopédie)
+    os.makedirs(os.path.join(DEST, 'avatars'), exist_ok=True)
+    for k, folder in {'golem': 'Golem', 'troll': 'Troll', 'bombfish': 'Bomb Fish', 'bee': 'Bumblebee', 'lizard': 'Lizard', 'hexshaman': 'Hex Shaman',
+                      'snake': 'Snake', 'bear': 'Bear', 'gnome': 'Slingshot Gnome', 'spider': 'Spider', 'shark': 'Harpoon Shark', 'gnoll': 'Gnoll', 'turtle': 'Turtle'}.items():
+        im = Image.open(E(folder, folder + '_Avatar.png')).convert('RGBA'); im = im.crop(im.getbbox())
+        im.save(os.path.join(DEST, 'avatars', k + '.png')); avatars[k] = {'w': im.width, 'h': im.height}
     enemy_kinds = {'golem': 'golem', 'golem2': 'golem', 'w_golem': 'golem', 'toadking': 'troll', 'w_toad': 'troll',
                    'toad': 'bombfish', 'tadpole': 'bee', 'leech': 'lizard', 'witch': 'hexshaman', 'hydra': 'snake', 'w_turtle': 'turtle',
                    'gnome': 'gnome', 'spider': 'spider', 'shark': 'shark', 'gnoll': 'gnoll', 'bouf': 'bear', 'turtle': 'turtle'}
@@ -115,6 +121,9 @@ os.makedirs(os.path.join(DEST, 'buildings'), exist_ok=True)
 for k, f in {'barracks': 'Barracks', 'archery': 'Archery', 'monastery': 'Monastery', 'house2': 'House2', 'house3': 'House3', 'tower': 'Tower', 'castle2': 'Castle'}.items():
     im = Image.open(os.path.join(SRC, 'Buildings', 'Blue Buildings', f + '.png')).convert('RGBA'); im = im.crop(im.getbbox())
     im.save(os.path.join(DEST, 'buildings', k + '.png')); buildings[k] = {'w': im.width, 'h': im.height}
+# Autel des Échos : le monastère noir
+im = Image.open(os.path.join(SRC, 'Buildings', 'Black Buildings', 'Monastery.png')).convert('RGBA'); im = im.crop(im.getbbox())
+im.save(os.path.join(DEST, 'buildings', 'monastery_black.png')); buildings['monastery_black'] = {'w': im.width, 'h': im.height}
 # coffre et tableau des exploits : composés à partir du bois et du papier de l'interface du pack
 from PIL import ImageDraw
 def nine(path, cx, cy, W, H):
@@ -168,7 +177,7 @@ for col in ('Red', 'Yellow', 'Purple'):
         im = Image.open(os.path.join(SRC, 'Buildings', f'{col} Buildings', h + '.png')).convert('RGBA'); im = im.crop(im.getbbox())
         im.save(os.path.join(DEST, 'buildings', k + '.png')); buildings[k] = {'w': im.width, 'h': im.height}
 # bâtiment de chaque lieu du hameau (remplace celui de la version libre)
-places = {'barracks': 'barracks', 'dummy': 'archery', 'alch': 'monastery', 'smith': 'house2', 'pigeon': 'tower', 'chest': 'coffre', 'board': 'exploits',
+places = {'barracks': 'barracks', 'dummy': 'archery', 'alch': 'monastery', 'smith': 'house2', 'pigeon': 'tower', 'chest': 'coffre', 'board': 'exploits', 'altar': 'monastery_black',
           'house:a': 'house1_red', 'house:b': 'house3_yellow', 'house:c': 'house2_purple', 'house:d': 'house1_yellow', 'house:e': 'house2_red', 'house:f': 'house3_purple'}
 # quel type de combattant prend quelle image (remplace la correspondance par défaut du jeu)
 kinds = {'lame': 'lancer_blue', 'tank': 'warrior2_blue', 'prie': 'monk_blue', 'arc': 'archer2_blue', **enemy_kinds}
@@ -177,5 +186,5 @@ os.makedirs(os.path.join(DEST, 'proj'), exist_ok=True)
 arrow = Image.open(os.path.join(SRC, 'Units/Blue Units/Archer/Arrow.png')).convert('RGBA'); arrow.save(os.path.join(DEST, 'proj', 'arrow.png'))
 projectiles['arrow'] = {'w': 64, 'h': 64, 'n': 1, 'fps': 1, 'scale': 0.8}
 spell_fx.update({'shoot': {'p': 'arrow', 'rot': 0}, 'volley': {'p': 'arrow', 'rot': 0, 'arc': 1}, 'flame': {'p': 'arrow', 'rot': 0}})
-json.dump({'units': units, 'kinds': kinds, 'deco': deco, 'projectiles': projectiles, 'spellFx': spell_fx, 'buildings': buildings, 'places': places, 'credit': 'Tiny Swords (Pixel Frog) — version actuelle' + (' + Enemy Pack' if ENEMY else '')}, open(os.path.join(DEST, 'manifest.json'), 'w'), indent=1)
+json.dump({'units': units, 'kinds': kinds, 'deco': deco, 'projectiles': projectiles, 'spellFx': spell_fx, 'buildings': buildings, 'places': places, 'avatars': avatars, 'credit': 'Tiny Swords (Pixel Frog) — version actuelle' + (' + Enemy Pack' if ENEMY else '')}, open(os.path.join(DEST, 'manifest.json'), 'w'), indent=1)
 print('ok :', len(units), 'personnages ->', DEST)

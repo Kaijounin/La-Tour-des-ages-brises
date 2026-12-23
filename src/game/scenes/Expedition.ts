@@ -278,7 +278,8 @@ export class ExpeditionScene extends Scene {
       bag,
       ...(this.persistent ? { inv: { ...p.inv }, armory: structuredClone(p.armory) } : {}),
       emit: ev => { this.rec?.on(ev, this.exp.wave); this.trackBag(ev); this.queue.push(ev); }, onRoom: b => this.setupRoom(b),
-      scaleToParty: this.persistent
+      scaleToParty: this.persistent,
+      knownTraits: p.started ? Object.keys(C.codexOf(p).traits) : []
     });
     const mine = this.exp.party.find(h => h.owner === this.localPid) ?? this.exp.party[0];
     this.rec = this.tuto ? null : new C.Recorder(mine, this.dungeon, this.coop ? (this.coop.online ? 'coop en ligne' : 'coop locale') : this.persistent ? 'aventure' : this.solo === 'team' ? 'équipe' : 'solo');
@@ -1082,7 +1083,7 @@ export class ExpeditionScene extends Scene {
     if (this.ended || !this.persistent) return;
     this.ended = true;
     const x = this.exp, p = profile();
-    const { back } = C.endExpedition(p, { party: x.party, inv: x.inv, armory: x.armory, bag: x.bag, dungeon: x.dungeon, wave: x.wave, won: x.victory });
+    const { back } = C.endExpedition(p, { party: x.party, inv: x.inv, armory: x.armory, bag: x.bag, dungeon: x.dungeon, wave: x.wave, won: x.victory, found: x.found });
     if (x.dungeon === 'gardien' && x.phase === 'won') C.floorComplete(p, p.cur);
     saveProfile(p);
     const h = C.heroBuild(p);

@@ -12,16 +12,16 @@ import { drawObstacle, drawSkirt, drawTile, diamondPath } from '../draw';
 import { ForgeUI, type ForgeView } from '../forgeUi';
 import { depthOf, toCell, toScreen, type IsoView, PROJ } from '../iso';
 import { attachGestures } from '../gestures';
-import { bestScore, profile, saveProfile } from '../save';
-import { showStats } from '../statsScreen';
+import { profile, saveProfile } from '../save';
+import { showCodex } from '../codexUi';
 import { crumb, setReportContext } from '../bugReport';
 import { startCoop } from '../coopStart';
 import { esc, hideScreen, screenOpen, setMenuButton, showScreen } from '../ui';
 
 /** Nom affiché sous les bâtiments en vue de dessus. */
-const PLACE_NAME: Record<string, string> = { alch: 'Alchimiste', barracks: 'Caserne', smith: 'Forgeron', chest: 'Coffre', pigeon: 'Pigeonnier', dummy: 'Mannequin', board: 'Exploits' };
-const ICON: Record<string, string> = { alch: '⚗️', barracks: '⚔️', smith: '🔨', chest: '📦', board: '📜', house: '🏠', rift: '🌀', dummy: '🎯', pigeon: '🕊️' };
-const NAME: Record<string, string> = { alch: "L'Alchimiste", barracks: 'La Caserne', smith: 'Le Forgeron', chest: 'Le Coffre', board: 'Tableau des exploits', house: 'Maison', rift: 'La Faille', dummy: "Mannequin d'entraînement", pigeon: 'Le Pigeonnier' };
+const PLACE_NAME: Record<string, string> = { alch: 'Alchimiste', barracks: 'Caserne', smith: 'Forgeron', chest: 'Coffre', pigeon: 'Pigeonnier', dummy: 'Mannequin', board: 'Exploits', altar: 'Autel' };
+const ICON: Record<string, string> = { alch: '⚗️', barracks: '⚔️', smith: '🔨', chest: '📦', board: '📜', altar: '✨', house: '🏠', rift: '🌀', dummy: '🎯', pigeon: '🕊️' };
+const NAME: Record<string, string> = { alch: "L'Alchimiste", barracks: 'La Caserne', smith: 'Le Forgeron', chest: 'Le Coffre', board: 'Tableau des exploits', altar: 'Autel des Échos', house: 'Maison', rift: 'La Faille', dummy: "Mannequin d'entraînement", pigeon: 'Le Pigeonnier' };
 const HOUSE_LINE: Record<string, string> = { a: '🏠 « Bonne chance là-haut ! »', b: '🏠 Ça sent le pain chaud.', c: '🏠 « Revenez entier, cette fois. »',
   d: '🏠 Quelqu\'un chante derrière la porte.', e: '🏠 « Encore un aventurier… »', f: '🏠 La porte est fermée à clé.' };
 const NODE_COLOR: Record<string, number> = { herbe: 0x8be37a, champi: 0xff6a5a, fleur: 0xc9b0ff, eau: 0x9ad8ff, bois: 0xa07a4a };
@@ -425,6 +425,7 @@ export class WorldScene extends Scene {
       case 'barracks': this.barracks(); return;
       case 'smith': this.openSmith(); return;
       case 'board': this.board(); return;
+      case 'altar': this.altar(); return;
       case 'house': this.float(o.x, o.y, HOUSE_LINE[o.kind!] ?? '🏠', '#fff3d6'); return;
       case 'portal': {
         const why = this.lockOf(o);
@@ -469,12 +470,30 @@ export class WorldScene extends Scene {
       </div><div class="row"><button class="btn" data-default data-back data-act="back">↩ Fermer</button></div>`, () => this.close());
   }
 
-  private board() {
-    const p = profile(), s = p.stats;
-    const best = Object.entries(DUNGEONS).filter(([k]) => k in s.best)
-      .map(([k, d]) => `<div class="item"><span>${d.icon}</span><span class="grow"><b>${esc(d.name)}</b><small>Meilleure progression : salle ${s.best[k]} sur ${d.rooms ?? 10}</small></span></div>`).join('');
-    showScreen(`<h1>📜 Tableau des exploits</h1><p class="sub">Expéditions : ${s.runs} · victoires : ${s.wins}${bestScore() ? ` · 🏆 meilleur score ${bestScore().toLocaleString('fr-FR')}` : ''}</p><div class="list">${best || '<p class="sub">Aucune expédition pour l\'instant.</p>'}</div><div class="row"><button class="btn" data-default data-act="stats">📊 Statistiques détaillées</button><button class="btn alt" data-back data-act="back">↩ Fermer</button></div>`,
-      act => { if (act === 'stats') showStats(() => this.board()); else this.close(); });
+  private board() { showCodex(() => this.close()); }
+
+  /** Autel des Échos : 1 éclat pour 3 passifs au hasard ; on en garde un, on garde le sien, ou on relance. */
+  private altar() {
+    const p = profile(), n = p.inv.eclat || 0, cost = C.ALTAR_COST;
+    const tr = (k?: string | null) => k && TRAITS[k] ? `<b>${esc(TRAITS[k].n)}</b><small>${esc(TRAITS[k].d)}</small>` : '<b>Aucun passif</b>';
+    const rows = p.roster.map(b => {
+      const offer = p.altar?.[b.rid], em = KINDS[b.kind]?.emoji ?? '';
+      if (!offer) return `<div class="item"><span>${em}</span><span class="grow"><b>${esc(b.name)}</b> · ${tr(b.trait)}</span><button class="btn" data-act="roll:${b.rid}" ${n >= cost ? '' : 'disabled'}>Tirage · ${cost} ✨</button></div>`;
+      return `<div class="altar"><div class="item"><span>${em}</span><span class="grow"><b>${esc(b.name)}</b> · actuel : ${tr(b.trait)}</span></div>
+        <div class="cards">${offer.map(t => `<button class="card" data-act="pick:${b.rid}:${t}"><b>✨ ${esc(TRAITS[t].n)}</b><small>${esc(TRAITS[t].d)}</small></button>`).join('')}</div>
+        <div class="row" style="margin:6px 0 0"><button class="btn alt" data-act="keep:${b.rid}">Garder ${esc(b.trait && TRAITS[b.trait] ? TRAITS[b.trait].n : 'le sien')}</button><button class="btn alt" data-act="roll:${b.rid}" ${n >= cost ? '' : 'disabled'}>🎲 Relancer · ${cost} ✨</button></div></div>`;
+    }).join('');
+    showScreen(`<h1>✨ L'Autel des Échos</h1><p class="sub">Les échos des combattants d'autrefois murmurent ici. Pour ${cost} ✨ Éclat d'écho, l'autel propose 3 passifs au hasard : gardez-en un, gardez le vôtre, ou relancez. N'importe quel passif convient à n'importe qui.</p>
+      <div class="res"><span>✨ ${n} Éclat${n > 1 ? 's' : ''} d'écho</span></div><p class="sub" style="font-size:12px">On en trouve sur les boss, parfois sur les élites, et dans certains événements.</p>
+      <div class="list" style="margin-top:10px">${rows}</div><div class="row"><button class="btn" data-default data-back data-act="back">↩ Sortir</button></div>`,
+      act => {
+        const [a, rid, t] = act.split(':');
+        if (a === 'back') { this.close(); return; }
+        if (a === 'roll' && C.altarRoll(p, rid, this.rng)) crumb(`autel : tirage pour ${rid}`);
+        if (a === 'pick' && C.altarPick(p, rid, t)) this.float(this.me.x, this.me.y, `✨ ${TRAITS[t].n}`, '#ffe9a8');
+        if (a === 'keep') C.altarKeep(p, rid);
+        saveProfile(p); this.altar();
+      });
   }
 
   // ------------------------------------------------------------ caserne

@@ -87,7 +87,7 @@ export interface RoomOptions {
 
 /** Prépare une salle : carte, héros à gauche, monstres à droite, ordre de jeu. */
 /** Initiative d'un combattant (8 par défaut). */
-export const iniOf = (e: Entity) => (KINDS[e.kind]?.ini ?? 8) + (e.ini || 0);
+export const iniOf = (e: Entity) => (KINDS[e.kind]?.ini ?? 8) + (e.ini || 0) + (e.trait === 'vigilant' ? 3 : 0);
 /** Ordre de jeu : les plus vifs d'abord ; à égalité, les héros, puis l'ordre d'arrivée. */
 export function byInitiative(list: Entity[]): Entity[] {
   return list.map((e, i) => ({ e, i })).sort((a, b) => iniOf(b.e) - iniOf(a.e) || (a.e.team === 'hero' ? 0 : 1) - (b.e.team === 'hero' ? 0 : 1) || a.i - b.i).map(o => o.e);
@@ -106,7 +106,7 @@ export function createRoom(o: RoomOptions): { board: Board; order: Entity[] } {
   for (const h of party) {
     const hc = rng.choice(walkCells((x, y) => x <= 2 && board.grid[y][x].t !== 'p'));
     h.x = hc.x; h.y = hc.y; h.cd = {}; h.en = 0; h.shield = 0; h.shieldBy = 0; h.dots = []; h.hots = [];
-    h.guardBy = 0; h.riposte = 0; h.buff = 0; h.buffBy = 0; h.farsight = 0;
+    h.guardBy = 0; h.riposte = 0; h.buff = 0; h.buffBy = 0; h.farsight = 0; h.legerUsed = false;
     if (!h.alive) { h.alive = true; h.hp = Math.round(h.maxHp * 0.35); }      // les héros tombés reviennent
     else if (wave > 1) h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp * 0.35));
     board.ents.push(h);

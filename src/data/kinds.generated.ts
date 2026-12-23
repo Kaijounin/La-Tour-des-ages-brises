@@ -311,14 +311,15 @@ export const LOOT: Record<string, Record<string, [number, number]>> = {
   spider: { soie: [1, 2] },
   shark: { dent: [1, 1], ecaille: [1, 1] },
   gnoll: { os: [1, 2], pierre: [0, 1] },
-  golem: { pierre: [3, 4], cristal: [1, 2] },
-  golem2: { pierre: [4, 5], cristal: [2, 3] },
+  golem: { pierre: [3, 4], cristal: [1, 2], eclat: [1, 1] },
+  golem2: { pierre: [4, 5], cristal: [2, 3], eclat: [1, 1] },
   toad: { vase: [1, 2] },
   tadpole: { vase: [0, 1] },
   leech: { ecaille: [1, 1], vase: [0, 1] },
   witch: { herbe: [1, 2], vase: [1, 1] },
-  toadking: { vase: [3, 4], ecaille: [2, 2], cristal: [1, 1] },
+  toadking: { vase: [3, 4], ecaille: [2, 2], cristal: [1, 1], eclat: [1, 1] },
   hydra: { ecaille: [2, 3], cristal: [0, 1] },
-  turtle: { ecaille: [4, 5], vase: [2, 3], cristal: [1, 2] }
+  turtle: { ecaille: [4, 5], vase: [2, 3], cristal: [1, 2], eclat: [1, 1] },
+  w_turtle: { eclat: [1, 1] }
 };
 

@@ -1,7 +1,7 @@
 // Une expédition : la suite des salles d'un donjon, avec les portes à choisir,
 // les montées de niveau, et les salles spéciales (feu de camp, événement, forgeron itinérant).
 // Sans affichage : la scène lit `phase` et appelle les méthodes correspondantes.
-import { ITEMS, ROOMS_DEFAULT, DUNGEONS, EVENTS, type EventDef, type EventCtx, type ItemInstance } from '../data';
+import { ITEMS, ROOMS_DEFAULT, DUNGEONS, EVENTS, type EventDef, type EventCtx, type ItemInstance, TRAITS } from '../data';
 import { Battle, type BattleEvent } from './battle';
 import { Forge } from './forge';
 import type { EntityFactory } from './entity';
@@ -26,6 +26,8 @@ export interface ExpeditionOptions {
   onRoom?: (b: Battle) => void;
   /** Héros persistants : les monstres gagnent des niveaux face à une équipe en avance. */
   scaleToParty?: boolean;
+  /** Passifs déjà connus (encyclopédie) : le spectre en révèle un autre. */
+  knownTraits?: string[];
 }
 
 export class Expedition extends Forge {
@@ -45,6 +47,9 @@ export class Expedition extends Forge {
   /** Salles traversées : numéro et type de porte choisie. */
   history: { wave: number; type: RoomType }[] = [];
   private faille = false;
+  /** Découvertes de l'expédition, pour l'encyclopédie : monstres croisés et abattus, événements, passifs révélés. */
+  found = { met: {} as Record<string, true>, kills: {} as Record<string, number>, events: {} as Record<string, true>, traits: {} as Record<string, true> };
+  private knownTraits: string[] = [];
   private emit?: (ev: BattleEvent) => void;
   private onRoom?: (b: Battle) => void;
 
@@ -53,7 +58,7 @@ export class Expedition extends Forge {
     this.rng = o.rng; this.factory = o.factory; this.dungeon = o.dungeon; this.party = o.party;
     this.rooms = o.rooms ?? DUNGEONS[o.dungeon].rooms ?? ROOMS_DEFAULT;
     this.bag = o.bag ?? {};
-    this.emit = o.emit; this.onRoom = o.onRoom; this.scaleToParty = !!o.scaleToParty;
+    this.emit = o.emit; this.onRoom = o.onRoom; this.scaleToParty = !!o.scaleToParty; this.knownTraits = o.knownTraits ?? [];
   }
 
   gain(k: string, n: number) { this.inv[k] = (this.inv[k] || 0) + n; this.lastLoot[k] = (this.lastLoot[k] || 0) + n; }
@@ -76,7 +81,7 @@ export class Expedition extends Forge {
       this.offers = this.rng.shuffle(this.dungeonItems()).slice(0, 4).map(x => x.id);
       this.phase = 'smith';
     } else if (this.roomType === 'fire') this.phase = 'fire';
-    else { this.event = this.rng.choice(EVENTS); this.phase = 'event'; }
+    else { this.event = this.rng.choice(EVENTS); this.found.events[this.event.id] = true; this.phase = 'event'; }
   }
 
   private startBattle() {
@@ -86,7 +91,13 @@ export class Expedition extends Forge {
       levelBonus: this.scaleToParty ? partyLevelBonus(this.party, this.wave) : 0
     });
     this.faille = this.flags.pendFaille; this.flags.pendFaille = false;
-    this.battle = new Battle({ board, order, rng: this.rng, factory: this.factory, party: this.party, wave: this.wave, bag: this.bag, emit: this.emit });
+    for (const e of board.ents) if (e.team === 'mob') this.found.met[e.kind] = true;
+    const emit = (ev: BattleEvent) => {
+      if (ev.type === 'kill' && ev.e.team === 'mob') this.found.kills[ev.e.kind] = (this.found.kills[ev.e.kind] || 0) + 1;
+      if ((ev.type === 'summon' || ev.type === 'morph') ) { const e = ev.type === 'summon' ? ev.e : ev.to; if (e.team === 'mob') this.found.met[e.kind] = true; }
+      this.emit?.(ev);
+    };
+    this.battle = new Battle({ board, order, rng: this.rng, factory: this.factory, party: this.party, wave: this.wave, bag: this.bag, emit });
     this.phase = 'battle';
     this.onRoom?.(this.battle);
     this.battle.begin();
@@ -197,7 +208,12 @@ export class Expedition extends Forge {
       gainRes: (k, n) => this.gain(k, n), randRes: () => this.randRes(),
       addRandomItem: rank => { const it = this.rng.choice(this.dungeonItems()); const inst = makeInst(this.armory, it.id, rank); this.armory.chest.push(inst); return `${it.i} ${instName(inst)}`; },
       takeCons: n => { for (let i = 0; i < n; i++) { const k = Object.keys(this.bag).filter(x => this.bag[x] > 0).sort((a, b) => this.bag[b] - this.bag[a])[0]; if (!k) return; this.bag[k]--; } },
-      bagTotal: () => Object.values(this.bag).reduce((a, b) => a + b, 0)
+      bagTotal: () => Object.values(this.bag).reduce((a, b) => a + b, 0),
+      revealTrait: () => {
+        const k = Object.keys(TRAITS).find(t => !this.knownTraits.includes(t) && !this.found.traits[t]);
+        if (!k) return null;
+        this.found.traits[k] = true; return TRAITS[k].n;
+      }
     };
   }
   canChoose(i: number) { const c = this.event?.c[i]; return !!c && (!c.ok || c.ok(this.eventCtx())); }

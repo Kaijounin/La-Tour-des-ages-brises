@@ -2,6 +2,7 @@
 // Héros unique et compagnons (niveaux, choix, équipement), matériaux de donjon, armurerie,
 // ressources du monde extérieur, consommables du coffre et points de récolte.
 // Données simples (JSON) : la sauvegarde se fait avec `JSON.stringify(profile)`.
+import { noteFound, type Codex } from './codex';
 import { STAT_CHOICES } from '../data/progression';
 import { AUTO_STATS, BAG_MAX, DEFAULT_STANCE, KINDS, NODES, RECRUITS, RESPAWN, SPELL_EVERY, SPELL_POOL, STANCES, STASH_MAX, WCONS, WRES } from '../data';
 import type { ItemInstance, RecruitDef } from '../data/types';
@@ -44,6 +45,10 @@ export interface Profile {
   seen?: Record<string, boolean>;
   /** Historique simple pour le tableau des exploits. */
   stats: { runs: number; wins: number; best: Record<string, number> };
+  /** Encyclopédie : ce que l'on a découvert (voir codex.ts). */
+  codex?: Codex;
+  /** Autel des Échos : tirage en attente, par héros. */
+  altar?: Record<string, string[]>;
 }
 
 export const TEAM_MAX = 3;
@@ -220,8 +225,9 @@ export function packBag(p: Profile, want: Record<string, number>): Record<string
 }
 
 /** Fin d'expédition : on range ce qui reste du sac et on garde tout ce qui a été gagné. */
-export function endExpedition(p: Profile, o: { party: Entity[]; inv: Record<string, number>; armory: Armory; bag: Record<string, number>; dungeon: string; wave: number; won: boolean }) {
+export function endExpedition(p: Profile, o: { party: Entity[]; inv: Record<string, number>; armory: Armory; bag: Record<string, number>; dungeon: string; wave: number; won: boolean; found?: Parameters<typeof noteFound>[1] }) {
   writeBuilds(p, o.party);
+  if (o.found) noteFound(p, o.found);
   p.inv = { ...o.inv };
   p.armory = structuredClone(o.armory);
   let back = 0;

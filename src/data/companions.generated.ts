@@ -18,16 +18,19 @@ export const DEFAULT_STANCE: Record<string, string> = { tank: "protecteur", prie
 
 export const TRAITS: Record<string, TraitDef> = {
   tenace: { n: "Âme accrochée", d: "Une fois par expédition, reste à 1 PV au lieu de tomber." },
-  rempart: { n: "Rempart", d: "Les alliés au contact de Brann subissent 15 % de dégâts en moins." },
+  rempart: { n: "Rempart", d: "Les alliés à son contact subissent 15 % de dégâts en moins." },
   priere: { n: "Prière continue", d: "Au début de son tour, soigne de 4 PV l'allié le plus blessé à 4 cases." },
   opportun: { n: "Opportuniste", d: "+25 % de dégâts sur les cibles sous 50 % de PV, enracinées ou marquées." },
   blindage: { n: "Blindage réactif", d: "Chaque coup reçu lui donne 3 de bouclier (12 max) jusqu'à son tour." },
-  nanobots: {
-    n: "Nuage de nanobots",
-    d: "Au début de son tour, donne 3 de bouclier aux alliés à 2 cases (elle comprise)."
-  },
+  nanobots: { n: "Nuage de nanobots", d: "Au début de son tour, donne 3 de bouclier aux alliés à 2 cases (lui compris)." },
   surcadence: { n: "Surcadence", d: "Chaque ennemi abattu lui rend 2 ⚡." },
-  tirailleur: { n: "Tirailleur", d: "+20 % de dégâts sur les cibles à 4 cases ou plus." }
+  tirailleur: { n: "Tirailleur", d: "+20 % de dégâts sur les cibles à 4 cases ou plus." },
+  pyromane: { n: "Pyromane", d: "+30 % de dégâts de feu." },
+  leger: { n: "Pied léger", d: "+1 point de mouvement au premier tour de chaque combat." },
+  vigilant: { n: "Vigilant", d: "+3 d'initiative : joue plus tôt." },
+  vampire: { n: "Vampire", d: "Récupère 10 % des dégâts infligés en PV." },
+  enracine: { n: "Enraciné", d: "Ne peut être ni repoussé ni attiré." },
+  oeilsur: { n: "Œil sûr", d: "+10 % de chances de critique sur les cibles marquées." }
 };
 
 export const RECRUITS: Record<number, RecruitDef[]> = {

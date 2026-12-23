@@ -39,8 +39,13 @@ export const PUBLIC_PROPS = ['sign1', 'sign2', 'scarecrow'];
 /** Clé de texture du sprite d'un type de combattant (préfixe ts_ en vue de dessus), ou undefined. */
 export const spriteOf = (kind: string): string | undefined => (PROJ === 'top' && KIND_TS[kind] ? `ts_${KIND_TS[kind]}` : KIND_SPRITE[kind]);
 
-interface PrivateManifest { units?: Record<string, TsSheet>; kinds?: Record<string, string>; projectiles?: Record<string, ProjSheet>; spellFx?: Record<string, SpellFx>; deco?: Record<string, DecoSheet>; buildings?: Record<string, { w: number; h: number }>; places?: Record<string, string> }
+interface PrivateManifest { units?: Record<string, TsSheet>; kinds?: Record<string, string>; projectiles?: Record<string, ProjSheet>; spellFx?: Record<string, SpellFx>; deco?: Record<string, DecoSheet>; buildings?: Record<string, { w: number; h: number }>; places?: Record<string, string>; avatars?: Record<string, { w: number; h: number }> }
 let privateManifest: PrivateManifest | null = null;
+/** Portrait d'un monstre pour l'encyclopédie (images privées), ou null : on garde alors son émoji. */
+export function avatarOf(kind: string): string | null {
+  const u = privateManifest?.kinds?.[kind];
+  return u && privateManifest?.avatars?.[u] ? `assets/private/avatars/${u}.png` : null;
+}
 /** Cherche le manifeste des images privées avant le lancement du jeu (absent en local : rien ne change). */
 export async function loadPrivateManifest() {
   try {

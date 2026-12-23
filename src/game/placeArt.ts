@@ -3,7 +3,7 @@
 
 /** Bâtiment de chaque lieu (images libres) ; le pack privé peut les remplacer. */
 export const PLACE_DEFAULT: Record<string, string> = {
-  barracks: 'castle', alch: 'house_purple', smith: 'house_yellow', pigeon: 'tower_blue', chest: 'gold',
+  barracks: 'castle', altar: 'tower_blue', alch: 'house_purple', smith: 'house_yellow', pigeon: 'tower_blue', chest: 'gold',
   'portal:foret': 'goblin_house', 'portal:marais': 'goblin_ruin',
   'house:a': 'house_red', 'house:b': 'house_yellow', 'house:c': 'house_purple', 'house:d': 'house_red', 'house:e': 'house_yellow', 'house:f': 'house_purple'
 };

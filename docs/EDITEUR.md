@@ -9,7 +9,7 @@ Il modifie la carte de l'étage 1 (Terres d'Ombrebois), enregistrée dans `src/d
 - **Relief** : sol (0), plateau (1), haut plateau (2). Une falaise se dessine sous chaque bord sud d'un plateau
   et on ne peut pas la traverser. Pour monter, posez un **Escalier** (outil de terrain) au pied de la falaise,
   juste au sud du plateau. Les bords est, ouest et nord d'un plateau se franchissent seulement par un escalier.
-- **Lieux** : Alchimiste, Forgeron, Caserne, Coffre, Tableau des exploits, Mannequin, Pigeonnier,
+- **Lieux** : Alchimiste, Forgeron, Caserne, Coffre, Tableau des exploits, Autel des Échos, Mannequin, Pigeonnier,
   portails de la Forêt et du Marais, la Faille, maisons (6 modèles). Ils occupent une case et bloquent le passage.
   Les lieux uniques se déplacent au lieu d'être dupliqués.
 - **Récoltes** : herbes, champignons, fleurs, bois, eau (une source d'eau peut être posée dans une mare).

@@ -15,3 +15,4 @@ export * from './profile';
 export * from './world';
 export * from './ascent';
 export * from './record';
+export * from './codex';

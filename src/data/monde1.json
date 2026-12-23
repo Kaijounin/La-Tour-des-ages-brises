@@ -59,6 +59,7 @@
   {"type": "smith", "x": 3, "y": 9},
   {"type": "chest", "x": 8, "y": 10},
   {"type": "board", "x": 4, "y": 13},
+  {"type": "altar", "x": 6, "y": 1},
   {"type": "house", "x": 4, "y": 6, "kind": "a"},
   {"type": "house", "x": 8, "y": 6, "kind": "b"},
   {"type": "house", "x": 4, "y": 3, "kind": "c"},

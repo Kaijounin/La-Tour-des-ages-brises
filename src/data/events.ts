@@ -15,6 +15,8 @@ export interface EventCtx {
   addRandomItem(rank: number): string;
   takeCons(n: number): void;
   bagTotal(): number;
+  /** Révèle un passif encore inconnu (encyclopédie) ; renvoie son nom, ou null s'ils sont tous connus. */
+  revealTrait(): string | null;
 }
 
 export interface EventChoice { l: string; d: string; ok?: (c: EventCtx) => boolean; f: (c: EventCtx) => string }
@@ -65,5 +67,15 @@ export const EVENTS: EventDef[] = [
         for (const h of c.party) if (h.alive) h.hp = Math.max(1, h.hp - 12);
         return "Clac ! Des lames jaillissent. Toute l'équipe : −12 PV.";
       } },
-    pass('Certains coffres doivent rester fermés.')] }
+    pass('Certains coffres doivent rester fermés.')] },
+  { id: 'stele', i: '🪦', t: 'La stèle des échos', x: 'Une pierre dressée murmure avec la voix de ceux qui sont passés avant vous. Un éclat de lumière tremble dans une fissure.', c: [
+    { l: "Arracher l'éclat", d: "Toute l'équipe perd 20 % de ses PV max. +1 ✨ Éclat d'écho.",
+      f: c => { for (const h of c.party) if (h.alive) h.hp = Math.max(1, h.hp - Math.round(h.maxHp * 0.2)); c.gainRes('eclat', 1); return "La pierre hurle. L'éclat est froid dans votre main."; } },
+    pass('Les murmures s\'éteignent derrière vous.')] },
+  { id: 'spectre', i: '👻', t: 'Le spectre du vétéran', x: "Un guerrier translucide vous barre la route. « J'ai connu bien des combats. Écoute-moi… ou prouve ta valeur. »", c: [
+    { l: "L'écouter", d: 'Il vous révèle un passif encore inconnu (encyclopédie).',
+      f: c => { const n = c.revealTrait(); return n ? `Il vous parle longtemps d'une manière de se battre que vous ne connaissiez pas : « ${n} ». Elle est notée dans l'encyclopédie.` : 'Il vous parle longtemps… mais vous connaissez déjà tout ce qu\'il raconte.'; } },
+    { l: 'Le défier', d: "Votre héros le plus solide perd 30 % de ses PV max. +1 ✨ Éclat d'écho.",
+      f: c => { const h = c.party.filter(x => x.alive).sort((a, b) => b.hp - a.hp)[0]; if (h) h.hp = Math.max(1, h.hp - Math.round(h.maxHp * 0.3)); c.gainRes('eclat', 1); return "Le spectre s'incline et se dissout, laissant un éclat de lumière."; } },
+    pass('Il vous regarde partir sans un mot.')] }
 ];

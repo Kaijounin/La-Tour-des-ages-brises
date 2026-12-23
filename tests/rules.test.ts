@@ -54,7 +54,8 @@ describe('événements', () => {
       rng: new C.Rng(seed), party, hero: party[0], bag: { potion: 1, bomb: 1 }, flags: { revealNext: false, pendFaille: false },
       gainRes: (k, n) => { res[k] = (res[k] || 0) + n; }, randRes: () => 'cristal', addRandomItem: r => `objet ${'★'.repeat(r)}`,
       takeCons: n => { for (let i = 0; i < n; i++) { const k = Object.keys(ctx0.bag).find(x => ctx0.bag[x] > 0); if (k) ctx0.bag[k]--; } },
-      bagTotal: () => Object.values(ctx0.bag).reduce((a, b) => a + b, 0)
+      bagTotal: () => Object.values(ctx0.bag).reduce((a, b) => a + b, 0),
+      revealTrait: () => 'Pyromane'
     };
   };
   let ctx0: EventCtx;

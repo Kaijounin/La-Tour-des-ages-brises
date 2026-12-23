@@ -351,3 +351,25 @@ button, .cb, .card { touch-action: manipulation; }
 .php .bar { height: 8px; border-radius: 4px; background: #0008; border: 1px solid #fff2; overflow: hidden; }
 .php .bar i { display: block; height: 100%; background: linear-gradient(180deg, #ff6a5a, #c0302a); }
 .php b { font-size: 12px; min-width: 4.5em; text-align: right; }
+/* encyclopédie (tableau des exploits) : inconnus en noir, façon bestiaire */
+#ui .unk { opacity: .9; }
+#ui .unk b { letter-spacing: 2px; color: #9a9a9a; }
+#ui .pt { display: inline-grid; place-items: center; font-size: 30px; line-height: 1; }
+#ui img.pt { width: 54px; height: 54px; object-fit: contain; image-rendering: pixelated; }
+#ui .pt.big { font-size: 56px; } #ui img.pt.big { width: 92px; height: 92px; }
+#ui .pt.unk, #ui .unk .pt { filter: brightness(0) drop-shadow(0 0 1px #ffffff55); }
+#ui .cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+#ui .cc { position: relative; display: grid; justify-items: center; gap: 4px; padding: 10px 6px; border-radius: 12px; border: 1px solid #ffffff22; background: #ffffff0c; color: inherit; font: inherit; cursor: pointer; text-align: center; }
+#ui .cc b { font-size: 12px; } #ui .cc small { font-size: 11px; opacity: .75; }
+#ui .cc.unk { cursor: default; background: #0000002a; }
+#ui .cc .boss { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: 13px; }
+#ui .mcard { display: flex; gap: 14px; align-items: center; text-align: left; margin: 6px 0 10px; }
+#ui .mcard b { font-size: 18px; } #ui .mcard small { display: block; opacity: .8; margin-top: 4px; }
+#ui .mcard .tag { font-size: 12px; padding: 2px 6px; border-radius: 8px; background: #ffd85a33; }
+#ui .mstats { display: flex; flex-wrap: wrap; gap: 6px; } #ui .mstats span { padding: 4px 8px; border-radius: 8px; background: #ffffff12; font-size: 13px; }
+#ui .mspells { text-align: left; margin: 4px 0; padding-left: 20px; font-size: 13px; }
+#ui .cprog { display: grid; gap: 6px; }
+#ui .cpr { display: grid; grid-template-columns: 1fr minmax(60px, 35%) auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; border: 1px solid #ffffff22; background: #ffffff0c; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+#ui .cbar { height: 8px; border-radius: 4px; background: #0008; overflow: hidden; } #ui .cbar i { display: block; height: 100%; background: linear-gradient(90deg, #ffd85a, #ffb347); }
+#ui .altar { border: 1px solid #ffd85a55; border-radius: 12px; padding: 6px; background: #ffd85a0d; }
+#ui .altar .card small { display: block; margin-top: 4px; font-size: 12px; opacity: .85; }

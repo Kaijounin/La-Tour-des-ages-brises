@@ -31,7 +31,9 @@ export interface Entity {
   dots: Dot[]; hots: Hot[];
   anchored: boolean; regrow: number; regrows?: number;
   /** Œil de faucon : tours restants de +2 portée. Carapace : tours depuis qu'elle est brisée. */
-  farsight?: number; shellT?: number; boss: boolean; size: number;
+  farsight?: number; shellT?: number;
+  /** Pied léger : le bonus du premier tour a été pris dans ce combat. */
+  legerUsed?: boolean; boss: boolean; size: number;
   lvl: number; xp: number; pend: number; lvEn: number; picks?: string[];
   equip: Record<SlotId, ItemInstance | null>;
   owner: number; alive: boolean;
