@@ -36,6 +36,7 @@ function run(p: C.Profile, rng: C.Rng, dg: string) {
   C.endExpedition(p, { party: x.party, inv: x.inv, armory: x.armory, bag: x.bag, dungeon: dg, wave: x.wave, won: x.phase === 'won' });
   return { won: x.phase === 'won', wave: x.wave };
 }
+const deathAt: Record<number, number> = {};
 let first = 0, any = 0; const reach: number[] = [], lv: number[] = [];
 for (let a = 0; a < N; a++) {
   const rng = new C.Rng(5000 + a), p = C.newProfile('Sim', 'lame');
@@ -45,10 +46,11 @@ for (let a = 0; a < N; a++) {
   for (const dg of ['foret', 'marais']) for (let i = 0; i < 12; i++) if (run(p, rng, dg).won) break;
   lv.push(p.roster.reduce((s, b) => s + b.lvl, 0) / p.roster.length);
   for (let t = 0; t < TRIES; t++) {
-    const r = run(p, rng, 'musee'); reach.push(r.won ? 6 : r.wave);
+    const r = run(p, rng, 'musee'); reach.push(r.won ? 6 : r.wave); if (!r.won) deathAt[r.wave] = (deathAt[r.wave] || 0) + 1;
     if (r.won) { if (t === 0) first++; any++; break; }
   }
 }
 const avg = (a: number[]) => (a.reduce((s, v) => s + v, 0) / a.length).toFixed(1);
 console.log(`${N} aventures · niveau moyen en arrivant : ${avg(lv)} · Musée gagné du 1er coup : ${first}/${N} · en ${TRIES} essais : ${any}/${N} · salle atteinte (6 = victoire) : ${avg(reach)}`);
 const hist: Record<number, number> = {}; for (const r of reach) hist[r] = (hist[r] || 0) + 1; console.log('répartition :', JSON.stringify(hist));
+console.log('défaites par salle :', JSON.stringify(deathAt));

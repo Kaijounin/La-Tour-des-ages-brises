@@ -79,7 +79,7 @@ function arenaComp(rng: Rng, dungeon: string, arena: string, w: number, rooms: n
     const extra = endless && w > rooms ? 2 + Math.min(3, (w / 5) | 0) : 2;
     return ['m_dragon', ...Array.from({ length: extra }, () => rng.choice(A.mobs))];
   }
-  const n = Math.min(7, 2 + Math.floor(w * 0.6));
+  const n = Math.min(7, 2 + Math.floor(w * 0.45));
   return Array.from({ length: n }, () => rng.choice(A.mobs));
 }
 

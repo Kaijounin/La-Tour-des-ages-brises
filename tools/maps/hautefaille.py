@@ -31,7 +31,7 @@ bld('musee', 14, 0, 13, 17); obj('portal', 20, 16, dg='musee')
 bld('immeuble', 33, 0, 4, 7)
 bld('ombretech', 31, 8, 10, 9); obj('locked', 36, 16, icon='🏢', n='Tour Ombretech', dg='ombretech')
 # --- milieu : rue du Musée
-bld('armurerie', 1, 23, 4, 7); obj('smith', 3, 29)
+bld('armurerie', 1, 21, 4, 9); obj('smith', 3, 29)
 bld('pharmacie', 6, 23, 4, 7); obj('alch', 8, 29)
 bld('fountain', 20, 23, 2, 3, p=True); obj('rift', 20, 25, fl=2)
 bld('banque', 31, 21, 4, 9); obj('chest', 33, 29)

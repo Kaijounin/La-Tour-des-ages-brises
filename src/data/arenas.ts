@@ -86,6 +86,6 @@ export const ARENAS: Record<string, ArenaDef> = {
       { k: 'colonne_h', x: 1, y: 1, t: 'r' }, { k: 'colonne_h', x: 10, y: 1, t: 'r' }, { k: 'colonne_h', x: 1, y: 10, t: 'r' }, { k: 'colonne_h', x: 10, y: 10, t: 'r' },
       ...posts(10, [3, 4, 7, 8])
     ],
-    mobs: ['m_oeil', 'm_corbeau']
+    mobs: ['m_chevalier', 'm_spectre', 'm_oeil']
   }
 };

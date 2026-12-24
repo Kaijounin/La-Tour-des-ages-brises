@@ -44,7 +44,7 @@ def build(lime, dest):
         'station': S('10_', 'Vehicles_32x32_Gas_Station_1'),
         'immeuble': modular('Ground_Floor_Shop_5'),
         'immeuble2': modular('Ground_Floor_Shop_15', 1, 'Roof_2'),
-        'armurerie': modular('Ground_Floor_Gun_Store_1'),
+        'armurerie': modular('Ground_Floor_Gun_Store_1', 2, 'Roof_2'),
         'pharmacie': ph,
         'banque': bank,
         'mairie': S('13_', 'School_32x32_Clock_Tower_1'),
