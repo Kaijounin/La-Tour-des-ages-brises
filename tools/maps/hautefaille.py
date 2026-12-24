@@ -38,7 +38,7 @@ bld('banque', 31, 21, 4, 9); obj('chest', 33, 29)
 bld('mairie', 37, 22, 4, 8); obj('board', 39, 29)
 prop('atm', 35.5, 29, [[35, 29]])
 # --- sud
-bld('gymnase', 2, 33, 4, 8); obj('dummy', 4, 40)
+bld('gymnase', 2, 33, 4, 8)
 bld('immeuble', 7, 34, 4, 7)
 bld('chapelle', 36, 36, 3, 5); obj('altar', 37, 40)
 # place de la Faille : arbres, bancs, réverbères
