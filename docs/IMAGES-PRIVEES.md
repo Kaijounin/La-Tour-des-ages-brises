@@ -25,7 +25,13 @@ redistribuée. Elle ne va donc pas dans ce dépôt public : elle vit dans un dé
 - Le dossier `public/assets/private/` est ignoré par git : impossible de le publier par erreur ici.
 
 ## Ajouter des personnages
-`python3 tools/assets/build_private.py "<dossier Tiny Swords (Free Pack)>" "<copie du dépôt privé>" "<dossier Enemy Pack>"`
+`python3 tools/assets/build_private.py "<dossier Tiny Swords (Free Pack)>" "<copie du dépôt privé>" "<dossier Enemy Pack>" "<dossier Modern_Exteriors_32x32>"`
+
+Le 4e dossier est **Modern Exteriors** de LimeZu (acheté) : la ville d'Hautefaille de l'étage 2
+(bâtiments, décors, sol), écrits dans `city/` et la rubrique `city` du manifeste. Licence : pas de
+redistribution, crédit obligatoire (fait dans l'écran Crédits). Pour ne refaire que la ville :
+`python3 tools/assets/build_city.py "<dossier Modern_Exteriors_32x32>" "<copie du dépôt privé>"`.
+Le plan de la ville est dans `src/data/monde2.json`, produit par `python3 tools/maps/hautefaille.py`.
 
 Le 3e dossier est le **Tiny Swords Enemy Pack** (acheté) : golems, troll, poissons-bombes, moustiques,
 lézards, chamans maudits, tortue géante et hydre du Gardien. Il ne doit, lui non plus, jamais aller dans le dépôt public.

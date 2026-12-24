@@ -39,7 +39,10 @@ export const PUBLIC_PROPS = ['sign1', 'sign2', 'scarecrow'];
 /** Clé de texture du sprite d'un type de combattant (préfixe ts_ en vue de dessus), ou undefined. */
 export const spriteOf = (kind: string): string | undefined => (PROJ === 'top' && KIND_TS[kind] ? `ts_${KIND_TS[kind]}` : KIND_SPRITE[kind]);
 
-interface PrivateManifest { units?: Record<string, TsSheet>; kinds?: Record<string, string>; projectiles?: Record<string, ProjSheet>; spellFx?: Record<string, SpellFx>; deco?: Record<string, DecoSheet>; buildings?: Record<string, { w: number; h: number }>; places?: Record<string, string>; avatars?: Record<string, { w: number; h: number }> }
+/** Ville d'Hautefaille (étage 2, images privées LimeZu) : sol (cases de 64 px), bâtiments et décors, tailles en pixels. */
+export interface CityArt { ground: string[]; buildings: Record<string, { w: number; h: number }>; props: Record<string, { w: number; h: number }> }
+export const CITY: CityArt = { ground: [], buildings: {}, props: {} };
+interface PrivateManifest { city?: CityArt; units?: Record<string, TsSheet>; kinds?: Record<string, string>; projectiles?: Record<string, ProjSheet>; spellFx?: Record<string, SpellFx>; deco?: Record<string, DecoSheet>; buildings?: Record<string, { w: number; h: number }>; places?: Record<string, string>; avatars?: Record<string, { w: number; h: number }> }
 let privateManifest: PrivateManifest | null = null;
 /** Portrait d'un monstre pour l'encyclopédie (images privées), ou null : on garde alors son émoji. */
 export function avatarOf(kind: string): string | null {
@@ -69,6 +72,12 @@ export function preloadSprites(scene: Scene) {
     for (const [k, p] of Object.entries(data.projectiles ?? {})) { PROJ_SHEETS[k] = p; scene.load.spritesheet(`p_${k}`, `assets/private/proj/${k}.png`, { frameWidth: p.w, frameHeight: p.h }); }
     Object.assign(SPELL_FX, data.spellFx ?? {});
     for (const [k, d] of Object.entries(data.deco ?? {})) { DECO[k] = d; scene.load.spritesheet(`d_${k}`, `assets/private/deco/${k}.png`, { frameWidth: d.w, frameHeight: d.h }); }
+    if (data.city) {
+      Object.assign(CITY, data.city);
+      scene.load.spritesheet('city_ground', 'assets/private/city/ground.png', { frameWidth: 64, frameHeight: 64 });
+      for (const k of Object.keys(data.city.buildings)) scene.load.image(`cb_${k}`, `assets/private/city/b_${k}.png`);
+      for (const k of Object.keys(data.city.props)) scene.load.image(`cp_${k}`, `assets/private/city/p_${k}.png`);
+    }
   }
   for (const k of Object.keys(BUILDINGS)) scene.load.image(`b_${k}`, `assets/ts/buildings/${k}.png`);
   scene.load.spritesheet('ts_flat', 'assets/ts/flat.png', { frameWidth: 64, frameHeight: 64 });

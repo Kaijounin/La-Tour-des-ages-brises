@@ -1,7 +1,7 @@
 // Monde extérieur (étage 1) : le hameau, la récolte, et les portails des donjons.
 // Cliquez une case pour marcher, un bâtiment ou un point de récolte pour vous en approcher et l'utiliser.
 import { buildingScale, placeKey } from '../placeArt';
-import { BUILDINGS, DECO, PLACE_BUILDING, PUBLIC_PROPS, spriteOf, TS, UNITS } from '../sprites';
+import { BUILDINGS, CITY, DECO, PLACE_BUILDING, PUBLIC_PROPS, spriteOf, TS, UNITS } from '../sprites';
 import { TileLayer } from '../tiles';
 import { kindOf, setAmbiance } from '../ambiance';
 import { GameObjects, Scene } from 'phaser';
@@ -24,6 +24,9 @@ const ICON: Record<string, string> = { alch: '⚗️', barracks: '⚔️', smith
 const NAME: Record<string, string> = { alch: "L'Alchimiste", barracks: 'La Caserne', smith: 'Le Forgeron', chest: 'Le Coffre', board: 'Tableau des exploits', altar: 'Autel des Échos', house: 'Maison', rift: 'La Faille', dummy: "Mannequin d'entraînement", pigeon: 'Le Pigeonnier' };
 const HOUSE_LINE: Record<string, string> = { a: '🏠 « Bonne chance là-haut ! »', b: '🏠 Ça sent le pain chaud.', c: '🏠 « Revenez entier, cette fois. »',
   d: '🏠 Quelqu\'un chante derrière la porte.', e: '🏠 « Encore un aventurier… »', f: '🏠 La porte est fermée à clé.' };
+/** Hautefaille : écriteau de chaque lieu (l'endroit de la ville, puis ce qu'on y fait). */
+const CITY_NAME: Record<string, [string, string]> = { barracks: ['Caserne', 'recrues'], pigeon: ['Poste', 'pigeonnier'], smith: ['Armurerie', 'forge'], alch: ['Pharmacie', 'alchimie'],
+  chest: ['Banque', 'coffre'], board: ['Mairie', 'exploits'], dummy: ['Gymnase', 'mannequin'], altar: ['Chapelle', 'autel'], rift: ['Place de la Faille', 'retour à l\'étage 1'] };
 const NODE_COLOR: Record<string, number> = { herbe: 0x8be37a, champi: 0xff6a5a, fleur: 0xc9b0ff, eau: 0x9ad8ff, bois: 0xa07a4a };
 const fmtTime = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const wcost = (c: Record<string, number>, have: Record<string, number>) =>
@@ -53,7 +56,9 @@ export class WorldScene extends Scene {
 
   init(data: { portal?: string }) { this.openPortal = data?.portal ?? null; }
 
-  private get floorName() { return profile().cur === 2 ? 'Néo-Ombre' : "Terres d'Ombrebois"; }
+  private get floorName() { return profile().cur === 2 ? 'Hautefaille' : "Terres d'Ombrebois"; }
+  /** Étage 2 en vue de dessus : la ville d'Hautefaille se dessine à part (bâtiments LimeZu ou aplats). */
+  private get city() { return profile().cur === 2 && PROJ === 'top'; }
   private get theme() { return profile().cur === 2 ? DUNGEONS.neo.theme : DUNGEONS.foret.theme; }
 
   private tilesL!: TileLayer;
@@ -66,6 +71,7 @@ export class WorldScene extends Scene {
     if (!p.started) { this.scene.start('Title'); return; }
     this.world = C.genWorld(p.cur);
     this.me = { ...this.world.spawn };
+    this.view.n = this.world.board.cols;
     this.busy = false; this.walking = false; this.props = []; this.labels.clear();
     this.ground = this.add.graphics();
     this.fx = this.add.graphics().setDepth(1);
@@ -119,8 +125,9 @@ export class WorldScene extends Scene {
     g.clear();
     const th = this.theme, marsh = p2 ? th : DUNGEONS.marais.theme;
     setAmbiance(kindOf(th), th);
+    if (this.city) { this.tilesL.clear(); this.drawCity(); }
     // sol en tuiles pixel art (marais teinté), sinon le dessin d'origine
-    const tiled = this.tilesL.draw(this.view, b.grid, th, { marshAt: c => !!c.dead || c.t === 'm', deco: true, depthBase: 10 });
+    const tiled = this.city || this.tilesL.draw(this.view, b.grid, th, { marshAt: c => !!c.dead || c.t === 'm', deco: true, depthBase: 10 });
     if (!tiled) {
       drawSkirt(g, this.view, b.cols, th, (x, y) => !!C.cell(b, x, y));
       for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) { const c = b.grid[y][x]; drawTile(g, this.view, c, x, y, c.dead || (c.t === 'm') ? marsh : th, !!c.dead); }
@@ -134,6 +141,7 @@ export class WorldScene extends Scene {
       }
     }
     for (const o of this.world.objs) {
+      if (this.city && o.type !== 'node') continue;   // la ville dessine ses lieux elle-même (drawCity)
       const { sx, sy } = toScreen(this.view, o.x, o.y), d = 10 + depthOf(this.view, o.x, o.y) * 10;
       const base = this.add.graphics().setDepth(d - 1);
       const col = o.type === 'node' ? NODE_COLOR[o.kind!] : o.type === 'portal' || o.type === 'rift' ? 0x9a6aff : o.type === 'locked' ? 0x5a5a8a : 0xd9b38a;
@@ -185,6 +193,88 @@ export class WorldScene extends Scene {
     this.refreshNodes();
     this.villageLife();
     this.placeAvatar();
+  }
+
+  /** Hautefaille : sol (trottoirs, routes, gazon), marquages, bâtiments, décors et écriteaux des lieux.
+   *  Images LimeZu (privées) à leur taille d'origine : une case = 2 × 2 tuiles. Sans elles, des aplats. */
+  private drawCity() {
+    const v = this.view, z = v.z, b = this.world.board, d = C.cityData(), n = b.cols, S = 64 * z;
+    const has = this.textures.exists('city_ground');
+    const at = (x: number, y: number) => toScreen(v, x, y);
+    const dep = (y: number) => 10 + depthOf(v, 0, y) * 10;
+    // sol
+    const flat = this.add.graphics().setDepth(-12); this.props.push(flat);
+    const FLAT = { pave: 0xcfc6b4, road: 0x55545c, grass: 0x5f9e55 } as const;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const c = b.grid[y][x], gk = (c.gk as C.CityGround) ?? 'pave', p = at(x, y), f = CITY.ground.indexOf(gk);
+      if (has && f >= 0) this.props.push(this.add.image(p.sx, p.sy, 'city_ground', f).setScale(z).setDepth(-12));
+      else { flat.fillStyle(FLAT[gk], 1); flat.fillRect(p.sx - S / 2, p.sy - S / 2, S, S); }
+    }
+    // marquages : bordures, lignes médianes, passages piétons
+    const mk = this.add.graphics().setDepth(-11); this.props.push(mk);
+    const road = (x: number, y: number) => b.grid[y]?.[x]?.gk === 'road';
+    const inH = (y: number) => d.roads.h.some(([a, e]) => y >= a && y <= e), inV = (x: number) => d.roads.v.some(([a, e]) => x >= a && x <= e);
+    const zebraCol = (x: number) => d.roads.v.some(([a, e]) => x === a - 1 || x === e + 1), zebraRow = (y: number) => d.roads.h.some(([a, e]) => y === a - 1 || y === e + 1);
+    mk.fillStyle(0x3c3a42, 1);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (road(x, y)) {
+      const p = at(x, y);
+      if (!road(x, y - 1) && y > 0) mk.fillRect(p.sx - S / 2, p.sy - S / 2, S, 3 * z);
+      if (!road(x, y + 1) && y < n - 1) mk.fillRect(p.sx - S / 2, p.sy + S / 2 - 3 * z, S, 3 * z);
+      if (!road(x - 1, y) && x > 0) mk.fillRect(p.sx - S / 2, p.sy - S / 2, 3 * z, S);
+      if (!road(x + 1, y) && x < n - 1) mk.fillRect(p.sx + S / 2 - 3 * z, p.sy - S / 2, 3 * z, S);
+    }
+    mk.fillStyle(0xeeece4, 0.95);
+    for (const [a] of d.roads.h) for (let x = 0; x < n; x++) {
+      if (inV(x)) continue;
+      const p = at(x, a);
+      if (zebraCol(x)) { for (let yy = a; yy <= a + 1; yy++) for (let k = 0; k < 4; k++) { const q = at(x, yy); mk.fillRect(q.sx - 22 * z, q.sy - S / 2 + (6 + k * 16) * z, 44 * z, 9 * z); } }
+      else mk.fillRect(p.sx - 14 * z, p.sy + S / 2 - 2 * z, 28 * z, 4 * z);
+    }
+    for (const [a] of d.roads.v) for (let y = 0; y < n; y++) {
+      if (inH(y)) continue;
+      const p = at(a, y);
+      if (zebraRow(y)) { for (let xx = a; xx <= a + 1; xx++) for (let k = 0; k < 4; k++) { const q = at(xx, y); mk.fillRect(q.sx - S / 2 + (6 + k * 16) * z, q.sy - 22 * z, 9 * z, 44 * z); } }
+      else mk.fillRect(p.sx + S / 2 - 2 * z, p.sy - 14 * z, 4 * z, 28 * z);
+    }
+    // bâtiments (emprise exacte, bas centré) et décors
+    const label = (x: number, y: number, top: string, sub: string, depth: number, col = '#ffe9a8') => {
+      const t = this.add.text(x, y, `${top}\n${sub}`, { fontFamily: 'Alegreya Sans, system-ui, sans-serif', fontSize: '12px', fontStyle: 'bold', color: col, align: 'center', backgroundColor: '#14121ecc', padding: { x: 6, y: 2 }, lineSpacing: -2 })
+        .setOrigin(0.5, 1).setDepth(depth); this.props.push(t); return t;
+    };
+    for (const bd of d.blds) {
+      const tex = `${bd.p ? 'cp' : 'cb'}_${bd.k}`, bot = bd.y + bd.h - 1, p = at(bd.x + (bd.w - 1) / 2, bot), dd = dep(bot) + 6;
+      if (this.textures.exists(tex)) {
+        const im = this.add.image(p.sx, p.sy + S / 2, tex).setOrigin(0.5, 1).setScale(z).setDepth(dd);
+        this.props.push(im); this.tilesL.occluders.push(im);
+      } else {
+        const g = this.add.graphics().setDepth(dd); this.props.push(g);
+        g.fillStyle(bd.p ? 0x9a9aa8 : 0x8a6a5a, 1); g.fillRect(p.sx - bd.w * S / 2 + 4 * z, p.sy + S / 2 - bd.h * S, bd.w * S - 8 * z, bd.h * S - 4 * z);
+        g.fillStyle(0x000000, 0.25); g.fillRect(p.sx - bd.w * S / 2 + 4 * z, p.sy + S / 2 - S * 1.2, bd.w * S - 8 * z, S * 1.2 - 4 * z);
+      }
+    }
+    for (const pr of d.props) {
+      const tex = `cp_${pr.k}`; if (!this.textures.exists(tex)) continue;
+      const p = at(pr.x, pr.y), im = this.add.image(p.sx, p.sy + S / 2, tex).setOrigin(0.5, 1).setScale(z).setDepth(dep(pr.y) + 4);
+      this.props.push(im);
+      if ((CITY.props[pr.k]?.h ?? 0) > 64) this.tilesL.occluders.push(im);
+    }
+    // écriteaux des lieux, au-dessus de leur porte ; la Faille luit dans la fontaine
+    for (const o of this.world.objs) {
+      if (o.type === 'node') continue;
+      const p = at(o.x, o.y), top = 10000 + o.y;
+      if (o.type === 'locked') { label(p.sx, p.sy - S * 0.55, `${o.icon} ${o.n} 🔒`, 'donjon · bientôt', top, '#c8c8d8'); continue; }
+      if (o.type === 'rift') {
+        // halo au sol autour du bassin, et lueur violette par-dessus (la fontaine est fendue par la Faille)
+        const cx = p.sx + S / 2, cy = p.sy - S * 0.55;
+        const halo = this.add.ellipse(cx, cy + S * 0.3, S * 3.4, S * 2.2, 0x7a40ff, 0.22).setDepth(-10).setBlendMode(1);
+        const glow = this.add.ellipse(cx, cy - S * 0.1, S * 1.7, S * 1.2, 0x9a60ff, 0.22).setDepth(dep(o.y) + 7).setBlendMode(1);
+        this.props.push(halo, glow);
+        this.tweens.add({ targets: [halo, glow], alpha: 0.1, scaleX: 1.1, scaleY: 1.1, yoyo: true, repeat: -1, duration: 1600, ease: 'Sine.easeInOut' });
+        const [a, sub] = CITY_NAME.rift; label(p.sx + S / 2, p.sy - S * 2.4, `🌀 ${a}`, sub, top, '#d8b8ff'); continue;
+      }
+      const [a, sub] = CITY_NAME[o.type] ?? [NAME[o.type] ?? o.type, ''];
+      label(p.sx, p.sy - S * 0.55, `${ICON[o.type] ?? ''} ${a}`, sub, top);
+    }
   }
 
   private refreshNodes() {
@@ -314,7 +404,7 @@ export class WorldScene extends Scene {
   }
   private async click(x: number, y: number) {
     if (this.busy) return;
-    const o = this.objAt(x, y);
+    const c = C.cell(this.world.board, x, y), o = this.objAt(x, y) ?? (c && typeof c.bo === 'number' ? this.world.objs[c.bo] : null);
     this.busy = true;
     try {
       if (o) {
@@ -390,7 +480,7 @@ export class WorldScene extends Scene {
     const rec = (RECRUITS[p.cur] || []).map(r => `${r.emoji ?? KINDS[r.kind].emoji} ${r.name} (${wcost(r.cost, r.cost)})`).join(', ');
     const mats = [...new Set(Object.values(DUNGEONS).filter(d => !d.hidden).flatMap(d => d.res))].map(k => `${RES[k].i} ${RES[k].n}`).join(', ');
     const row = (i: string, n: string, d: string) => `<div class="item"><span style="font-size:26px">${i}</span><span class="grow"><b>${n}</b><small>${d}</small></span></div>`;
-    showScreen(`<h1>🏘️ ${f2 ? 'Néo-Ombre' : 'Le hameau'}</h1><p class="sub">Ce que fait chaque endroit, en quelques mots.</p><div class="list">
+    showScreen(`<h1>🏘️ ${f2 ? 'Hautefaille' : 'Le hameau'}</h1><p class="sub">Ce que fait chaque endroit, en quelques mots.</p><div class="list">
       ${row('🌿', 'Points de récolte', `Herbes, champignons, fleurs, eau, bois : touchez-les pour récolter. Ils repoussent en 4 à 8 minutes.`)}
       ${row('⚗️', 'L\'Alchimiste', `Transforme vos récoltes en consommables pour les combats : ${cons}.`)}
       ${row('⚔️', f2 ? 'Le Bureau des recrues' : 'La Caserne', `Recrutez des compagnons avec vos récoltes : ${rec || 'tous recrutés'}. Choisissez l'équipe (3 héros au plus) et leur façon de jouer.`)}

@@ -5,14 +5,16 @@
 Le résultat va dans le dossier OUT (votre copie du dépôt privé) :
   OUT/public/assets/private/manifest.json
   OUT/public/assets/private/units/*.png
-Usage : python3 tools/assets/build_private.py "<dossier Tiny Swords (Free Pack)>" "<dossier du dépôt privé>" ["<dossier Enemy Pack>"]
+Usage : python3 tools/assets/build_private.py "<dossier Tiny Swords (Free Pack)>" "<dossier du dépôt privé>" ["<dossier Enemy Pack>"] ["<dossier Modern_Exteriors_32x32>"]
 Le 3e dossier (facultatif) est le « Tiny Swords Enemy Pack » (payant) : monstres du Marais et de la Faille.
+Le 4e (facultatif) est « Modern Exteriors » de LimeZu (payant) : la ville d'Hautefaille (voir build_city.py).
 """
 import json, os, sys
 from PIL import Image
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 ENEMY = sys.argv[3] if len(sys.argv) > 3 else None
+LIMEZU = sys.argv[4] if len(sys.argv) > 4 else None   # dossier Modern_Exteriors_32x32 (ville d'Hautefaille)
 DEST = os.path.join(OUT, 'public', 'assets', 'private')
 
 def strip(path, size):
@@ -186,5 +188,10 @@ os.makedirs(os.path.join(DEST, 'proj'), exist_ok=True)
 arrow = Image.open(os.path.join(SRC, 'Units/Blue Units/Archer/Arrow.png')).convert('RGBA'); arrow.save(os.path.join(DEST, 'proj', 'arrow.png'))
 projectiles['arrow'] = {'w': 64, 'h': 64, 'n': 1, 'fps': 1, 'scale': 0.8}
 spell_fx.update({'shoot': {'p': 'arrow', 'rot': 0}, 'volley': {'p': 'arrow', 'rot': 0, 'arc': 1}, 'flame': {'p': 'arrow', 'rot': 0}})
-json.dump({'units': units, 'kinds': kinds, 'deco': deco, 'projectiles': projectiles, 'spellFx': spell_fx, 'buildings': buildings, 'places': places, 'avatars': avatars, 'credit': 'Tiny Swords (Pixel Frog) — version actuelle' + (' + Enemy Pack' if ENEMY else '')}, open(os.path.join(DEST, 'manifest.json'), 'w'), indent=1)
+city = None
+if LIMEZU:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from build_city import build as build_city
+    city = build_city(LIMEZU, DEST)
+json.dump({'units': units, 'kinds': kinds, 'deco': deco, 'projectiles': projectiles, 'spellFx': spell_fx, 'buildings': buildings, 'places': places, 'avatars': avatars, 'credit': 'Tiny Swords (Pixel Frog) — version actuelle' + (' + Enemy Pack' if ENEMY else '') + (' + Modern Exteriors (LimeZu)' if LIMEZU else ''), **({'city': city} if city else {})}, open(os.path.join(DEST, 'manifest.json'), 'w'), indent=1)
 print('ok :', len(units), 'personnages ->', DEST)

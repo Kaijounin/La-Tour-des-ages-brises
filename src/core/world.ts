@@ -1,9 +1,9 @@
 // Carte du monde extérieur (étage 1, Terres d'Ombrebois) : toujours la même, graine fixe.
 // Forêt au nord-est, marais au sud-est, prairie à l'ouest, hameau à gauche du centre.
-import { WORLD_SIZE } from '../data/constants';
 import { bfs, canStep, cell, DIRS, key, walkable, type Reach } from './grid';
 import { Rng } from './rng';
 import MONDE1 from '../data/monde1.json';
+import { buildCity } from './city';
 import type { Board, Cell, Terrain } from './types';
 
 export type WorldObjType = 'alch' | 'barracks' | 'smith' | 'chest' | 'board' | 'altar' | 'portal' | 'rift' | 'node' | 'dummy' | 'pigeon' | 'locked' | 'house';
@@ -115,42 +115,11 @@ export function checkWorld(d: WorldData): { level: 'bloquant' | 'conseil'; msg: 
   return out;
 }
 
-/** Carte de l'étage `floor` (1 : Terres d'Ombrebois, lue dans monde1.json ou l'éditeur ; 2 : Néo-Ombre). */
+/** Carte de l'étage `floor` (1 : Terres d'Ombrebois, lue dans monde1.json ou l'éditeur ; 2 : Hautefaille, voir city.ts). */
 export function genWorld(floor = 1): World {
-  if (floor === 2) return genWorld2();
+  if (floor === 2) return buildCity();
   return buildWorld(worldData());
 }
-/** Étage 2 : Néo-Ombre, une ville au néon. Les donjons de cet étage arrivent plus tard. */
-function genWorld2(): World {
-  const n = WORLD_SIZE, r = new Rng(777);
-  const grid: Cell[][] = [];
-  for (let y = 0; y < n; y++) { const row: Cell[] = []; for (let x = 0; x < n; x++) row.push({ t: 'g', v: r.next(), obj: null }); grid.push(row); }
-  const board: Board = { cols: n, rows: n, grid, ents: [] };
-  const C = (x: number, y: number) => cell(board, x, y);
-  for (let i = 0; i < 44; i++) { const x = r.int(0, 21), y = r.int(0, 21); if (C(x, y) && !(x >= 2 && x <= 10 && y >= 7 && y <= 16)) C(x, y)!.t = 't'; }
-  for (let i = 0; i < 8; i++) { const c = C(r.int(11, 21), r.int(0, 21)); if (c) c.t = 'r'; }
-  for (let x = 0; x < n; x++) C(x, 5)!.t = x !== 6 && x !== 12 && x !== 17 ? 'w' : 'd';
-  for (let y = 14; y < n; y++) if (y !== 17) C(14, y)!.t = 'w';
-  const path = (pts: [number, number][]) => {
-    for (let i = 0; i < pts.length - 1; i++) {
-      let [x, y] = pts[i]; const [tx, ty] = pts[i + 1];
-      while (x !== tx || y !== ty) { const c = C(x, y); if (c) c.t = 'd'; if (x !== tx) x += Math.sign(tx - x); else y += Math.sign(ty - y); }
-      const c = C(tx, ty); if (c) c.t = 'd';
-    }
-  };
-  path([[6, 12], [12, 12], [12, 3], [17, 3]]); path([[12, 12], [12, 17], [17, 17]]); path([[12, 10], [20, 10]]); path([[6, 12], [6, 3]]);
-  for (let y = 8; y <= 15; y++) for (let x = 3; x <= 9; x++) { const c = C(x, y)!; if (c.t !== 'd') c.t = 'g'; }
-  const objs: WorldObj[] = [];
-  const place = (o: Omit<WorldObj, 'idx'>) => { const c = C(o.x, o.y); if (!c) return; if (c.t !== 'd') c.t = 'g'; const w = { ...o, idx: objs.length }; c.obj = w.idx; objs.push(w); };
-  place({ type: 'alch', x: 5, y: 9 }); place({ type: 'pigeon', x: 8, y: 14 }); place({ type: 'chest', x: 8, y: 10 }); place({ type: 'board', x: 4, y: 13 }); place({ type: 'altar', x: 6, y: 1 });
-  place({ type: 'locked', x: 17, y: 2, icon: '🏢', n: 'Tour Ombretech' }); place({ type: 'locked', x: 18, y: 17, icon: '🕳️', n: 'Égouts de la ville basse' });
-  place({ type: 'barracks', x: 7, y: 9 }); place({ type: 'smith', x: 3, y: 9 });
-  place({ type: 'rift', x: 20, y: 10, fl: 2 });
-  ([['eau', 10, 8], ['bois', 15, 8], ['champi', 2, 18], ['fleur', 9, 19], ['herbe', 19, 13], ['eau', 1, 9]] as [string, number, number][])
-    .forEach(([k, x, y], i) => { if (C(x, y)) place({ type: 'node', kind: k, x, y, id: 'f2n' + i }); });
-  return { board, objs, spawn: { x: 6, y: 12 } };
-}
-
 /**
  * Progression linéaire de l'étage 1 : la Forêt d'abord, le Marais une fois le premier boss
  * de la Forêt vaincu (salle 5), la Faille une fois celui du Marais vaincu.
