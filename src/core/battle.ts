@@ -31,6 +31,7 @@ export type BattleEvent =
   | { type: 'loot'; e: Entity; got: Record<string, number> }
   | { type: 'levelup'; e: Entity }
   | { type: 'regrow'; e: Entity }
+  | { type: 'revive'; e: Entity }
   | { type: 'morph'; from: Entity; to: Entity }
   | { type: 'explode'; e: Entity }
   | { type: 'poison'; e: Entity }
@@ -69,8 +70,8 @@ export class Battle {
   }
 
   get ents() { return this.board.ents; }
-  heroes() { return this.ents.filter(e => e.alive && e.team === 'hero'); }
-  mobs() { return this.ents.filter(e => e.alive && e.team === 'mob'); }
+  heroes() { return this.ents.filter(e => e.alive && e.team === 'hero' && !KINDS[e.kind]?.construct); }
+  mobs() { return this.ents.filter(e => e.alive && e.team === 'mob' && !KINDS[e.kind]?.construct); }
 
   private emit(ev: BattleEvent) {
     if (ev.type === 'hit' && ev.src.team === 'hero') this.score += ev.dmg;
@@ -166,6 +167,7 @@ export class Battle {
       if (e.mudEn && c && c.t === 'm') e.en += e.mudEn;
     }
     for (const k in e.cd) if (e.cd[k] > 0) e.cd[k]--;
+    e.movedTurn = false;
     this.emit({ type: 'turn', e, carry });
     this.refreshIntents();
     if (e.regen && e.hp < e.maxHp) this.heal(e, e.regen, true);
@@ -184,6 +186,7 @@ export class Battle {
   }
 
   private traitTurnStart(e: Entity) {
+    if (e.trait === 'debrouillarde' && !e.debUsed) { e.debUsed = true; e.en += 2; this.emit({ type: 'energy', e, amount: 2, reason: 'debrouillarde' }); }
     if (e.trait === 'priere') {
       let w: Entity | null = null, wr = 1;
       for (const a of this.ents) if (a.alive && a.team === e.team && manh(a.x, a.y, e.x, e.y) <= 4) { const r = a.hp / a.maxHp; if (r < wr) { wr = r; w = a; } }
@@ -291,6 +294,7 @@ export class Battle {
     for (const [x, y] of path) { e.x = x; e.y = y; }
     // Pied léger : le premier déplacement de chaque combat ne coûte rien
     if (e.trait === 'leger' && !e.legerUsed) e.legerUsed = true; else spend(e, cost, 'pm');
+    e.movedTurn = true;
     this.emit({ type: 'move', e, path, how: 'walk' });
   }
 
@@ -348,10 +352,10 @@ export class Battle {
         if (sp.refund && !e.alive && c.alive) { c.en += sp.refund; this.emit({ type: 'energy', e: c, amount: sp.refund, reason: 'refund' }); }
       }
       if (sp.heal && e.team === c.team && e.alive) {
-        this.heal(e, Math.round(this.rng.int(sp.heal[0], sp.heal[1]) * (c.healMul || 1)));
+        this.heal(e, Math.round(this.rng.int(sp.heal[0], sp.heal[1]) * (c.healMul || 1) * (c.trait === 'triage' && e.hp < e.maxHp * 0.5 ? 1.3 : 1)));
         if (c.shieldOnHeal) { e.shield = Math.max(e.shield, c.shieldOnHeal); e.shieldBy = c.id; }
       }
-      if (sp.effect === 'energy' && e === c) c.en += 3;
+      if (sp.effect === 'energy' && (e === c || (sp.target === 'ally' && e.team === c.team && e.alive))) { e.en += 3; if (e !== c) this.emit({ type: 'energy', e, amount: 3, reason: 'adrenaline' }); }
       if (sp.shield && e.team === c.team && e.alive) { const v = this.rng.int(sp.shield[0], sp.shield[1]); e.shield = Math.max(e.shield, v); e.shieldBy = c.id; }
       if (sp.effect === 'farsight' && e === c) { c.farsight = 2; this.emit({ type: 'status', e: c, what: 'farsight' }); }
       if (sp.effect === 'rage' && e.team === c.team && e.alive) { e.buff = sp.buff || 0.25; e.buffBy = c.id; }
@@ -377,9 +381,16 @@ export class Battle {
       else if (sp.effect === 'recall') this.recallAlly(c, e);
     }
     if (sp.effect === 'summon' && free(this.board, tx, ty)) {
-      const t = makeEntity(this.factory, 'tadpole', tx, ty, 'mob', this.wave);
-      this.ents.push(t); this.order.push(t);
+      // ce que le lanceur appelle (Moustique par défaut) ; une construction (barricade) ne joue pas
+      const k = KINDS[c.kind]?.summon?.[0] ?? (c.kind === 'inge' ? 'barricade' : 'tadpole');
+      const t = makeEntity(this.factory, k, tx, ty, c.team, this.wave);
+      if (c.team === 'hero') { t.controller = 'ai'; t.owner = c.owner; }
+      this.ents.push(t); if (!KINDS[k].construct) this.order.push(t);
       this.emit({ type: 'summon', e: t });
+    }
+    if (sp.effect === 'revive') {
+      const d = this.ents.find(x => !x.alive && x.team === c.team && x.x === tx && x.y === ty && !KINDS[x.kind]?.construct);
+      if (d && !entAt(this.board, tx, ty)) { d.alive = true; d.hp = Math.max(1, Math.round(d.maxHp * 0.3)); d.dots = []; this.emit({ type: 'revive', e: d }); }
     }
     if (sp.drain && dealt > 0 && c.alive) { const h = Math.round(dealt * sp.drain); if (h > 0) this.heal(c, h); }
   }
@@ -464,6 +475,7 @@ export class Battle {
         if (sp.target === 'self') cands = [[cx, cy]];
         else if (sp.target === 'ally') cands = allies.filter(a => a.hp < a.maxHp * 0.75).map(a => (a === e ? [cx, cy] : [a.x, a.y]) as P);
         else if (sp.target === 'empty') cands = DIRS.map(([dx, dy]) => [cx + dx, cy + dy] as P);
+        else if (sp.target === 'dead') cands = this.ents.filter(d => !d.alive && d.team === e.team && !KINDS[d.kind]?.construct).map(d => [d.x, d.y] as P);
         else if (e.team === 'hero' && sp.target === 'cell' && sp.heal) cands = allies.filter(a => a.hp < a.maxHp * 0.8).map(a => (a === e ? [cx, cy] : [a.x, a.y]) as P);
         else cands = targets.map(f => [f.x, f.y] as P);
         for (const [tx, ty] of cands) {
@@ -484,7 +496,9 @@ export class Battle {
             if (tauntBy && !hitT) val = 0;
           }
           if (sp.heal) { const o = tx === cx && ty === cy ? e : entAt(b, tx, ty); if (o) val += Math.min(o.maxHp - o.hp, (sp.heal[0] + sp.heal[1]) / 2) * 1.3; }
-          if (sp.effect === 'summon') val = this.mobs().length < 9 ? 14 : 0;
+          if (sp.effect === 'summon') val = e.team === 'hero' ? (foes.some(f => manh(f.x, f.y, tx, ty) <= 3) ? 12 : 0) : this.mobs().length < 9 ? 14 : 0;
+          if (sp.effect === 'revive') val = 40;
+          if (sp.effect === 'energy' && sp.target === 'ally') { const o = entAt(b, tx, ty); val = o && o !== e ? 9 : 0; }
           if (e.team === 'hero') {
             if (sp.shield) {
               const o = tx === cx && ty === cy ? e : entAt(b, tx, ty);

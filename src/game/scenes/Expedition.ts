@@ -7,7 +7,7 @@ import { PROJ_SHEETS, SPELL_FX, spriteOf, TS, UNITS } from '../sprites';
 import { kindOf, setAmbiance } from '../ambiance';
 import { Scene, type GameObjects } from 'phaser';
 import * as C from '../../core';
-import { CONS, DEFAULT_STANCE, DUNGEONS, FLOOR2_VOICE, RES, ROOMS, RULES, SPELLS, STANCES } from '../../data';
+import { CONS, DEFAULT_STANCE, DUNGEONS, FLOOR2_VOICE, KINDS, RES, ROOMS, RULES, SPELLS, STANCES } from '../../data';
 const RULES_LIMITS = RULES.limits;
 import type { Battle, BattleEvent, Entity } from '../../core';
 import { depthOf, TH, TW, toCell, toScreen, type IsoView, PROJ } from '../iso';
@@ -26,6 +26,7 @@ import type { CoopStart } from '../coopScreens';
 interface Disp { x: number; y: number; hp: number; alive: boolean; alpha: number; emoji: GameObjects.Text; intent: GameObjects.Text; st: GameObjects.Text;
   /** Sprite pixel art (absent : on garde l'émoji) et dernière position dessinée (pour savoir s'il marche). */
   spr?: GameObjects.Sprite; sk?: string; lx?: number; ly?: number; walkT?: number;
+  /** Construction (barricade) : une simple image posée au sol. */ img?: GameObjects.Image;
   /** En marche : progression (en cases), sens à l'écran (gauche ? de dos ?). */
   step?: number; left?: boolean; back?: boolean;
   /** Pose en cours (attaque, coup reçu) jusqu'à `poseT`, et petit élan vers la cible. */
@@ -300,7 +301,7 @@ export class ExpeditionScene extends Scene {
 
   /** Nouvelle salle : affichage des combattants à leur position de départ. */
   private setupRoom(b: Battle) {
-    for (const d of this.disp.values()) { d.emoji.destroy(); d.intent.destroy(); d.st.destroy(); d.spr?.destroy(); }
+    for (const d of this.disp.values()) { d.emoji.destroy(); d.intent.destroy(); d.st.destroy(); d.spr?.destroy(); d.img?.destroy(); }
     this.disp.clear();
     this.battle = b;
     this.view.n = b.board.cols;
@@ -326,7 +327,7 @@ export class ExpeditionScene extends Scene {
       if (sk.startsWith('ts_')) { const id = TS[sk.slice(3)]?.anims.idle; d.spr.play({ key: `a_${sk}_idle`, startFrame: id ? e.id % (id[1] - id[0] + 1) : 0 }); }
       else if (UNITS[sk].mode === 'idle') d.spr.play({ key: `a_${sk}`, startFrame: e.id % UNITS[sk].n });
       d.emoji.setVisible(false);
-    }
+    } else if (KINDS[e.kind]?.construct && this.textures.exists('ar_p_caisse')) { d.img = this.add.image(0, 0, 'ar_p_caisse').setOrigin(0.5, 1); d.emoji.setVisible(false); }
     this.disp.set(e.id, d);
     return d;
   }
@@ -411,8 +412,9 @@ export class ExpeditionScene extends Scene {
       case 'kill': { const d = D(ev.e), { sx, sy } = toScreen(this.view, d.x, d.y); d.alive = false; this.tweens.add({ targets: d, alpha: 0, duration: 260 }); this.burst(sx, sy - 14, 14, ev.e.team === 'hero' ? [0x8fd8ff, 0xffffff] : [0xff6a5a, 0x5a2a2a, 0xffd0c0], 130); return 280; }
       case 'summon': case 'regrow': {
         const e = ev.e, d = D(e); d.x = e.x; d.y = e.y; d.alive = true; d.alpha = 1; d.hp = ev.type === 'regrow' ? Math.round(e.maxHp * 0.6) : e.maxHp;
-        this.floatOn(e, ev.type === 'regrow' ? '🐍 Repousse !' : '🦟', '#9be36a', 15); return 220;
+        this.floatOn(e, ev.type === 'regrow' ? '🐍 Repousse !' : e.emoji, '#9be36a', 15); return 220;
       }
+      case 'revive': { const e = ev.e, d = D(e); d.alive = true; d.alpha = 1; d.hp = e.hp; this.floatOn(e, '❤️‍🩹 Réanimé !', '#6bff7a', 18); return 400; }
       case 'morph': { const d = D(ev.to); d.alive = true; d.hp = ev.to.maxHp; this.floatOn(ev.to, '🌀 Nouvelle forme !', '#c9a0ff', 18); return 400; }
       case 'loot': { const t = Object.entries(ev.got).filter(([, n]) => n > 0).map(([k, n]) => `+${n} ${resIcon(k)}`).join(' '); if (t) this.floatOn(ev.e, t, '#ffe9a8', 13, -30); return 60; }
       case 'levelup': this.floatOn(ev.e, `NIVEAU ${ev.e.lvl} !`, '#e0c0ff', 20); return 300;
@@ -1432,7 +1434,7 @@ export class ExpeditionScene extends Scene {
   private drawEnt(g: GameObjects.Graphics, e: Entity, d: Disp) {
     const { sx, sy } = toScreen(this.view, d.x, d.y), s = e.size * this.view.z;
     const show = d.alive || d.alpha > 0.01;
-    d.emoji.setVisible(show && !d.spr); d.spr?.setVisible(show); d.intent.setVisible(false); d.st.setVisible(false);
+    d.emoji.setVisible(show && !d.spr && !d.img); d.spr?.setVisible(show); d.img?.setVisible(show); d.intent.setVisible(false); d.st.setVisible(false);
     if (!show) {
       if (!e.alive && e.regrow > 0) {           // moignon d'Hydre
         g.fillStyle(0x3f7a4a, 1); g.fillEllipse(sx, sy - 8 * s, 18 * s, 20 * s);
@@ -1457,6 +1459,8 @@ export class ExpeditionScene extends Scene {
       // sprite pixel art : anneau de couleur d'équipe au sol, image nette agrandie ×2 (32 px → une case de 64)
       g.lineStyle(2, e.team === 'hero' ? 0x6fb4ff : e.boss || e.elite ? 0xff4a4a : 0xff8a6a, 0.75 * a); g.strokeEllipse(sx, sy + fy - 1, (PROJ === 'top' ? 40 : 34) * s, 15 * s);
       top = this.drawSprite(e, d, sx, sy, s, a, depth);
+    } else if (d.img) {
+      d.img.setPosition(sx, sy + fy + 4 * s).setScale(s).setAlpha(d.alive ? a : 0).setDepth(1000 + depth * 10); top = d.img.displayHeight + 4 * s;
     } else {
       g.fillStyle(e.team === 'hero' ? 0x3a7bd5 : e.boss || e.elite ? 0x9a2a2a : 0x8a4a3a, 0.85 * a); g.fillCircle(sx, sy - 14 * s, 15 * s);
       d.emoji.setPosition(sx, sy - 6 * s).setAlpha(a).setScale(this.view.z).setDepth(1000 + depth * 10);

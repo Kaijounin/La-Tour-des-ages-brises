@@ -1,4 +1,5 @@
 // Portée, ciblage et zone des sorts.
+import { KINDS } from '../data';
 import { RULES } from '../data/rules.generated';
 import type { SpellDef } from '../data/types';
 import { apOf, cell, entAt, los, manh, walkable } from './grid';
@@ -25,6 +26,7 @@ export function canCast(b: Board, c: Entity, sid: string, sp: SpellDef, tx: numb
     case 'empty': if (!walkable(b, tx, ty) || (o && o !== c)) return false; break;
     case 'enemy': if (!occ || occ.team === c.team) return false; break;
     case 'ally': if (!occ || occ.team !== c.team) return false; break;
+    case 'dead': if (o || !b.ents.some(d => !d.alive && d.team === c.team && d.x === tx && d.y === ty && !KINDS[d.kind]?.construct) || !walkable(b, tx, ty)) return false; break;
     default: if (tc.t === 'r' || tc.t === 't') return false;
   }
   if (sp.line && tx !== fx && ty !== fy) return false;

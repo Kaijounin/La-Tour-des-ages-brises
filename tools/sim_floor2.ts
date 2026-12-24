@@ -3,7 +3,7 @@
 import * as C from '../src/core';
 import { ITEMS, RECRUITS } from '../src/data';
 
-const N = +(process.argv[2] || 20), TRIES = +(process.argv[3] || 4);
+const N = +(process.argv[2] || 20), TRIES = +(process.argv[3] || 4), MIX = process.argv[4];   // 4e argument : « mix » = les recrues d'Hautefaille partent au Musée
 function autoForge(p: C.Profile) {
   const party = p.roster.map(b => C.heroFromBuild(C.newFactory(), b)), f = new C.Forge(p.armory, p.inv);
   let did = true;
@@ -45,6 +45,12 @@ for (let a = 0; a < N; a++) {
   for (const r of RECRUITS[1].slice(0, 2)) C.recruit(p, r.rid);
   for (const dg of ['foret', 'marais']) for (let i = 0; i < 12; i++) if (run(p, rng, dg).won) break;
   lv.push(p.roster.reduce((s, b) => s + b.lvl, 0) / p.roster.length);
+  if (MIX) {
+    C.recruit(p, RECRUITS[1][2].rid);
+    p.cur = 2; for (const r of RECRUITS[2]) C.recruit(p, r.rid);   // témoin : une recrue de l'étage 1 arrivée tout aussi tard
+    const two = MIX === 'fresh' ? [RECRUITS[1][0], RECRUITS[1][2]] : MIX === 'mix' ? [RECRUITS[2][a % 3], RECRUITS[2][(a + 1) % 3]] : RECRUITS[2].filter(r => r.kind === MIX).concat(RECRUITS[1][0]);
+    p.team = [p.roster[0].rid, ...two.slice(0, 2).map(r => r.rid)];
+  }
   for (let t = 0; t < TRIES; t++) {
     const r = run(p, rng, 'musee'); reach.push(r.won ? 6 : r.wave); if (!r.won) deathAt[r.wave] = (deathAt[r.wave] || 0) + 1;
     if (r.won) { if (t === 0) first++; any++; break; }

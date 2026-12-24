@@ -71,7 +71,7 @@ export class WorldScene extends Scene {
     if (!p.started) { this.scene.start('Title'); return; }
     this.world = C.genWorld(p.cur);
     // étage 1 : les recrues attendent devant les maisons du hameau
-    if (p.cur === 1) C.placeRecruits(this.world, C.recruitOffers(p).map(r => r.rid));
+    if (p.cur <= 2) C.placeRecruits(this.world, C.recruitOffers(p).map(r => r.rid));
     this.me = { ...this.world.spawn };
     this.view.n = this.world.board.cols;
     this.busy = false; this.walking = false; this.props = []; this.labels.clear();
@@ -168,7 +168,7 @@ export class WorldScene extends Scene {
       }
     }
     for (const o of this.world.objs) {
-      if (this.city && o.type !== 'node') continue;   // la ville dessine ses lieux elle-même (drawCity)
+      if (this.city && o.type !== 'node' && o.type !== 'recruit') continue;   // la ville dessine ses lieux elle-même (drawCity)
       // grands bâtiments : centrés sur leurs 2 cases
       const { sx, sy } = toScreen(this.view, o.x + (C.objWidth(o) - 1) / 2, o.y), d = 10 + Math.max(...C.objCells(o).map(([x, y]) => depthOf(this.view, x, y))) * 10;
       const base = this.add.graphics().setDepth(d - 1);
@@ -179,13 +179,15 @@ export class WorldScene extends Scene {
       // recrue devant sa maison : le personnage (couleur jaune tant qu'il n'a pas rejoint l'équipe) et un écriteau
       if (o.type === 'recruit') {
         if (o.gone) { base.clear(); continue; }
-        const r = RECRUITS[1].find(x => x.rid === o.rid)!, z = this.view.z, sk = spriteOf(r.kind)?.replace(/^ts_/, '') ?? '', yk = sk.replace('_blue', '_yellow'), k = TS[yk] ? yk : sk;
+        const r = (RECRUITS[1] || []).concat(RECRUITS[2] || []).find(x => x.rid === o.rid)!, z = this.view.z, sk = spriteOf(r.kind)?.replace(/^ts_/, '') ?? '', yk = sk.replace('_blue', '_yellow'), k = TS[yk] ? yk : sk;
         base.clear(); base.fillStyle(0xffd27a, 0.35); base.fillEllipse(sx, sy + 14 * z, 44 * z, 18 * z);
         if (PROJ === 'top' && TS[k] && this.textures.exists(`u_ts_${k}`)) {
           const u = TS[k], spr = this.add.sprite(sx, sy + 18 * z, `u_ts_${k}`).setOrigin(0.5, u.foot / u.h).setScale(z * u.scale).setDepth(d).play({ key: `a_ts_${k}_idle`, startFrame: o.idx % 3 });
           this.props.push(spr);
         } else this.props.push(this.add.text(sx, sy + 4, r.emoji ?? KINDS[r.kind].emoji, { fontFamily: 'system-ui, "Segoe UI Emoji", sans-serif', fontSize: '28px' }).setOrigin(0.5, 1).setDepth(d));
-        this.tag(sx, sy - 52 * z, `${r.emoji ?? KINDS[r.kind].emoji} ${esc(r.name)}<small>✋ à recruter</small>`, 'bob', true);
+        // en ville, l'écriteau passe sous ses pieds : au-dessus, il cacherait celui du lieu voisin
+        if (this.city) this.tag(sx, sy + 24 * z, `${r.emoji ?? KINDS[r.kind].emoji} ${esc(r.name)}<small>✋ à recruter</small>`, 'bob');
+        else this.tag(sx, sy - 52 * z, `${r.emoji ?? KINDS[r.kind].emoji} ${esc(r.name)}<small>✋ à recruter</small>`, 'bob', true);
         continue;
       }
       // vue de dessus : un vrai bâtiment Tiny Swords à la place de l'icône (sauf ressources, Faille et lieux sans image)
@@ -296,7 +298,7 @@ export class WorldScene extends Scene {
     }
     // écriteaux des lieux, au-dessus de leur porte ; la Faille luit dans la fontaine
     for (const o of this.world.objs) {
-      if (o.type === 'node') continue;
+      if (o.type === 'node' || o.type === 'recruit') continue;
       const p = at(o.x, o.y), top = 10000 + o.y;
       if (o.type === 'locked') { label(p.sx, p.sy - S * 0.55, `${o.icon} ${o.n} 🔒`, 'donjon · bientôt', top, '#c8c8d8'); continue; }
       if (o.type === 'portal') { const D = DUNGEONS[o.dg!]; label(p.sx, p.sy - S * 0.55, `${D.icon} ${D.name}`, `donjon · ${'★'.repeat(D.stars)}`, top, '#ffd27a'); continue; }

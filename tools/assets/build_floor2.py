@@ -56,6 +56,52 @@ def build_gothic(chars, dest):
         av.save(os.path.join(dest, 'avatars', name + '.png')); avatars[name] = {'w': av.width, 'h': av.height}
     return units, dict(KIND_OF), avatars
 
+# ------------------------------------------------------------------ compagnons d'Hautefaille
+# Composés avec le générateur de personnages de Modern Interiors (LimeZu, payant : dépôt privé seulement).
+# Planche du générateur : cases de 32 x 64 ; chaque ligne d'animation donne la droite, le dos, la gauche, puis la face.
+FOLK = {
+    'mara': (['Bodies/32x32/Body_32x32_03.png', 'Eyes/32x32/Eyes_32x32_02.png', 'Outfits/32x32/Outfit_16_32x32_01.png',
+              'Hairstyles/32x32/Hairstyle_11_32x32_04.png', 'Accessories/32x32/Accessory_14_Gloves_32x32_01.png'],
+             {'idle': (1, 0, 6, 6, True), 'run': (2, 0, 6, 12, True), 'attack': (14, 0, 6, 14, False)}),
+    'kowal': (['Bodies/32x32/Body_32x32_01.png', 'Eyes/32x32/Eyes_32x32_01.png', 'Outfits/32x32/Outfit_14_32x32_01.png',
+               'Hairstyles/32x32/Hairstyle_01_32x32_05.png', 'Accessories/32x32/Accessory_06_Policeman_Hat_32x32_01.png',
+               'Accessories/32x32/Accessory_12_Mustache_32x32_01.png'],
+              {'idle': (17, 0, 6, 6, True), 'run': (2, 0, 6, 12, True), 'attack': (18, 0, 3, 8, False)}),
+    'ines': (['Bodies/32x32/Body_32x32_05.png', 'Eyes/32x32/Eyes_32x32_03.png', 'Outfits/32x32/Outfit_08_32x32_01.png',
+              'Hairstyles/32x32/Hairstyle_09_32x32_02.png', 'Accessories/32x32/Accessory_15_Glasses_32x32_01.png'],
+             {'idle': (1, 0, 6, 6, True), 'run': (2, 0, 6, 12, True), 'attack': (15, 0, 12, 18, False)}),
+}
+FOLK_KIND = {'inge': 'mara', 'tireur': 'kowal', 'medecin': 'ines'}
+
+def build_folk(generator, dest):
+    """Les trois recrues d'Hautefaille, au format des personnages (units/), agrandies 2 fois au plus proche voisin."""
+    units, avatars = {}, {}
+    os.makedirs(os.path.join(dest, 'units'), exist_ok=True); os.makedirs(os.path.join(dest, 'avatars'), exist_ok=True)
+    for name, (layers, anims) in FOLK.items():
+        ls = [Image.open(os.path.join(generator, l)).convert('RGBA') for l in layers]
+        src = Image.new('RGBA', (max(l.width for l in ls), max(l.height for l in ls)))
+        for l in ls: src.alpha_composite(l)
+        frames, spec = [], {}
+        for a, (row, c0, n, fps, loop) in anims.items():
+            spec[a] = [len(frames), len(frames) + n - 1, fps, loop]
+            for c in range(c0, c0 + n):
+                frames.append(src.crop((c * 32, row * 64, c * 32 + 32, row * 64 + 64)).resize((64, 128), Image.NEAREST))
+        box = None
+        for f in frames:
+            b = f.getbbox()
+            if b: box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
+        cx = 32; half = max(cx - box[0], box[2] - cx); box = (cx - half, box[1], cx + half, box[3])
+        frames = [f.crop(box) for f in frames]; W, H = frames[0].size
+        sheet = Image.new('RGBA', (W * len(frames), H))
+        for i, f in enumerate(frames): sheet.alpha_composite(f, (i * W, 0))
+        sheet.save(os.path.join(dest, 'units', f'{name}.png'))
+        b0 = frames[0].getbbox()
+        units[name] = {'w': W, 'h': H, 'n': len(frames), 'foot': b0[3], 'top': b0[1], 'scale': 1.0, 'anims': spec}
+        # portrait : la face (4e direction) de l'image de repos
+        face = src.crop((18 * 32, 64, 19 * 32, 128)); fb = face.getbbox(); av = face.crop(fb).resize(((fb[2] - fb[0]) * 2, (fb[3] - fb[1]) * 2), Image.NEAREST)
+        av.save(os.path.join(dest, 'avatars', name + '.png')); avatars[name] = {'w': av.width, 'h': av.height}
+    return units, dict(FOLK_KIND), avatars
+
 # ------------------------------------------------------------------ arènes du Musée
 FLOORS = {'hall': (1, 0), 'galerie': (1, 5), 'antiques': (1, 14), 'jardin': (0, 2), 'fossiles': (2, 13), 'reserves': (1, 9), 'rotonde': (2, 13), 'tapis': (2, 6)}
 WALLS = {'hall': (0, 3), 'galerie': (2, 1), 'antiques': (0, 8), 'jardin': (2, 12), 'fossiles': (2, 5), 'reserves': (1, 10), 'rotonde': (1, 4)}
@@ -100,6 +146,8 @@ if __name__ == '__main__':
     dest = os.path.join(repo, 'public/assets/private')
     mp = os.path.join(dest, 'manifest.json'); m = json.load(open(mp))
     u, k, a = build_gothic(chars, dest)
+    m['units'].update(u); m['kinds'].update(k); m['avatars'].update(a)
+    u, k, a = build_folk(os.path.join(interiors, '..', '..', '2_Characters', 'Character_Generator'), dest)
     m['units'].update(u); m['kinds'].update(k); m['avatars'].update(a)
     m['arena'] = build_arena(interiors, dest)
     if 'Interiors' not in m.get('credit', ''): m['credit'] += ' + Modern Interiors (LimeZu) + Gothicvania (ansimuz)'

@@ -29,7 +29,12 @@ export function canStep(b: Board, x: number, y: number, nx: number, ny: number) 
   const [lx, ly] = ha < hb ? [x, y] : [nx, ny], [hx, hy] = ha < hb ? [nx, ny] : [x, y];
   return cell(b, lx, ly)?.t === 's' && hx === lx && hy === ly - 1;
 }
-export function blocksLos(b: Board, x: number, y: number) { const c = cell(b, x, y); return !!c && (c.t === 'r' || c.t === 't'); }
+export function blocksLos(b: Board, x: number, y: number) {
+  const c = cell(b, x, y); if (c && (c.t === 'r' || c.t === 't')) return true;
+  // une barricade arrête aussi les tirs
+  for (const e of b.ents) if (e.alive && e.x === x && e.y === y && e.kind === 'barricade') return true;
+  return false;
+}
 export function entAt(b: Board, x: number, y: number): Entity | null {
   for (const e of b.ents) if (e.alive && e.x === x && e.y === y) return e;
   return null;

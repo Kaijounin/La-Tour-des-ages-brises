@@ -9,7 +9,7 @@ export type CombatEvent =
   | { type: 'guard'; tgt: Entity; guard: Entity; amount: number }
   | { type: 'shield'; tgt: Entity; absorbed: number; broke: boolean }
   | { type: 'hit'; src: Entity; tgt: Entity; dmg: number; crit: boolean }
-  | { type: 'energy'; e: Entity; amount: number; reason: 'crit' | 'surcadence' | 'refund' }
+  | { type: 'energy'; e: Entity; amount: number; reason: 'crit' | 'surcadence' | 'refund' | 'debrouillarde' | 'adrenaline' }
   | { type: 'heal'; e: Entity; amount: number; quiet: boolean }
   | { type: 'tenace'; e: Entity }
   | { type: 'riposte'; src: Entity; tgt: Entity };
@@ -45,6 +45,7 @@ export function damage(ctx: CombatCtx, src: Entity, tgt: Entity, base: number, o
   if (tgt.mark && !o.redirect) dmg = Math.round(dmg * 1.3);
   if (src.trait === 'opportun' && !o.raw && (tgt.hp < tgt.maxHp * 0.5 || tgt.rooted || tgt.mark)) dmg = Math.round(dmg * 1.25);
   if (src.trait === 'tirailleur' && !o.raw && manh(src.x, src.y, tgt.x, tgt.y) >= 4) dmg = Math.round(dmg * 1.2);
+  if (src.trait === 'sangfroid' && !o.raw && !src.movedTurn) dmg = Math.round(dmg * 1.25);
   if (src.finisher && !o.raw && tgt.hp < tgt.maxHp * 0.5) dmg = Math.round(dmg * (1 + src.finisher));
   if (tgt.team === 'hero' && !o.raw && ents.some(a => a.alive && a !== tgt && a.team === 'hero' && a.trait === 'rempart' && manh(a.x, a.y, tgt.x, tgt.y) === 1))
     dmg = Math.max(1, Math.round(dmg * 0.85));

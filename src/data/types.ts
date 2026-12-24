@@ -4,10 +4,10 @@
 export type Range2 = [number, number];
 export type SlotId = 'arme' | 'armure' | 'amulette';
 export type Team = 'hero' | 'mob' | 'env';
-export type SpellTarget = 'cell' | 'empty' | 'self' | 'enemy' | 'ally';
+export type SpellTarget = 'cell' | 'empty' | 'self' | 'enemy' | 'ally' | 'dead';
 export type SpellEffect =
   | 'taunt' | 'swap' | 'guard' | 'rage' | 'hot' | 'root' | 'recall' | 'dot' | 'mark'
-  | 'riposte' | 'push' | 'pull' | 'summon' | 'cleanse' | 'energy' | 'farsight';
+  | 'riposte' | 'push' | 'pull' | 'summon' | 'cleanse' | 'energy' | 'farsight' | 'revive';
 
 export interface SpellDef {
   name: string; fx?: string;
@@ -38,6 +38,7 @@ export interface KindDef {
   /** Forme suivante à la mort (Gardien). */ next?: string;
   summon?: string[]; explode?: { r: number; dmg: Range2 };
   leech?: boolean; anchored?: boolean;
+  /** Construction (barricade) : ne joue pas, ne compte ni pour la victoire ni pour la défaite. */ construct?: boolean;
 }
 
 export interface ResDef { n: string; i: string }

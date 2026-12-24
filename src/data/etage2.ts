@@ -1,9 +1,10 @@
 // Étage 2 (Hautefaille) : contenu propre au jeu, absent du prototype d'Ombrebois.
 // Ajouté aux tables générées (KINDS, SPELLS, DUNGEONS) au chargement des données.
+import { DEFAULT_STANCE, RECRUITS, TRAITS } from './companions.generated';
 import { DUNGEONS } from './dungeons.generated';
 import { KINDS } from './kinds.generated';
-import { SPELLS } from './spells.generated';
-import type { DungeonDef, KindDef, SpellDef } from './types';
+import { SPELL_POOL, SPELLS } from './spells.generated';
+import type { DungeonDef, KindDef, RecruitDef, SpellDef, TraitDef } from './types';
 
 /** Sorts des Échappés (monstres du Musée). */
 export const SPELLS_2: Record<string, SpellDef> = {
@@ -52,6 +53,47 @@ export const DUNGEONS_2: Record<string, DungeonDef> = {
   }
 };
 
-Object.assign(SPELLS, SPELLS_2);
+// ------------------------------------------------------------------ compagnons d'Hautefaille
+
+/** Sorts des trois nouvelles classes : Ingénieure, Tireur, Médecin. */
+export const HERO_SPELLS_2: Record<string, SpellDef> = {
+  cle: { name: 'Clé à molette', icon: '🔧', cost: 3, minR: 1, maxR: 1, dmg: [10, 14], perTurn: 2, fx: 'slash', target: 'enemy', desc: 'Un bon coup de clé à molette au contact.' },
+  barricade: { name: 'Barricade', icon: '🧱', cost: 3, minR: 1, maxR: 2, cd: 3, perTurn: 1, effect: 'summon', fx: 'summon', target: 'empty', desc: 'Monte une barricade (30 PV) sur une case libre : elle bloque le passage et la vue, et attire les coups.' },
+  rafisto: { name: 'Rafistolage', icon: '🛠️', cost: 3, minR: 0, maxR: 3, cd: 1, perTurn: 1, shield: [12, 16], heal: [5, 8], fx: 'heal', target: 'ally', desc: 'Répare l\'armure d\'un allié : un bouclier et quelques PV.' },
+  mine: { name: 'Mine artisanale', icon: '⚙️', cost: 4, minR: 2, maxR: 4, cd: 2, perTurn: 1, dmg: [10, 14], area: { t: 'circle', r: 1 }, fx: 'quake', target: 'cell', desc: 'Fait sauter une case et tout ce qui la touche.' },
+  pistol: { name: 'Tir de pistolet', icon: '🔫', cost: 3, minR: 2, maxR: 6, los: true, boost: true, dmg: [9, 12], perTurn: 2, fx: 'arrow', target: 'enemy', desc: 'Un tir précis à distance (ligne de vue requise).' },
+  rafale: { name: 'Rafale', icon: '💥', cost: 4, minR: 1, maxR: 4, los: true, line: true, dmg: [7, 10], area: { t: 'pierce', r: 2 }, perTurn: 1, fx: 'arrow', target: 'cell', desc: 'Arrose une ligne : la case visée et les 2 suivantes.' },
+  grenade: { name: 'Grenade', icon: '🧨', cost: 4, minR: 2, maxR: 5, cd: 2, perTurn: 1, dmg: [9, 13], area: { t: 'circle', r: 1 }, fx: 'quake', target: 'cell', desc: 'Lancée par-dessus les obstacles : touche la case et ses voisines.' },
+  couvert: { name: 'À couvert', icon: '🪨', cost: 2, minR: 0, maxR: 0, cd: 3, perTurn: 1, shield: [10, 14], fx: 'heal', target: 'self', desc: 'Se met à l\'abri : un bouclier jusqu\'à ce qu\'il soit usé.' },
+  seringue: { name: 'Seringue', icon: '💉', cost: 2, minR: 0, maxR: 4, cd: 1, perTurn: 1, heal: [7, 10], effect: 'hot', fx: 'heal', target: 'ally', desc: 'Soigne tout de suite, puis l\'allié récupère 7 PV au début de chacun de ses 3 prochains tours.' },
+  adrena: { name: 'Adrénaline', icon: '⚡', cost: 2, minR: 1, maxR: 3, cd: 3, perTurn: 1, effect: 'energy', fx: 'heal', target: 'ally', desc: 'Un allié gagne +3 ⚡ tout de suite.' },
+  defib: { name: 'Défibrillateur', icon: '❤️‍🩹', cost: 4, minR: 1, maxR: 1, cd: 99, perTurn: 1, effect: 'revive', fx: 'heal', target: 'dead', desc: 'Une fois par combat : relève un allié tombé à côté de vous, avec 30 % de ses PV.' },
+  bistouri: { name: 'Bistouri', icon: '🔪', cost: 3, minR: 1, maxR: 1, dmg: [8, 11], effect: 'dot', dot: [3, 3], perTurn: 2, fx: 'slash', target: 'enemy', desc: 'Une incision nette : la cible saigne 3 PV pendant 3 tours.' }
+};
+export const HERO_KINDS_2: Record<string, KindDef> = {
+  inge: { name: 'Ingénieure', cls: 'Soutien', emoji: '🔧', hp: 82, ini: 8, en: 8, pa: 5, pm: 3, spells: ['cle', 'barricade', 'rafisto', 'mine'], desc: 'Bricole des barricades, répare les armures et piège le terrain.' },
+  tireur: { name: 'Tireur', cls: 'Dégâts', emoji: '🔫', hp: 76, ini: 10, en: 8, pa: 5, pm: 3, spells: ['pistol', 'rafale', 'grenade', 'couvert'], desc: 'Tire de loin, arrose les lignes et lance des grenades. Se met à couvert.' },
+  medecin: { name: 'Médecin', cls: 'Soin', emoji: '💉', hp: 72, ini: 9, en: 8, pa: 5, pm: 3, spells: ['seringue', 'adrena', 'defib', 'bistouri'], desc: 'Soigne dans la durée, redonne de l\'énergie et relève les tombés.' },
+  barricade: { name: 'Barricade', emoji: '🧱', hp: 30, pa: 0, pm: 0, spells: [], anchored: true, construct: true, info: 'Bloque le passage et la vue. Ne joue pas.' }
+};
+export const TRAITS_2: Record<string, TraitDef> = {
+  debrouillarde: { n: 'Débrouillarde', d: '+2 ⚡ à son premier tour de chaque combat.' },
+  sangfroid: { n: 'Sang-froid', d: '+25 % de dégâts s\'il ne s\'est pas déplacé ce tour-ci.' },
+  triage: { n: 'Triage', d: 'Ses soins rendent 30 % de plus aux alliés sous 50 % de PV.' }
+};
+/** Recrues d'Hautefaille (elles remplacent les recrues futuristes prévues pour Néo-Ombre). */
+export const RECRUITS_2: RecruitDef[] = [
+  { rid: 'r_mara', kind: 'inge', name: 'Mara', title: 'Cheffe de chantier', trait: 'debrouillarde', emoji: '🔧', cost: { w_bois: 6, w_herbe: 4 } },
+  { rid: 'r_kowal', kind: 'tireur', name: 'Sergent Kowal', title: 'Agent de sécurité', trait: 'sangfroid', emoji: '🔫', cost: { w_champi: 5, w_eau: 4 } },
+  { rid: 'r_ines', kind: 'medecin', name: 'Docteure Inès', title: 'Urgentiste', trait: 'triage', emoji: '💉', cost: { w_fleur: 6, w_eau: 4 } }
+];
+
+Object.assign(SPELLS, SPELLS_2, HERO_SPELLS_2);
+Object.assign(KINDS, HERO_KINDS_2);
+Object.assign(TRAITS, TRAITS_2);
+Object.assign(SPELL_POOL, { inge: ['guard', 'push', 'swap'], tireur: ['mark', 'hawk', 'riposte'], medecin: ['regen', 'hymn', 'recall'] });
+Object.assign(DEFAULT_STANCE, { inge: 'protecteur', tireur: 'prudent', medecin: 'soutien' });
+RECRUITS[2] = RECRUITS_2;
+
 Object.assign(KINDS, KINDS_2);
 Object.assign(DUNGEONS, DUNGEONS_2);

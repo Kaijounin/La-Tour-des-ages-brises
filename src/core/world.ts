@@ -133,14 +133,18 @@ export function checkWorld(d: WorldData): { level: 'bloquant' | 'conseil'; msg: 
  * sur la première case libre au pied de la maison. On les touche pour les recruter.
  */
 export function placeRecruits(w: World, rids: string[]) {
-  const houses = w.objs.filter(o => o.type === 'house').sort((a, b) => (a.kind ?? '').localeCompare(b.kind ?? ''));
+  // en ville (pas de maisons) : devant le Bureau des recrues, puis l'Alchimiste et l'Armurerie
+  let houses = w.objs.filter(o => o.type === 'house').sort((a, b) => (a.kind ?? '').localeCompare(b.kind ?? ''));
+  if (!houses.length) houses = (['barracks', 'alch', 'smith'] as WorldObjType[]).flatMap(t => w.objs.filter(o => o.type === t));
   let hi = 0;
   for (const rid of rids) while (hi < houses.length && !placeAt(rid, houses[hi++]));
   function placeAt(rid: string, h: WorldObj): boolean {
     // jamais sur un chemin ou un escalier, et sans couper l'accès à quoi que ce soit
-    for (const [x, y] of [[h.x, h.y + 1], [h.x + 1, h.y + 1], [h.x - 1, h.y], [h.x + 2, h.y], [h.x - 1, h.y + 1], [h.x + 2, h.y + 1], [h.x, h.y - 1], [h.x + 1, h.y - 1]] as [number, number][]) {
+    const near: [number, number][] = [[h.x, h.y + 1], [h.x + 1, h.y + 1], [h.x - 1, h.y], [h.x + 2, h.y], [h.x - 1, h.y + 1], [h.x + 2, h.y + 1], [h.x, h.y - 1], [h.x + 1, h.y - 1]];
+    if (h.type !== 'house') near.push([h.x - 1, h.y + 2], [h.x + 2, h.y + 2], [h.x, h.y + 2], [h.x - 2, h.y + 1], [h.x + 3, h.y + 1], [h.x - 2, h.y], [h.x + 3, h.y]);
+    for (const [x, y] of near) {
       const c = cell(w.board, x, y);
-      if (!c || c.t === 'd' || c.t === 's' || !walkable(w.board, x, y) || (x === w.spawn.x && y === w.spawn.y)) continue;
+      if (!c || c.obj != null || c.t === 'd' || c.t === 's' || !walkable(w.board, x, y) || (x === w.spawn.x && y === w.spawn.y)) continue;
       // pas juste sous un lieu : son écriteau et celui de la recrue se chevaucheraient
       if (w.objs.some(q => q.type !== 'node' && q.type !== 'house' && q.type !== 'recruit' && (q.y === y - 1 || q.y === y - 2) && objCells(q).some(([qx]) => Math.abs(qx - x) <= 1))) continue;
       const o: WorldObj = { idx: w.objs.length, type: 'recruit', x, y, rid };
