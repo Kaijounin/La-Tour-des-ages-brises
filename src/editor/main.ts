@@ -1,6 +1,6 @@
 // Éditeur de la carte de l'étage 1 (editeur.html) : terrain, lieux, récoltes et décor vivant.
 // Écrit le même format que src/data/monde1.json ; « Tester dans le jeu » le garde dans ce navigateur (clé tour_map1).
-import { checkWorld, decoCells, decoSolid, type WorldData, type WorldDeco, type WorldObjType } from '../core/world';
+import { checkWorld, decoCells, decoSolid, objCells, objWidth, type WorldData, type WorldDeco, type WorldObjType } from '../core/world';
 import MONDE1 from '../data/monde1.json';
 import { NODES, WRES } from '../data';
 import tsManifest from '../game/ts.generated.json';
@@ -150,7 +150,7 @@ interface Drawn { y: number; box: [number, number, number, number]; paint: () =>
 function standing(): Drawn[] {
   const out: Drawn[] = [], k = K();
   data.objs.forEach((o, i) => {
-    const cx = px(o.x), cy = py(o.y);
+    const cx = px(o.x + (objWidth(o) - 1) / 2), cy = py(o.y);   // grands bâtiments : centrés sur leurs 2 cases
     let paint: () => void, box: [number, number, number, number] = [o.x * CS, o.y * CS, CS, CS];
     if (o.type === 'node') {
       const im = img(`assets/ts/nodes/${o.kind}.png`), s = NODE_SCALE * k;
@@ -262,17 +262,25 @@ function setH(x: number, y: number, h: number) {
   data.height ??= Array.from({ length: data.size }, () => '0'.repeat(data.size));
   const r = data.height[y] ?? '0'.repeat(data.size); data.height[y] = r.slice(0, x) + h + r.slice(x + 1); return true;
 }
-const objAt = (x: number, y: number) => data.objs.findIndex(o => o.x === x && o.y === y);
+const objAt = (x: number, y: number) => data.objs.findIndex(o => objCells(o).some(([a, b]) => a === x && b === y));
+/** Objets qui gênent un objet de largeur w posé en (x, y). */
+const objsUnder = (x: number, y: number, w: number) => data.objs.map((_, i) => i).filter(i => objCells(data.objs[i]).some(([a, b]) => b === y && a >= x && a < x + w));
 function nextNodeId() { let m = -1; for (const o of data.objs) { const k = /^[ne](\d+)$/.exec(o.id ?? ''); if (k) m = Math.max(m, +k[1]); } return 'n' + (m + 1); }
 
 function placeObj(code: string, x: number, y: number) {
   const [type, v] = code.split(':') as [WorldObjType, string?];
   const o: WorldData['objs'][number] = type === 'portal' ? { type, x, y, dg: v } : type === 'house' ? { type, x, y, kind: v } : type === 'rift' ? { type, x, y, fl: 1 } : { type, x, y };
+  const w = objWidth(o);
+  if (x + w > data.size) return;
   if (UNIQUE.has(code)) {   // lieu unique : on le déplace au lieu d'en créer un deuxième
     const j = data.objs.findIndex(q => placeKey(q) === code);
-    if (j >= 0) { const at = objAt(x, y); if (at >= 0 && at !== j) data.objs.splice(at, 1); const jj = data.objs.findIndex(q => placeKey(q) === code); data.objs[jj].x = x; data.objs[jj].y = y; sel = { k: 'obj', i: jj }; return; }
+    if (j >= 0) {
+      const me = data.objs[j];
+      for (const i of objsUnder(x, y, w).filter(i => i !== j).sort((a, b) => b - a)) data.objs.splice(i, 1);
+      me.x = x; me.y = y; sel = { k: 'obj', i: data.objs.indexOf(me) }; return;
+    }
   }
-  const at = objAt(x, y); if (at >= 0) data.objs.splice(at, 1);
+  for (const i of objsUnder(x, y, w).sort((a, b) => b - a)) data.objs.splice(i, 1);
   data.objs.push(o); sel = { k: 'obj', i: data.objs.length - 1 };
 }
 function placeNode(kind: string, x: number, y: number) {
@@ -342,7 +350,10 @@ cv.addEventListener('pointermove', e => {
   } else if (drag?.mode === 'move' && e.buttons && sel) {
     drag.moved = true;
     if (sel.k === 'spawn') data.spawn = [p.cx, p.cy];
-    else if (sel.k === 'obj') { const o = data.objs[sel.i], at = objAt(p.cx, p.cy); if (at < 0 || at === sel.i) { o.x = Math.max(0, Math.min(data.size - 1, p.cx)); o.y = Math.max(0, Math.min(data.size - 1, p.cy)); } }
+    else if (sel.k === 'obj') {   // glisser : la case visée (et la suivante pour un grand bâtiment) doit être libre
+      const o = data.objs[sel.i], w = objWidth(o), nx = Math.max(0, Math.min(data.size - w, p.cx)), ny = Math.max(0, Math.min(data.size - 1, p.cy));
+      const si = sel.i; if (objsUnder(nx, ny, w).every(i => i === si)) { o.x = nx; o.y = ny; }
+    }
     else {
       const d = data.deco[sel.i], dx = p.fx - drag.ox, dy = p.fy - drag.oy;
       if (d.t === 'walk') { if (sel.pt != null) d.pts[sel.pt] = [p.fx, p.fy]; else d.pts = d.pts.map(([x, y]) => [snap(x + dx), snap(y + dy)]); }

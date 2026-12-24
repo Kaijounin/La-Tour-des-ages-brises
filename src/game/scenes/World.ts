@@ -142,7 +142,8 @@ export class WorldScene extends Scene {
     }
     for (const o of this.world.objs) {
       if (this.city && o.type !== 'node') continue;   // la ville dessine ses lieux elle-même (drawCity)
-      const { sx, sy } = toScreen(this.view, o.x, o.y), d = 10 + depthOf(this.view, o.x, o.y) * 10;
+      // grands bâtiments : centrés sur leurs 2 cases
+      const { sx, sy } = toScreen(this.view, o.x + (C.objWidth(o) - 1) / 2, o.y), d = 10 + Math.max(...C.objCells(o).map(([x, y]) => depthOf(this.view, x, y))) * 10;
       const base = this.add.graphics().setDepth(d - 1);
       const col = o.type === 'node' ? NODE_COLOR[o.kind!] : o.type === 'portal' || o.type === 'rift' ? 0x9a6aff : o.type === 'locked' ? 0x5a5a8a : 0xd9b38a;
       base.fillStyle(0x000000, 0.25); base.fillEllipse(sx, sy + 2, 40, 18);

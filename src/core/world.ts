@@ -65,6 +65,12 @@ export const worldData = (): WorldData => customWorld ?? (MONDE1 as unknown as W
 export const customWorldActive = () => customWorld != null;
 
 /** Construit une carte à partir de ses données (graine fixe pour les nuances du sol). */
+/** Grands bâtiments du hameau : ils occupent 2 cases côte à côte (la case du lieu et celle de droite), image centrée sur les deux. */
+export const WIDE_PLACES = new Set(['house', 'barracks', 'alch', 'smith', 'altar', 'dummy']);
+export const objWidth = (o: { type: string }) => (WIDE_PLACES.has(o.type) ? 2 : 1);
+/** Cases occupées par un objet de la carte. */
+export const objCells = (o: { type: string; x: number; y: number }): [number, number][] => Array.from({ length: objWidth(o) }, (_, i) => [o.x + i, o.y]);
+
 export function buildWorld(d: WorldData): World {
   const n = d.size, r = new Rng(424242);
   const grid: Cell[][] = [];
@@ -87,6 +93,8 @@ export function buildWorld(d: WorldData): World {
     if (o.type === 'node') nodeN++;
     c.obj = w.idx; objs.push(w);
   }
+  // seconde case des grands bâtiments : bloquée, et on y touche le bâtiment pour y aller
+  for (const o of objs) for (const [x, y] of objCells(o).slice(1)) { const c = cell(board, x, y); if (c && c.obj == null) { c.block = true; c.bo = o.idx; } }
   // décors solides (barrières…) : leurs cases ne se traversent pas
   for (const it of d.deco ?? []) if (decoSolid(it)) for (const [x, y] of decoCells(it, n)) grid[y][x].block = true;
   return { board, objs, spawn: { x: d.spawn[0], y: d.spawn[1] } };
@@ -106,7 +114,12 @@ export function checkWorld(d: WorldData): { level: 'bloquant' | 'conseil'; msg: 
     if (n === 0) bad(`Il manque ${name}.`); else if (n > 1) tip(`${name[0].toUpperCase() + name.slice(1)} est placé ${n} fois : seul le premier compte vraiment.`);
   }
   const seen = new Set<string>();
-  for (const o of d.objs) { const k = o.x + ',' + o.y; if (seen.has(k)) bad(`Deux objets sur la même case (${k}).`); seen.add(k); }
+  for (const o of d.objs) for (const [x, y] of objCells(o)) {
+    const k = x + ',' + y;
+    if (x >= d.size) bad(`${o.type === 'house' ? 'Maison' : 'Lieu'} en ${o.x},${o.y} : sa deuxième case sort de la carte.`);
+    else if (seen.has(k)) bad(`Deux objets sur la même case (${k}) : les grands bâtiments prennent aussi la case à leur droite.`);
+    seen.add(k);
+  }
   if (sp && walkable(w.board, d.spawn[0], d.spawn[1]))
     for (const o of w.objs) if (!approach(w, w.spawn.x, w.spawn.y, o)) (o.type === 'house' ? tip : bad)(`${o.type === 'node' ? 'Récolte' : o.type === 'house' ? 'Maison' : 'Lieu'} en ${o.x},${o.y} : impossible d'y accéder depuis le départ.`);
   for (let y = 0; y < d.size; y++) for (let x = 0; x < d.size; x++)
