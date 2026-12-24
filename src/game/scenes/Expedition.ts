@@ -1,6 +1,7 @@
 // Scène principale : une expédition complète dans un donjon.
 // Le moteur (src/core) calcule tout et émet des événements ; la scène les rejoue un à un,
 // puis affiche l'écran de la phase en cours (niveau, portes, feu de camp, événement, forge…).
+import { drawArena } from '../arenaArt';
 import { TileLayer } from '../tiles';
 import { PROJ_SHEETS, SPELL_FX, spriteOf, TS, UNITS } from '../sprites';
 import { kindOf, setAmbiance } from '../ambiance';
@@ -322,7 +323,7 @@ export class ExpeditionScene extends Scene {
     const sk = spriteOf(e.kind);
     if (sk && this.textures.exists(`u_${sk}`)) {
       d.sk = sk; d.spr = this.add.sprite(0, 0, `u_${sk}`, 0).setOrigin(0.5, 1);
-      if (sk.startsWith('ts_')) d.spr.play({ key: `a_${sk}_idle`, startFrame: e.id % 4 });
+      if (sk.startsWith('ts_')) { const id = TS[sk.slice(3)]?.anims.idle; d.spr.play({ key: `a_${sk}_idle`, startFrame: id ? e.id % (id[1] - id[0] + 1) : 0 }); }
       else if (UNITS[sk].mode === 'idle') d.spr.play({ key: `a_${sk}`, startFrame: e.id % UNITS[sk].n });
       d.emoji.setVisible(false);
     }
@@ -638,7 +639,9 @@ export class ExpeditionScene extends Scene {
   private layout() {
     const a = this.playArea(), n = this.view.n;
     this.lastBot = a.bot;
-    const fitW = (a.W - 16) / (n * TW), fitH = (a.H - a.top - a.bot - 30) / (n * TH);
+    // arène du Musée : le mur du fond (2 cases au-dessus du plateau) doit aussi tenir à l'écran
+    const wall = PROJ === 'top' && this.battle?.board.arena ? 1.7 : 0;
+    const fitW = (a.W - 16) / (n * TW), fitH = (a.H - a.top - a.bot - 30) / ((n + wall) * TH);
     // en portrait, le plateau (deux fois plus large que haut) serait minuscule s'il tenait en largeur :
     // on le grossit et la caméra suit le personnage actif (glisser pour regarder ailleurs, « Ajuster » pour tout voir)
     // vue de dessus : le plateau carré tient en entier (12 cases ≈ la largeur d'un téléphone)
@@ -646,7 +649,7 @@ export class ExpeditionScene extends Scene {
     const fit = top ? Math.min(fitW, fitH) : this.portrait ? Math.min(fitH, fitW * 1.9) : Math.min(fitW, fitH);
     const floor = top ? 0.3 : this.coarse ? 0.72 : 0.5;
     if (!this.userZoom) this.view.z = Math.floor(Math.max(top ? 0.3 : 0.45, Math.min(top ? 1.2 : 1.5, Math.max(fit, floor))) * 100) / 100;
-    this.view.ox = a.cx; this.view.oy = a.cy + (top ? 0 : 10 * this.view.z);
+    this.view.ox = a.cx; this.view.oy = a.cy + (top ? (wall * TH * this.view.z) / 2 : 10 * this.view.z);
     this.drawGround();
     // le plateau tient maintenant à l'écran : la caméra revient au centre ; sinon elle reste sur le héros actif
     if (this.boardFits()) { this.camFollow = null; this.camGoal = { x: 0, y: 0 }; }
@@ -1271,6 +1274,7 @@ export class ExpeditionScene extends Scene {
     if (!b) return;
     const marsh = this.exp.dungeon === 'marais', th = DUNGEONS[this.exp.dungeon].theme;
     // sol en tuiles pixel art (si les images sont chargées), sinon le dessin d'origine
+    if ((this.tileImgs = drawArena(this, this.view, b, this.tilesL))) return;
     this.tileImgs = this.tilesL.draw(this.view, b.grid, th, { marsh, deco: true });
     if (this.tileImgs) return;
     drawSkirt(g, this.view, b.cols, th, (x, y) => !!C.cell(b, x, y) && C.cell(b, x, y)!.t !== 'v');

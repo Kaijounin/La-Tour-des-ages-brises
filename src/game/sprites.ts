@@ -42,7 +42,7 @@ export const spriteOf = (kind: string): string | undefined => (PROJ === 'top' &&
 /** Ville d'Hautefaille (étage 2, images privées LimeZu) : sol (cases de 64 px), bâtiments et décors, tailles en pixels. */
 export interface CityArt { ground: string[]; buildings: Record<string, { w: number; h: number }>; props: Record<string, { w: number; h: number }> }
 export const CITY: CityArt = { ground: [], buildings: {}, props: {} };
-interface PrivateManifest { city?: CityArt; units?: Record<string, TsSheet>; kinds?: Record<string, string>; projectiles?: Record<string, ProjSheet>; spellFx?: Record<string, SpellFx>; deco?: Record<string, DecoSheet>; buildings?: Record<string, { w: number; h: number }>; places?: Record<string, string>; avatars?: Record<string, { w: number; h: number }> }
+interface PrivateManifest { arena?: { floors: Record<string, number>; walls: Record<string, number>; props: Record<string, { w: number; h: number }> }; city?: CityArt; units?: Record<string, TsSheet>; kinds?: Record<string, string>; projectiles?: Record<string, ProjSheet>; spellFx?: Record<string, SpellFx>; deco?: Record<string, DecoSheet>; buildings?: Record<string, { w: number; h: number }>; places?: Record<string, string>; avatars?: Record<string, { w: number; h: number }> }
 let privateManifest: PrivateManifest | null = null;
 /** Portrait d'un monstre pour l'encyclopédie (images privées), ou null : on garde alors son émoji. */
 export function avatarOf(kind: string): string | null {
@@ -72,6 +72,11 @@ export function preloadSprites(scene: Scene) {
     for (const [k, p] of Object.entries(data.projectiles ?? {})) { PROJ_SHEETS[k] = p; scene.load.spritesheet(`p_${k}`, `assets/private/proj/${k}.png`, { frameWidth: p.w, frameHeight: p.h }); }
     Object.assign(SPELL_FX, data.spellFx ?? {});
     for (const [k, d] of Object.entries(data.deco ?? {})) { DECO[k] = d; scene.load.spritesheet(`d_${k}`, `assets/private/deco/${k}.png`, { frameWidth: d.w, frameHeight: d.h }); }
+    if (data.arena) {
+      for (const k of Object.keys(data.arena.floors)) scene.load.image(`ar_f_${k}`, `assets/private/arena/f_${k}.png`);
+      for (const k of Object.keys(data.arena.walls)) scene.load.image(`ar_w_${k}`, `assets/private/arena/w_${k}.png`);
+      for (const k of Object.keys(data.arena.props)) scene.load.image(`ar_p_${k}`, `assets/private/arena/p_${k}.png`);
+    }
     if (data.city) {
       Object.assign(CITY, data.city);
       scene.load.spritesheet('city_ground', 'assets/private/city/ground.png', { frameWidth: 64, frameHeight: 64 });

@@ -8,6 +8,8 @@ Le résultat va dans le dossier OUT (votre copie du dépôt privé) :
 Usage : python3 tools/assets/build_private.py "<dossier Tiny Swords (Free Pack)>" "<dossier du dépôt privé>" ["<dossier Enemy Pack>"] ["<dossier Modern_Exteriors_32x32>"]
 Le 3e dossier (facultatif) est le « Tiny Swords Enemy Pack » (payant) : monstres du Marais et de la Faille.
 Le 4e (facultatif) est « Modern Exteriors » de LimeZu (payant) : la ville d'Hautefaille (voir build_city.py).
+Les 5e et 6e (facultatifs, ensemble) : « Modern Interiors » de LimeZu (payant, dossier 1_Interiors/32x32) et
+Gothicvania/Characters de la Legacy Collection d'ansimuz (CC0) : arènes et monstres du Musée (voir build_floor2.py).
 """
 import json, os, sys
 from PIL import Image
@@ -15,6 +17,8 @@ from PIL import Image
 SRC, OUT = sys.argv[1], sys.argv[2]
 ENEMY = sys.argv[3] if len(sys.argv) > 3 else None
 LIMEZU = sys.argv[4] if len(sys.argv) > 4 else None   # dossier Modern_Exteriors_32x32 (ville d'Hautefaille)
+INTERIORS = sys.argv[5] if len(sys.argv) > 5 else None  # dossier 1_Interiors/32x32 de Modern Interiors (arènes du Musée)
+GOTHIC = sys.argv[6] if len(sys.argv) > 6 else None     # dossier Gothicvania/Characters de la Legacy Collection (Échappés)
 DEST = os.path.join(OUT, 'public', 'assets', 'private')
 
 def strip(path, size):
@@ -193,5 +197,11 @@ if LIMEZU:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from build_city import build as build_city
     city = build_city(LIMEZU, DEST)
-json.dump({'units': units, 'kinds': kinds, 'deco': deco, 'projectiles': projectiles, 'spellFx': spell_fx, 'buildings': buildings, 'places': places, 'avatars': avatars, 'credit': 'Tiny Swords (Pixel Frog) — version actuelle' + (' + Enemy Pack' if ENEMY else '') + (' + Modern Exteriors (LimeZu)' if LIMEZU else ''), **({'city': city} if city else {})}, open(os.path.join(DEST, 'manifest.json'), 'w'), indent=1)
+arena = None
+if INTERIORS and GOTHIC:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from build_floor2 import build_arena, build_gothic
+    gu, gk, ga = build_gothic(GOTHIC, DEST); units.update(gu); kinds.update(gk); avatars.update(ga)
+    arena = build_arena(INTERIORS, DEST)
+json.dump({'units': units, 'kinds': kinds, 'deco': deco, 'projectiles': projectiles, 'spellFx': spell_fx, 'buildings': buildings, 'places': places, 'avatars': avatars, 'credit': 'Tiny Swords (Pixel Frog) — version actuelle' + (' + Enemy Pack' if ENEMY else '') + (' + Modern Exteriors (LimeZu)' if LIMEZU else '') + (' + Modern Interiors (LimeZu) + Gothicvania (ansimuz)' if arena else ''), **({'city': city} if city else {}), **({'arena': arena} if arena else {})}, open(os.path.join(DEST, 'manifest.json'), 'w'), indent=1)
 print('ok :', len(units), 'personnages ->', DEST)

@@ -61,4 +61,5 @@ export interface Board {
   cols: number; rows: number;
   grid: Cell[][];
   ents: Entity[];
+  /** Arène à plan fixe (voir data/arenas.ts), dessinée avec ses propres images. */ arena?: string;
 }

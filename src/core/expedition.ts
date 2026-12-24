@@ -130,7 +130,7 @@ export class Expedition extends Forge {
   private nextStep() {
     if (this.party.some(h => h.pend > 0)) { this.phase = 'levelup'; return; }
     if (this.wave >= this.rooms && !this.endless) { this.phase = 'won'; this.victory = true; return; }
-    this.doors = makeDoors(this.rng, this.wave + 1, this.flags.revealNext);
+    this.doors = makeDoors(this.rng, this.wave + 1, this.flags.revealNext, !!DUNGEONS[this.dungeon].short && !this.endless);
     this.flags.revealNext = false;
     this.phase = 'doors';
   }

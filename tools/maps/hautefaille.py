@@ -27,7 +27,7 @@ def prop(k, x, y, cells=None): props.append({'k': k, 'x': x, 'y': y, **({'cells'
 bld('immeuble2', 2, 1, 4, 7); bld('immeuble', 7, 1, 4, 7)
 bld('caserne', 0, 9, 8, 8); obj('barracks', 4, 16)
 bld('poste', 8, 10, 4, 7); obj('pigeon', 10, 16)
-bld('musee', 14, 0, 13, 17); obj('locked', 20, 16, icon='🏛️', n="Musée d'Histoire", dg='musee')
+bld('musee', 14, 0, 13, 17); obj('portal', 20, 16, dg='musee')
 bld('immeuble', 33, 0, 4, 7)
 bld('ombretech', 31, 8, 10, 9); obj('locked', 36, 16, icon='🏢', n='Tour Ombretech', dg='ombretech')
 # --- milieu : rue du Musée

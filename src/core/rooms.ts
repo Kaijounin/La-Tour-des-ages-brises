@@ -16,10 +16,22 @@ export function pickRoomType(rng: Rng): RoomType {
 /**
  * Portes proposées pour la salle `next` : une seule porte de boss toutes les 5 salles,
  * sinon 2 ou 3 portes de types différents, dont au moins un combat ou une élite.
+ * Donjon court (`short`) : au contraire, au moins une porte sans combat (évènement, feu de camp ou forge).
  */
-export function makeDoors(rng: Rng, next: number, reveal: boolean): Door[] {
+export function makeDoors(rng: Rng, next: number, reveal: boolean, short = false): Door[] {
   let doors: Door[];
   if (next % 5 === 0) doors = [{ type: 'boss', hint: ROOMS.boss.hints[0], reveal }];
+  else if (short) {
+    const n = rng.next() < 0.3 ? 2 : 3;
+    doors = [{ type: 'event', hint: rng.choice(ROOMS.event.hints), reveal }];
+    while (doors.length < n) {
+      let t = pickRoomType(rng), tries = 0;
+      while (doors.some(d => d.type === t) && tries++ < 6) t = pickRoomType(rng);
+      if (doors.some(d => d.type === t)) break;
+      doors.push({ type: t, hint: rng.choice(ROOMS[t].hints), reveal });
+    }
+    doors = rng.shuffle(doors);
+  }
   else {
     const n = rng.next() < 0.3 ? 2 : 3;
     doors = [];

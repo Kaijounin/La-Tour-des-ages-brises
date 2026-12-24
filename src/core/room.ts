@@ -1,6 +1,6 @@
 // Génération d'une salle de donjon : carte, placement de l'équipe, monstres et ordre de jeu.
 // Même enchaînement de tirages que le prototype (genMap puis startWave).
-import { KINDS } from '../data';
+import { ARENAS, DUNGEONS, KINDS } from '../data';
 import { makeEntity, type EntityFactory } from './entity';
 import { bfs, cell, DIRS, free, manh, walkable } from './grid';
 import type { Rng } from './rng';
@@ -55,6 +55,34 @@ export function genMap(rng: Rng, dungeon: string, n = ROOM_SIZE): Cell[][] {
   return b.grid;
 }
 
+/** Arène de la salle `w` d'un donjon à plans fixes : la première, celle du boss, sinon une au hasard. */
+export function arenaFor(rng: Rng, dungeon: string, w: number, rooms: number): string | null {
+  const a = DUNGEONS[dungeon]?.arenas;
+  if (!a) return null;
+  if (w === 1) return a.first;
+  if (w % 5 === 0 || w === rooms) return a.boss;
+  return rng.choice(a.rest);
+}
+
+/** Carte d'une arène à plan fixe : sol nu, objets qui bloquent le passage (et la vue pour « r »). */
+export function arenaMap(rng: Rng, id: string, n = ROOM_SIZE): Cell[][] {
+  const A = ARENAS[id], grid: Cell[][] = [];
+  for (let y = 0; y < n; y++) { const row: Cell[] = []; for (let x = 0; x < n; x++) row.push({ t: 'g', v: rng.next() }); grid.push(row); }
+  for (const p of A.props) for (let i = 0; i < (p.w ?? 1); i++) { const c = grid[p.y]?.[p.x + i]; if (c) c.t = p.t; }
+  return grid;
+}
+
+/** Monstres d'une salle du Musée : ceux qui hantent l'arène, plus nombreux de salle en salle ; le Dragon en salle 5. */
+function arenaComp(rng: Rng, dungeon: string, arena: string, w: number, rooms: number, endless?: boolean): string[] {
+  const A = ARENAS[arena];
+  if (arena === DUNGEONS[dungeon].arenas!.boss) {
+    const extra = endless && w > rooms ? 2 + Math.min(3, (w / 5) | 0) : 2;
+    return ['m_dragon', ...Array.from({ length: extra }, () => rng.choice(A.mobs))];
+  }
+  const n = Math.min(7, 2 + Math.floor(w * 0.6));
+  return Array.from({ length: n }, () => rng.choice(A.mobs));
+}
+
 /** Monstres de la salle `w` (boss en salle 5 et en dernière salle). */
 export function waveComp(rng: Rng, dungeon: string, w: number, rooms = 10, endless = false): string[] {
   if (dungeon === 'marais') {
@@ -96,8 +124,10 @@ export function byInitiative(list: Entity[]): Entity[] {
 export function createRoom(o: RoomOptions): { board: Board; order: Entity[] } {
   const { rng, factory, dungeon, wave, party } = o;
   if (dungeon === 'tuto') return createTutoRoom(o);
-  const rooms = o.rooms ?? 10, n = ROOM_SIZE;
-  const board: Board = { cols: n, rows: n, grid: genMap(rng, dungeon, n), ents: [] };
+  const rooms = o.rooms ?? 10, n = ROOM_SIZE, D = DUNGEONS[dungeon], arena = arenaFor(rng, dungeon, wave, rooms);
+  const board: Board = { cols: n, rows: n, grid: arena ? arenaMap(rng, arena, n) : genMap(rng, dungeon, n), ents: [] };
+  if (arena) board.arena = arena;
+  const lvl = wave + (D?.lvl ?? 0) + (o.levelBonus || 0);
   const walkCells = (f: (x: number, y: number) => boolean) => {
     const out: { x: number; y: number }[] = [];
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (free(board, x, y) && f(x, y)) out.push({ x, y });
@@ -112,9 +142,10 @@ export function createRoom(o: RoomOptions): { board: Board; order: Entity[] } {
     board.ents.push(h);
   }
   const spots = rng.shuffle(walkCells((x, y) => x >= n - 4 && board.grid[y][x].t !== 'p'));
-  let comp = dungeon === 'gardien' ? ['w_golem', 'bouf', 'arch'] : waveComp(rng, dungeon, wave, rooms, o.endless);
+  const compOf = () => arena ? arenaComp(rng, dungeon, arena, wave, rooms, o.endless) : waveComp(rng, dungeon, wave, rooms, o.endless);
+  let comp = dungeon === 'gardien' ? ['w_golem', 'bouf', 'arch'] : compOf();
   if (party.length > 1 && dungeon !== 'gardien') {
-    const extra = waveComp(rng, dungeon, wave, rooms, o.endless).filter(k => !KINDS[k].boss);
+    const extra = compOf().filter(k => !KINDS[k].boss);
     comp = comp.concat(extra.slice(0, Math.ceil(extra.length * (party.length >= 3 ? 0.8 : 0.45)))).slice(0, 10);
   }
   // l'Hydre : 3 têtes côte à côte, ancrées
@@ -138,7 +169,7 @@ export function createRoom(o: RoomOptions): { board: Board; order: Entity[] } {
   comp.forEach((k, i) => {
     const s = sp2[i];
     if (!s) return;
-    const m = makeEntity(factory, k, s.x, s.y, 'mob', wave + (o.levelBonus || 0));
+    const m = makeEntity(factory, k, s.x, s.y, 'mob', lvl);
     if ((o.hpMul || 1) > 1) m.hp = m.maxHp = Math.round(m.maxHp * o.hpMul!);
     if (KINDS[k].next) m.hp = m.maxHp = Math.round(KINDS[k].hp * scale);
     board.ents.push(m);

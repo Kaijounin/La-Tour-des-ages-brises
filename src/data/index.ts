@@ -11,3 +11,5 @@ export * from './rules.generated';
 export * from './progression';
 export * from './modtext';
 export * from './events';
+export * from './arenas';
+export * from './etage2';

@@ -192,11 +192,9 @@
    "y": 16
   },
   {
-   "type": "locked",
+   "type": "portal",
    "x": 20,
    "y": 16,
-   "icon": "🏛️",
-   "n": "Musée d'Histoire",
    "dg": "musee"
   },
   {

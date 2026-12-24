@@ -50,6 +50,10 @@ export interface DungeonTheme { gH: number; gS: number; gL: number; bg: string[]
 export interface DungeonDef {
   name: string; icon: string; stars: number; rooms?: number; hidden?: boolean;
   res: string[]; desc: string; rule: string; mobs: string[]; boss: string; theme: DungeonTheme;
+  /** Donjon court : la salle 1 est un combat, les salles du milieu proposent toujours au moins une salle sans combat, la dernière est le boss. */ short?: boolean;
+  /** Niveau de départ des monstres (s'ajoute au numéro de salle). */ lvl?: number;
+  /** Étage du donjon (1 par défaut). */ floor?: number;
+  /** Arènes à plan fixe (voir arenas.ts) : première salle, salle du boss, et les autres tirées au hasard. */ arenas?: { first: string; boss: string; rest: string[] };
 }
 export interface RoomDef { n: string; i: string; w: number; hints: string[] }
 

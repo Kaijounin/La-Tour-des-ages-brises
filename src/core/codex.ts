@@ -20,7 +20,8 @@ export interface Codex {
 export const BESTIARY: { id: string; name: string; icon: string; kinds: string[] }[] = [
   { id: 'foret', name: "Forêt d'Ombrebois", icon: '🌲', kinds: ['bouf', 'arch', 'gnome', 'sham', 'spider', 'golem', 'golem2'] },
   { id: 'marais', name: 'Marais Putride', icon: '🐸', kinds: ['toad', 'leech', 'tadpole', 'shark', 'gnoll', 'witch', 'toadking', 'turtle'] },
-  { id: 'gardien', name: 'Antre du Gardien', icon: '🌀', kinds: ['w_golem', 'w_toad', 'w_turtle'] }
+  { id: 'gardien', name: 'Antre du Gardien', icon: '🌀', kinds: ['w_golem', 'w_toad', 'w_turtle'] },
+  { id: 'musee', name: "Musée d'Histoire", icon: '🏛️', kinds: ['m_chevalier', 'm_corbeau', 'm_spectre', 'm_faucheur', 'm_oeil', 'm_molosse', 'm_garou', 'm_dragon'] }
 ];
 
 /** Prix d'un tirage à l'autel, et nombre de passifs proposés. */
