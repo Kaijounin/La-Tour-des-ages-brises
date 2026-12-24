@@ -25,12 +25,15 @@ redistribuée. Elle ne va donc pas dans ce dépôt public : elle vit dans un dé
 - Le dossier `public/assets/private/` est ignoré par git : impossible de le publier par erreur ici.
 
 ## Ajouter des personnages
-`python3 tools/assets/build_private.py "<dossier Tiny Swords (Free Pack)>" "<copie du dépôt privé>" "<dossier Enemy Pack>" "<dossier Modern_Exteriors_32x32>"`
+`python3 tools/assets/build_private.py "<dossier Tiny Swords (Free Pack)>" "<copie du dépôt privé>" "<dossier Enemy Pack>" "<dossier Modern_Exteriors_32x32>" "<dossier 1_Interiors/32x32>" "<dossier Gothicvania/Characters>"`
 
 Le 4e dossier est **Modern Exteriors** de LimeZu (acheté) : la ville d'Hautefaille de l'étage 2
 (bâtiments, décors, sol), écrits dans `city/` et la rubrique `city` du manifeste. Licence : pas de
 redistribution, crédit obligatoire (fait dans l'écran Crédits). Pour ne refaire que la ville :
 `python3 tools/assets/build_city.py "<dossier Modern_Exteriors_32x32>" "<copie du dépôt privé>"`.
+Les 5e et 6e dossiers vont ensemble : **Modern Interiors** de LimeZu (acheté, même licence) pour les
+salles du Musée d'Histoire (`arena/`, rubrique `arena`), et les personnages **Gothicvania** de la Legacy
+Collection d'ansimuz (CC0) pour les Échappés (`units/`). Les plans des salles sont dans `src/data/arenas.ts`.
 Le plan de la ville est dans `src/data/monde2.json`, produit par `python3 tools/maps/hautefaille.py`.
 
 Le 3e dossier est le **Tiny Swords Enemy Pack** (acheté) : golems, troll, poissons-bombes, moustiques,
