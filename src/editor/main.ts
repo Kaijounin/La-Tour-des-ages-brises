@@ -253,7 +253,7 @@ function draw() {
     ctx.strokeStyle = on ? '#ffd27a' : '#ffffff70'; ctx.lineWidth = on ? 2.5 : 1.5; ctx.setLineDash([6, 4]); ctx.beginPath();
     d.pts.forEach(([x, y], j) => { const X = px(x), Y = py(y) + FOOT.unit * K(); if (j) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); });
     ctx.stroke(); ctx.setLineDash([]);
-    d.pts.forEach(([x, y], j) => { const X = px(x), Y = py(y) + FOOT.unit * K(); ctx.fillStyle = on ? '#ffd27a' : '#ffffffa0'; ctx.beginPath(); ctx.arc(X, Y, on ? 6 : 4, 0, 7); ctx.fill(); if (on) { ctx.fillStyle = '#000'; ctx.font = 'bold 9px system-ui'; ctx.fillText(String(j + 1), X - 3, Y + 3); } });
+    d.pts.forEach(([x, y], j) => { const X = px(x), Y = py(y) + FOOT.unit * K(); ctx.fillStyle = on ? '#ffd27a' : '#ffffffa0'; ctx.beginPath(); ctx.arc(X, Y, on ? 9 : 6, 0, 7); ctx.fill(); ctx.strokeStyle = '#000a'; ctx.lineWidth = 1.5; ctx.stroke(); if (on) { ctx.fillStyle = '#000'; ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center'; ctx.fillText(String(j + 1), X, Y + 4); ctx.textAlign = 'start'; } });
   });
   // départ du héros
   const [sx, sy] = data.spawn; emoji('🚩', px(sx), py(sy));
@@ -317,7 +317,10 @@ const snap = (v: number) => Math.round(v * 20) / 20;
 /** Élément sous le pointeur (décor d'abord, du plus en avant au plus au fond), sinon objet de la case. */
 function pick(mx: number, my: number, cx: number, cy: number): Sel {
   // points d'un trajet choisi
-  if (sel?.k === 'deco') { const d = data.deco[sel.i]; if (d?.t === 'walk') { const j = d.pts.findIndex(([x, y]) => Math.hypot(px(x) - mx, py(y) + FOOT.unit * K() - my) < 9); if (j >= 0) return { k: 'deco', i: sel.i, pt: j }; } }
+  // points des trajets (celui choisi d'abord, puis tous les autres) : grosse zone de prise, au doigt aussi
+  const R = matchMedia('(pointer: coarse)').matches ? 24 : 15;
+  const walks = data.deco.map((_, i) => i).filter(i => data.deco[i].t === 'walk').sort((a, b) => (sel?.k === 'deco' && sel.i === b ? 1 : 0) - (sel?.k === 'deco' && sel.i === a ? 1 : 0));
+  for (const i of walks) { const d = data.deco[i] as Extract<WorldDeco, { t: 'walk' }>; const j = d.pts.findIndex(([x, y]) => Math.hypot(px(x) - mx, py(y) + FOOT.unit * K() - my) < R); if (j >= 0) return { k: 'deco', i, pt: j }; }
   const items = standing().reverse();
   for (const it of items) if (it.sel?.k === 'deco') { const [x, y, w, h] = it.box; if (mx >= x && mx <= x + w && my >= y && my <= y + h) return it.sel; }
   if (data.spawn[0] === cx && data.spawn[1] === cy) return { k: 'spawn' };
@@ -441,7 +444,7 @@ function decoPalette() {
   return `<input id="dSearch" class="dsearch" placeholder="🔎 Chercher (feu, rocher, rouge…)" value="${decoQuery.replace(/"/g, '&quot;')}">
     ${q ? `<p class="muted">${shown.length} résultat${shown.length > 1 ? 's' : ''}</p>` : `<div class="tabs">${CATS.filter(c => items.some(i => i.cat === c)).map(c => `<button data-dcat="${c}" class="${c === decoCat ? 'on' : ''}">${c}</button>`).join('')}</div>
     ${subs.length > 1 ? `<div class="tabs sub"><button data-dsub="" class="${decoSub ? '' : 'on'}">Tout</button>${subs.map(s => `<button data-dsub="${s}" class="${s === decoSub ? 'on' : ''}">${s}</button>`).join('')}</div>` : ''}`}
-    ${decoCat === 'Personnages' || q ? `<label class="muted" style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="dWalk" ${walkMode ? 'checked' : ''}> 🚶 Qui se promène (touchez la carte point par point, Entrée pour finir)</label>` : ''}
+    ${decoCat === 'Personnages' || q ? `<label class="muted" style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="dWalk" ${walkMode ? 'checked' : ''}> 🚶 Qui se promène (touchez la carte point par point, puis « ✔ Terminer le trajet »)</label>` : ''}
     <div class="grid">${shown.map(c => btn(c.n, code(c), icon(c))).join('') || '<p class="muted">Rien ici.</p>'}</div>`;
 }
 function buildTools() {
@@ -488,7 +491,7 @@ function help() {
     : tool === 'spawn' ? 'Touchez la case où le héros arrive.'
     : tool.startsWith('t:h') ? 'Maintenez et glissez pour monter ou descendre le terrain. N\'oubliez pas un escalier pour accéder au plateau.'
     : tool.startsWith('t:') ? 'Maintenez et glissez pour peindre. Clic droit : effacer.'
-    : tool.startsWith('w:') ? (walkDraft == null ? 'Touchez le point de départ du trajet.' : `Trajet : ${(data.deco[walkDraft] as Extract<WorldDeco, { t: 'walk' }>).pts.length} point(s). Touchez le suivant, Entrée pour finir.`)
+    : tool.startsWith('w:') ? (walkDraft == null ? 'Touchez le point de départ du trajet.' : `Trajet : ${(data.deco[walkDraft] as Extract<WorldDeco, { t: 'walk' }>).pts.length} point(s). Touchez le suivant ; pour finir : « ✔ Terminer le trajet » (à droite) ou Entrée.`)
     : 'Touchez la carte pour poser. Avec ✋ vous pourrez le déplacer et le régler.';
 }
 
@@ -518,7 +521,10 @@ function refreshProps() {
     if (d.t === 'walk') {
       h += `<label>Vitesse : <b id="pSpv">${d.speed.toFixed(1)}</b> case/s</label><input id="pSp" type="range" min="0.3" max="3" step="0.1" value="${d.speed}">`;
       h += `<label>Pause à chaque bout : <b id="pPv">${(d.pause / 1000).toFixed(1)}</b> s</label><input id="pP" type="range" min="0" max="6000" step="100" value="${d.pause}">`;
-      h += `<p class="muted">${d.pts.length} point(s). Glissez un point pour le déplacer, ou le personnage pour tout déplacer. Suppr sur un point : l'enlever.</p><div class="row"><button id="pAdd">➕ Ajouter des points</button></div>`;
+      const drafting = walkDraft === sel.i;
+      h += `<p class="muted">${drafting ? 'Touchez la carte pour ajouter les points suivants, puis « Terminer ».' : 'Glissez un point jaune pour le déplacer, ou le personnage pour tout déplacer.'}</p>
+        <div class="row">${drafting ? '<button id="pDone" class="main">✔ Terminer le trajet</button>' : '<button id="pAdd">➕ Ajouter des points</button>'}</div>
+        <div class="pts">${d.pts.map(([x, y], j) => `<span class="pt">${j + 1} · ${x.toFixed(1)}, ${y.toFixed(1)} ${d.pts.length > 1 ? `<button data-delpt="${j}" title="Enlever ce point">✕</button>` : ''}</span>`).join('')}</div>`;
     }
   }
   h += `<div class="row"><button id="pDel">🗑️ Supprimer</button>${sel.k === 'deco' ? '<button id="pDup">⧉ Dupliquer</button>' : ''}</div>`;
@@ -540,6 +546,8 @@ function refreshProps() {
     const flip = document.getElementById('pFlip') as HTMLInputElement | null;
     if (flip && d.t === 'unit') flip.onchange = () => { snapshot(); d.flip = flip.checked; commit(); };
     const add = document.getElementById('pAdd'); if (add && d.t === 'walk') add.onclick = () => { tool = 'w:' + d.k; walkDraft = S.i; setTool(tool); walkDraft = S.i; help(); };
+    const done = document.getElementById('pDone'); if (done && d.t === 'walk') done.onclick = () => { walkDraft = null; setTool('select'); sel = { k: 'deco', i: S.i }; commit(); };
+    if (d.t === 'walk') $('props').querySelectorAll<HTMLButtonElement>('[data-delpt]').forEach(b => b.onclick = () => { snapshot(); d.pts.splice(+b.dataset.delpt!, 1); commit(); });
     const dup = document.getElementById('pDup');
     if (dup) dup.onclick = () => { snapshot(); const c = structuredClone(d); if (c.t === 'walk') c.pts = c.pts.map(([x, y]) => [x + 0.5, y + 0.5]); else { c.x += 0.5; c.y += 0.5; } data.deco.push(c); sel = { k: 'deco', i: data.deco.length - 1 }; commit(); };
   }
