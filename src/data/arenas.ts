@@ -14,6 +14,8 @@ export interface ArenaDef {
   props: ArenaProp[];
   mobs: string[];
   mood?: 'night' | 'ember';
+  /** Salle étroite : seules ces rangées existent (les autres sont du vide). */ band?: [number, number];
+  /** Case où se tient le boss au début du combat (au milieu de la salle). */ bossAt?: [number, number];
 }
 
 const posts = (y: number, xs: number[]): ArenaProp[] => xs.map(x => ({ k: 'poteau', x, y, t: 'w' as const }));
@@ -79,8 +81,17 @@ export const ARENAS: Record<string, ArenaDef> = {
     ],
     mobs: ['m_garou', 'm_faucheur', 'm_molosse', 'm_spectre']
   },
+  couloir: {
+    id: 'couloir', name: 'Le Couloir des Bustes', floor: 'hall', wall: 'galerie', band: [4, 7], rug: { f: 'tapis', x0: 0, y0: 5, x1: 12, y1: 7 },
+    art: [{ k: 'tableau2', x: 1, b: 100 }, { k: 'tableau4', x: 3, b: 104 }, { k: 'tableau1', x: 5.5, b: 100 }, { k: 'tableau3', x: 8, b: 104 }, { k: 'tableau6', x: 10.5, b: 100 }],
+    props: [
+      { k: 'statuette1', x: 2, y: 4, t: 'w' }, { k: 'statuette2', x: 5, y: 4, t: 'w' }, { k: 'statuette1', x: 7, y: 4, t: 'w' }, { k: 'statuette2', x: 10, y: 4, t: 'w' },
+      { k: 'banc', x: 4, y: 7, t: 'w' }, { k: 'banc', x: 8, y: 7, t: 'w' }
+    ],
+    mobs: ['m_chevalier', 'm_spectre', 'm_corbeau', 'm_faucheur']
+  },
   rotonde: {
-    id: 'rotonde', name: 'La Rotonde du Dragon', floor: 'rotonde', wall: 'rotonde', mood: 'ember', rug: { f: 'tapis', x0: 3, y0: 2, x1: 9, y1: 9 },
+    id: 'rotonde', name: 'La Rotonde du Dragon', floor: 'rotonde', wall: 'rotonde', mood: 'ember', bossAt: [6, 5], rug: { f: 'tapis', x0: 3, y0: 2, x1: 9, y1: 9 },
     art: [{ k: 'tableau7', x: 4, b: 100 }, { k: 'tableau8', x: 8, b: 104 }],
     props: [
       { k: 'colonne_h', x: 1, y: 1, t: 'r' }, { k: 'colonne_h', x: 10, y: 1, t: 'r' }, { k: 'colonne_h', x: 1, y: 10, t: 'r' }, { k: 'colonne_h', x: 10, y: 10, t: 'r' },

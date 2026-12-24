@@ -55,6 +55,12 @@ describe("expédition au Musée d'Histoire", () => {
       expect(['won', 'lost']).toContain(x.phase);
     }
   });
+  it('le Dragon attend au milieu de la Rotonde', () => {
+    const rng = new C.Rng(9), f = C.newFactory();
+    const { board } = C.createRoom({ rng, factory: f, dungeon: 'musee', wave: 5, party: team(f), rooms: 5 });
+    const d = board.ents.find(e => e.kind === 'm_dragon')!;
+    expect([d.x, d.y]).toEqual([6, 5]);
+  });
   it('les monstres du Musée partent avec 7 niveaux d\'avance', () => {
     const rng = new C.Rng(3), f = C.newFactory();
     const { board } = C.createRoom({ rng, factory: f, dungeon: 'musee', wave: 1, party: team(f), rooms: 5 });

@@ -2,7 +2,7 @@
 // Images privées (Modern Interiors de LimeZu) chargées par sprites.ts sous les clés ar_f_*, ar_w_*, ar_p_*.
 import type { Scene } from 'phaser';
 import { ARENAS } from '../data';
-import type { Board } from '../core';
+import { usedBounds, type Board } from '../core';
 import { depthOf, PROJ, toScreen, type IsoView } from './iso';
 import type { TileLayer } from './tiles';
 
@@ -14,11 +14,12 @@ export function drawArena(sc: Scene, v: IsoView, b: Board, layer: TileLayer): bo
   const z = v.z, S = 64 * z, n = b.cols, push = <T extends Parameters<typeof layer.imgs.push>[0]>(o: T) => { layer.imgs.push(o); return o; };
   // sol, puis tapis
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    if (b.grid[y][x].t === 'v') continue;
     const p = toScreen(v, x, y), rug = A.rug && x >= A.rug.x0 && x < A.rug.x1 && y >= A.rug.y0 && y < A.rug.y1;
     push(sc.add.image(p.sx, p.sy, `ar_f_${rug ? A.rug!.f : A.floor}`).setScale(z).setDepth(-12));
   }
   // cadre : coins de l'arène à l'écran (la rotation déplace les cases, pas les murs)
-  const corners = [toScreen(v, 0, 0), toScreen(v, n - 1, 0), toScreen(v, 0, n - 1), toScreen(v, n - 1, n - 1)];
+  const ub = usedBounds(b), corners = [toScreen(v, ub.x0, ub.y0), toScreen(v, ub.x1, ub.y0), toScreen(v, ub.x0, ub.y1), toScreen(v, ub.x1, ub.y1)];
   const L = Math.min(...corners.map(c => c.sx)) - S / 2, R = Math.max(...corners.map(c => c.sx)) + S / 2;
   const T = Math.min(...corners.map(c => c.sy)) - S / 2, B = Math.max(...corners.map(c => c.sy)) + S / 2;
   if (A.rug) { const g = push(sc.add.graphics().setDepth(-11)); g.lineStyle(3 * z, 0xc8a050, 1); for (let y = A.rug.y0; y < A.rug.y1; y++) for (let x = A.rug.x0; x < A.rug.x1; x++) {

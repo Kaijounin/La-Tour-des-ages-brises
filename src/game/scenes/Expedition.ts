@@ -640,8 +640,11 @@ export class ExpeditionScene extends Scene {
     const a = this.playArea(), n = this.view.n;
     this.lastBot = a.bot;
     // arène du Musée : le mur du fond (2 cases au-dessus du plateau) doit aussi tenir à l'écran
-    const wall = PROJ === 'top' && this.battle?.board.arena ? 1.7 : 0;
-    const fitW = (a.W - 16) / (n * TW), fitH = (a.H - a.top - a.bot - 30) / ((n + wall) * TH);
+    const bd = this.battle?.board, wall = PROJ === 'top' && bd?.arena ? 1.7 : 0;
+    // salle étroite (couloir) : on cadre seulement les cases utilisées
+    const ub = wall && bd ? C.usedBounds(bd) : { x0: 0, x1: n - 1, y0: 0, y1: n - 1 }, side = (this.view.rot & 1) === 1;
+    const bw = side ? ub.y1 - ub.y0 + 1 : ub.x1 - ub.x0 + 1, bh = side ? ub.x1 - ub.x0 + 1 : ub.y1 - ub.y0 + 1;
+    const fitW = (a.W - 16) / (bw * TW), fitH = (a.H - a.top - a.bot - 30) / ((bh + wall) * TH);
     // en portrait, le plateau (deux fois plus large que haut) serait minuscule s'il tenait en largeur :
     // on le grossit et la caméra suit le personnage actif (glisser pour regarder ailleurs, « Ajuster » pour tout voir)
     // vue de dessus : le plateau carré tient en entier (12 cases ≈ la largeur d'un téléphone)
@@ -650,6 +653,10 @@ export class ExpeditionScene extends Scene {
     const floor = top ? 0.3 : this.coarse ? 0.72 : 0.5;
     if (!this.userZoom) this.view.z = Math.floor(Math.max(top ? 0.3 : 0.45, Math.min(top ? 1.2 : 1.5, Math.max(fit, floor))) * 100) / 100;
     this.view.ox = a.cx; this.view.oy = a.cy + (top ? (wall * TH * this.view.z) / 2 : 10 * this.view.z);
+    if (wall) {   // recentre sur les cases utilisées
+      const m = toScreen({ ...this.view, ox: 0, oy: 0 }, (ub.x0 + ub.x1) / 2, (ub.y0 + ub.y1) / 2);
+      this.view.ox -= m.sx; this.view.oy -= m.sy;
+    }
     this.drawGround();
     // le plateau tient maintenant à l'écran : la caméra revient au centre ; sinon elle reste sur le héros actif
     if (this.boardFits()) { this.camFollow = null; this.camGoal = { x: 0, y: 0 }; }
@@ -663,7 +670,13 @@ export class ExpeditionScene extends Scene {
   /** Combattant que la caméra suit pendant qu'il se déplace (si le plateau ne tient pas à l'écran). */
   private camFollow: Disp | null = null;
   private boardFits() {
-    const a = this.playArea(), n = this.view.n;
+    const a = this.playArea(), n = this.view.n, bd = this.battle?.board;
+    // arène : seules les cases utilisées (et le mur du fond) doivent tenir
+    if (PROJ === 'top' && bd?.arena) {
+      const ub = C.usedBounds(bd), side = (this.view.rot & 1) === 1;
+      const bw = side ? ub.y1 - ub.y0 + 1 : ub.x1 - ub.x0 + 1, bh = side ? ub.x1 - ub.x0 + 1 : ub.y1 - ub.y0 + 1;
+      return bw * TW * this.view.z <= a.W - 16 + 1 && (bh + 1.7) * TH * this.view.z <= a.H - a.top - a.bot - 30 + 1;
+    }
     return n * TW * this.view.z <= a.W - 16 && n * TH * this.view.z <= a.H - a.top - a.bot - 30;
   }
   private userPanned = false;

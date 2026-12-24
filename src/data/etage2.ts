@@ -34,7 +34,7 @@ export const KINDS_2: Record<string, KindDef> = {
     info: 'Chien de garde des sous-sols : il court vite.' },
   m_garou: { name: 'Loup-garou naturalisé', emoji: '🐺', hp: 42, ini: 10, pa: 6, pm: 3, spells: ['m_griffe'], ai: 'melee', xp: 40, size: 1.1,
     info: 'La pièce maîtresse de la taxidermie. Robuste et brutal.' },
-  m_dragon: { name: 'Dragon de la Rotonde', emoji: '🐉', hp: 170, ini: 8, pa: 8, pm: 3, spells: ['m_souffle', 'm_queue', 'summon'], summon: ['m_corbeau', 'm_corbeau'], ai: 'melee', xp: 260, size: 1.5, boss: true,
+  m_dragon: { name: 'Dragon de la Rotonde', emoji: '🐉', hp: 155, ini: 8, pa: 8, pm: 3, spells: ['m_souffle', 'm_queue', 'summon'], summon: ['m_corbeau', 'm_corbeau'], ai: 'melee', xp: 260, size: 1.5, boss: true,
     info: 'Le squelette du grand hall a repris chair. Son souffle de braise brûle tout autour de la cible pendant 2 tours, et il appelle les corbeaux du musée à la rescousse.' }
 };
 
@@ -42,7 +42,7 @@ export const KINDS_2: Record<string, KindDef> = {
 export const DUNGEONS_2: Record<string, DungeonDef> = {
   musee: {
     name: "Musée d'Histoire", icon: '🏛️', stars: 3, rooms: 5, short: true, lvl: 8, floor: 2,
-    arenas: { first: 'hall', boss: 'rotonde', rest: ['galerie', 'antiques', 'jardin', 'fossiles', 'reserves'] },
+    arenas: { first: 'hall', boss: 'rotonde', rest: ['galerie', 'antiques', 'jardin', 'fossiles', 'reserves', 'couloir'] },
     res: ['pierre', 'cristal', 'os', 'plume', 'soie'],
     desc: "Les pièces de collection se sont échappées de leurs vitrines : chevaliers, spectres, corbeaux empaillés, molosses… et, dans la Rotonde, le Dragon.",
     rule: '🏛️ 5 salles : un combat dans le Hall, trois salles au choix (au moins un évènement à chaque fois), puis le Dragon. Chaque combat se joue dans une salle du musée tirée au hasard.',

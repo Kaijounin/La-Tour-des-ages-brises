@@ -67,9 +67,20 @@ export function arenaFor(rng: Rng, dungeon: string, w: number, rooms: number): s
 /** Carte d'une arène à plan fixe : sol nu, objets qui bloquent le passage (et la vue pour « r »). */
 export function arenaMap(rng: Rng, id: string, n = ROOM_SIZE): Cell[][] {
   const A = ARENAS[id], grid: Cell[][] = [];
-  for (let y = 0; y < n; y++) { const row: Cell[] = []; for (let x = 0; x < n; x++) row.push({ t: 'g', v: rng.next() }); grid.push(row); }
+  for (let y = 0; y < n; y++) {
+    const row: Cell[] = [], out = A.band && (y < A.band[0] || y > A.band[1]);
+    for (let x = 0; x < n; x++) row.push({ t: out ? 'v' : 'g', v: rng.next() });
+    grid.push(row);
+  }
   for (const p of A.props) for (let i = 0; i < (p.w ?? 1); i++) { const c = grid[p.y]?.[p.x + i]; if (c) c.t = p.t; }
   return grid;
+}
+
+/** Cases réellement utilisées d'un plateau (une salle étroite laisse du vide autour). */
+export function usedBounds(b: Board) {
+  let x0 = b.cols, x1 = -1, y0 = b.rows, y1 = -1;
+  for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) if (b.grid[y][x].t !== 'v') { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  return x1 < 0 ? { x0: 0, x1: b.cols - 1, y0: 0, y1: b.rows - 1 } : { x0, x1, y0, y1 };
 }
 
 /** Monstres d'une salle du Musée : ceux qui hantent l'arène, plus nombreux de salle en salle ; le Dragon en salle 5. */
@@ -166,8 +177,20 @@ export function createRoom(o: RoomOptions): { board: Board; order: Entity[] } {
   }
   const sp2 = spots.filter(s => free(board, s.x, s.y));
   const scale = 1 + 0.5 * ((party.length || 1) - 1);
+  // salle du boss d'une arène : le boss attend au milieu de la salle (l'urgence tout de suite)
+  const bossAt = arena ? ARENAS[arena].bossAt : undefined;
+  if (bossAt) {
+    const bi = comp.findIndex(k => KINDS[k].boss);
+    if (bi >= 0 && free(board, bossAt[0], bossAt[1])) {
+      const m = makeEntity(factory, comp[bi], bossAt[0], bossAt[1], 'mob', lvl);
+      if ((o.hpMul || 1) > 1) m.hp = m.maxHp = Math.round(m.maxHp * o.hpMul!);
+      board.ents.push(m);
+      comp = comp.filter((_, i) => i !== bi);
+    }
+  }
+  const sp3 = sp2.filter(s => free(board, s.x, s.y));
   comp.forEach((k, i) => {
-    const s = sp2[i];
+    const s = sp3[i];
     if (!s) return;
     const m = makeEntity(factory, k, s.x, s.y, 'mob', lvl);
     if ((o.hpMul || 1) > 1) m.hp = m.maxHp = Math.round(m.maxHp * o.hpMul!);
