@@ -197,11 +197,65 @@ if LIMEZU:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from build_city import build as build_city
     city = build_city(LIMEZU, DEST)
+# ------------------------------------------------------------------ catalogue complet de l'éditeur (tout le Free Pack, rangé par catégories)
+catalog = []
+def cat(k, t, c, sub, n, sc=None):
+    catalog.append({'k': k, 't': t, 'cat': c, 'sub': sub, 'n': n, **({'s': sc} if sc else {})})
+COLORS = {'Blue': ('blue', 'bleus', 'Bleu'), 'Yellow': ('yellow', 'jaunes', 'Jaune'), 'Purple': ('purple', 'violets', 'Violet'), 'Red': ('red', 'rouges', 'Rouge'), 'Black': ('black', 'noirs', 'Noir')}
+CLS = [('warrior2', 'Guerrier'), ('lancer', 'Lancier'), ('archer2', 'Archer'), ('monk', 'Moine')]
+for color, (c, pl, _) in COLORS.items():
+    U = f'Units/{color} Units/'
+    if c in ('red', 'black'):   # les autres couleurs existent déjà (héros)
+        unit(f'monk_{c}', 192, {'idle': (U + 'Monk/Idle.png', 9, True), 'run': (U + 'Monk/Run.png', 12, True), 'attack': (U + 'Monk/Heal.png', 16, False)}, 1.0, units)
+        unit(f'lancer_{c}', 320, {'idle': (U + 'Lancer/Lancer_Idle.png', 10, True), 'run': (U + 'Lancer/Lancer_Run.png', 12, True), 'attack': (U + 'Lancer/Lancer_Right_Attack.png', 12, False)}, 1.0, units)
+        unit(f'warrior2_{c}', 192, {'idle': (U + 'Warrior/Warrior_Idle.png', 9, True), 'run': (U + 'Warrior/Warrior_Run.png', 12, True), 'attack': (U + 'Warrior/Warrior_Attack1.png', 14, False)}, 1.0, units)
+        unit(f'archer2_{c}', 192, {'idle': (U + 'Archer/Archer_Idle.png', 9, True), 'run': (U + 'Archer/Archer_Run.png', 12, True), 'attack': (U + 'Archer/Archer_Shoot.png', 14, False)}, 1.0, units)
+    for k, n in CLS: cat(f'{k}_{c}', 'unit', 'Personnages', f'Soldats {pl}', n)
+    PWc = U + 'Pawn/Pawn_'
+    for k, idle, run, n in [('plain', 'Idle', 'Run', 'Villageois'), ('hammer', 'Interact Hammer', 'Run Hammer', 'Au marteau'), ('axe', 'Interact Axe', 'Run Axe', 'Bûcheron'),
+                            ('pick', 'Interact Pickaxe', 'Run Pickaxe', 'Mineur'), ('knife', 'Interact Knife', 'Run Knife', 'Au couteau'), ('wood', 'Idle Wood', 'Run Wood', 'Porteur de bois'),
+                            ('meat', 'Idle Meat', 'Run Meat', 'Porteur de viande'), ('gold', 'Idle Gold', 'Run Gold', "Porteur d'or")]:
+        key = f'pawn_{k}' if c == 'blue' else f'pawn_{k}_{c}'
+        if key not in units: unit(key, 192, {'idle': (PWc + idle + '.png', 10, True), 'run': (PWc + run + '.png', 12, True)}, 0.9, units)
+        cat(key, 'unit', 'Personnages', f'Villageois {pl}', n)
+unit('sheep2', 128, {'idle': (T + 'Resources/Meat/Sheep/Sheep_Idle.png', 8, True), 'run': (T + 'Resources/Meat/Sheep/Sheep_Move.png', 10, True)}, 0.9, units)
+for k, n in [('sheep', 'Mouton (ancien)'), ('sheep2', 'Mouton'), ('pig', 'Cochon'), ('bear', 'Ours')]: cat(k, 'unit', 'Personnages', 'Animaux', n)
+for k, n in [('torch_red', 'Gobelin'), ('torch_purple', 'Gobelin violet'), ('tnt_red', 'Gobelin dynamiteur')]: cat(k, 'unit', 'Personnages', 'Gobelins', n)
+def deco_img(k, im, fw=None, fps=0):
+    im.save(os.path.join(DEST, 'deco', k + '.png')); fw = fw or im.width
+    deco[k] = {'w': fw, 'h': im.height, 'n': im.width // fw, 'fps': fps}
+MODELS = [('Castle', 'Château'), ('Barracks', 'Caserne'), ('Archery', 'Archerie'), ('Monastery', 'Monastère'), ('Tower', 'Tour'), ('House1', 'Maison 1'), ('House2', 'Maison 2'), ('House3', 'Maison 3')]
+for color, (c, _, adj) in COLORS.items():
+    for f, n in MODELS:
+        im = Image.open(os.path.join(SRC, 'Buildings', f'{color} Buildings', f + '.png')).convert('RGBA'); im = im.crop(im.getbbox())
+        deco_img(f'bld_{c}_{f.lower()}', im); cat(f'bld_{c}_{f.lower()}', 'img', 'Bâtiments', adj, n, 0.7)
+for i in range(1, 5):
+    deco_strip(f'rock{i}', T + f'Decorations/Rocks/Rock{i}.png', 999); cat(f'rock{i}', 'img', 'Nature', 'Rochers', f'Rocher {i}', 0.8)
+    deco_strip(f'wrock{i}', T + f'Decorations/Rocks in the Water/Water Rocks_0{i}.png', 64, 8); cat(f'wrock{i}', 'img', 'Nature', "Rochers dans l'eau", f"Rocher dans l'eau {i}", 1)
+    deco_strip(f'tree{i}', T + f'Resources/Wood/Trees/Tree{i}.png', 192, 6); cat(f'tree{i}', 'img', 'Nature', 'Arbres', f'Arbre {i}', 0.75)
+    deco_strip(f'stump{i}', T + f'Resources/Wood/Trees/Stump {i}.png', 999); cat(f'stump{i}', 'img', 'Nature', 'Arbres', f'Souche {i}', 0.32)
+    deco_strip(f'tool{i}', T + f'Resources/Tools/Tool_0{i}.png', 999); cat(f'tool{i}', 'img', 'Ressources', 'Outils', f'Outil {i}', 0.6)
+    cat(f'bush{i}', 'img', 'Nature', 'Buissons', ['Buisson', 'Petit buisson', 'Fougères', 'Herbes hautes'][i - 1], 0.6)
+for i in range(1, 7): deco_strip(f'goldst{i}', T + f'Resources/Gold/Gold Stones/Gold Stone {i}.png', 999); cat(f'goldst{i}', 'img', 'Ressources', 'Or', f"Pierre d'or {i}", 0.5)
+deco_strip('goldpile', T + 'Resources/Gold/Gold Resource/Gold_Resource.png', 999); cat('goldpile', 'img', 'Ressources', 'Or', "Tas d'or", 0.5)
+cat('gold', 'img', 'Ressources', 'Or', "Filon d'or", 0.5)
+cat('woodpile', 'img', 'Ressources', 'Bois et viande', 'Bûches', 0.6); cat('meatpile', 'img', 'Ressources', 'Bois et viande', 'Viande', 0.6)
+cat('stump', 'img', 'Nature', 'Arbres', 'Souche', 0.32)
+for i in range(1, 9): deco_strip(f'cloud{i}', T + f'Decorations/Clouds/Clouds_0{i}.png', 999); cat(f'cloud{i}', 'img', 'Ciel', 'Nuages', f'Nuage {i}', 0.6)
+deco_strip('duck', T + 'Decorations/Rubber Duck/Rubber duck.png', 32, 6); cat('duck', 'img', 'Divers', 'Divers', 'Canard en caoutchouc', 1)
+FX = 'Particle FX/'
+for k, f, fh, fps, n in [('fire1', 'Fire_01', 64, 10, 'Feu 1'), ('fire2', 'Fire_02', 64, 10, 'Feu 2'), ('fire3', 'Fire_03', 64, 10, 'Feu 3'),
+                         ('dust1', 'Dust_01', 64, 10, 'Poussière 1'), ('dust2', 'Dust_02', 64, 10, 'Poussière 2'),
+                         ('boom1', 'Explosion_01', 192, 12, 'Explosion 1'), ('boom2', 'Explosion_02', 192, 12, 'Explosion 2'), ('splash', 'Water Splash', 192, 12, 'Éclaboussure')]:
+    deco_strip(k, FX + f + '.png', fh, fps); cat(k, 'img', 'Effets', 'Feux' if k.startswith('fire') else 'Autres effets', n, 0.8)
+if ENEMY:
+    cat('fence', 'img', 'Divers', 'Divers', 'Enclos', 0.75); cat('fishhut', 'img', 'Bâtiments', 'Autres', 'Cabane de pêcheur', 0.55); cat('deadtree', 'img', 'Nature', 'Arbres', 'Arbre creux', 0.42)
+
 arena = None
 if INTERIORS and GOTHIC:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from build_floor2 import build_arena, build_gothic
     gu, gk, ga = build_gothic(GOTHIC, DEST); units.update(gu); kinds.update(gk); avatars.update(ga)
     arena = build_arena(INTERIORS, DEST)
-json.dump({'units': units, 'kinds': kinds, 'deco': deco, 'projectiles': projectiles, 'spellFx': spell_fx, 'buildings': buildings, 'places': places, 'avatars': avatars, 'credit': 'Tiny Swords (Pixel Frog) — version actuelle' + (' + Enemy Pack' if ENEMY else '') + (' + Modern Exteriors (LimeZu)' if LIMEZU else '') + (' + Modern Interiors (LimeZu) + Gothicvania (ansimuz)' if arena else ''), **({'city': city} if city else {}), **({'arena': arena} if arena else {})}, open(os.path.join(DEST, 'manifest.json'), 'w'), indent=1)
+json.dump({'units': units, 'kinds': kinds, 'deco': deco, 'catalog': catalog, 'projectiles': projectiles, 'spellFx': spell_fx, 'buildings': buildings, 'places': places, 'avatars': avatars, 'credit': 'Tiny Swords (Pixel Frog) — version actuelle' + (' + Enemy Pack' if ENEMY else '') + (' + Modern Exteriors (LimeZu)' if LIMEZU else '') + (' + Modern Interiors (LimeZu) + Gothicvania (ansimuz)' if arena else ''), **({'city': city} if city else {}), **({'arena': arena} if arena else {})}, open(os.path.join(DEST, 'manifest.json'), 'w'), indent=1)
 print('ok :', len(units), 'personnages ->', DEST)

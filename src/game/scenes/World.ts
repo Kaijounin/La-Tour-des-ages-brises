@@ -359,7 +359,8 @@ export class WorldScene extends Scene {
         const cc = /^cc(\d+)$/.exec(it.k), tex = cc ? 'ts_deco' : PUBLIC_PROPS.includes(it.k) ? `pd_${it.k}` : `d_${it.k}`;
         if (!this.textures.exists(tex)) continue;
         const p = at(it.x, it.y), im = this.add.sprite(p.x, p.y, tex, cc ? +cc[1] : 0).setOrigin(0.5, 1).setScale(it.s * z).setDepth(p.d - 1);
-        if (it.k === 'fishhut' || it.k === 'deadtree') this.tilesL.occluders.push(im);
+        if (it.k === 'fishhut' || it.k === 'deadtree' || /^(bld_|tree\d)/.test(it.k)) this.tilesL.occluders.push(im);
+        if (it.k.startsWith('cloud')) im.setDepth(5000).setAlpha(0.85);   // les nuages passent au-dessus de tout
         if (tex.startsWith('d_') && DECO[it.k].n > 1) im.play({ key: `a_d_${it.k}`, startFrame: Math.floor(it.x * 3 + it.y) % DECO[it.k].n });
         this.props.push(im);
       } else if (it.t === 'tree' && this.textures.exists('ts_tree')) {

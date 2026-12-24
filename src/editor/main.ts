@@ -35,6 +35,7 @@ async function loadPrivate() {
     for (const [k, b] of Object.entries(m.buildings ?? {}) as [string, { w: number; h: number }][]) BUILD[k] = { ...b, src: `assets/private/buildings/${k}.png` };
     for (const [k, d] of Object.entries(m.deco ?? {}) as [string, Sheet][]) DECO[k] = { ...d, src: `assets/private/deco/${k}.png` };
     Object.assign(PLACE, m.places ?? {});
+    for (const c of (m.catalog ?? []) as CatItem[]) if (!CATALOG.some(x => x.k === c.k && x.t === c.t)) CATALOG.push(c);
   } catch { /* pas d'images privées */ }
 }
 
@@ -64,6 +65,23 @@ const DECO_NAME: Record<string, string> = {
   stump: 'Souche', fence: 'Enclos', fishhut: 'Cabane de pêcheur', deadtree: 'Arbre creux'
 };
 const DECO_SCALE: Record<string, number> = { fence: 0.75, fishhut: 0.55, deadtree: 0.42, stump: 0.32, gold: 0.5, woodpile: 0.6, meatpile: 0.6, scarecrow: 0.5 };
+
+/** Catalogue du décor, rangé par catégories et sous-catégories (le pack privé ajoute le sien, voir build_private.py). */
+interface CatItem { k: string; t: 'unit' | 'img' | 'tree'; cat: string; sub: string; n: string; s?: number }
+const CATS = ['Personnages', 'Bâtiments', 'Nature', 'Ressources', 'Effets', 'Ciel', 'Divers'];
+const CATALOG: CatItem[] = [
+  { k: 'tree', t: 'tree', cat: 'Nature', sub: 'Arbres', n: 'Sapin' },
+  ...[['cc0', 'Petit champignon'], ['cc1', 'Champignon'], ['cc2', 'Gros champignon']].map(([k, n]) => ({ k, t: 'img' as const, cat: 'Nature', sub: 'Champignons et citrouilles', n })),
+  ...[['cc11', 'Citrouille'], ['cc12', 'Grosse citrouille']].map(([k, n]) => ({ k, t: 'img' as const, cat: 'Nature', sub: 'Champignons et citrouilles', n })),
+  ...[['cc3', 'Caillou'], ['cc4', 'Pierre'], ['cc5', 'Gros rocher']].map(([k, n]) => ({ k, t: 'img' as const, cat: 'Nature', sub: 'Rochers', n })),
+  ...[['cc6', 'Touffe'], ['cc7', 'Buisson (fixe)'], ['cc8', 'Gros buisson (fixe)'], ['cc9', 'Herbe'], ['cc10', 'Fougère']].map(([k, n]) => ({ k, t: 'img' as const, cat: 'Nature', sub: 'Buissons', n })),
+  ...[['cc13', 'Os'], ['cc14', 'Petit os'], ['sign1', 'Panneau tête de mort'], ['sign2', 'Panneau flèche'], ['scarecrow', 'Épouvantail']].map(([k, n]) => ({ k, t: 'img' as const, cat: 'Divers', sub: 'Divers', n, s: k === 'scarecrow' ? 0.5 : undefined })),
+  ...[['warrior_blue', 'Soldat bleu'], ['warrior_yellow', 'Soldat jaune'], ['warrior_purple', 'Soldat violet'], ['archer_blue', 'Archer'], ['pawn_blue', 'Paysan']].map(([k, n]) => ({ k, t: 'unit' as const, cat: 'Personnages', sub: 'Ancien pack', n }))
+];
+const catItem = (k: string) => CATALOG.find(c => c.k === k && c.t !== 'tree');
+const nameOf = (k: string) => catItem(k)?.n ?? UNIT_NAME[k] ?? DECO_NAME[k] ?? k;
+const scaleOf = (k: string) => catItem(k)?.s ?? DECO_SCALE[k] ?? 0.6;
+let decoCat = 'Personnages', decoSub = '', decoQuery = '', walkMode = false;
 
 // ------------------------------------------------------------------ état
 
@@ -195,7 +213,9 @@ function unitRect(key: string, x: number, y: number, flip = false, sc?: number) 
 function imgRect(key: string, x: number, y: number, sc: number) {
   const d = DECO[key], im = d && img(d.src), k = K(), fx = px(x), fy = py(y) + FOOT.unit * k;
   if (!d || !im) return { box: [fx - 12, fy - 24, 24, 24] as [number, number, number, number], paint: () => emoji('🌿', fx, fy - 6) };
-  const fw = d.frame != null ? 64 : d.w || im.width, fh = d.frame != null ? 64 : d.h || im.height, sx = d.frame != null ? d.frame * 64 : 0;
+  // image animée : on montre une image du milieu de l'animation (la première est souvent vide : feu qui s'allume, explosion…)
+  const mid = (d.n ?? 1) > 1 ? Math.floor((d.n ?? 1) / 2) : 0;
+  const fw = d.frame != null ? 64 : d.w || im.width, fh = d.frame != null ? 64 : d.h || im.height, sx = d.frame != null ? d.frame * 64 : mid * fw;
   const s = sc * k, w = fw * s, h = fh * s;
   return { box: [fx - w / 2, fy - h, w, h] as [number, number, number, number], paint: () => ctx.drawImage(im, sx, 0, fw, fh, fx - w / 2, fy - h, w, h) };
 }
@@ -329,7 +349,7 @@ cv.addEventListener('pointerdown', e => {
   if (t.startsWith('n:')) { snapshot(); placeNode(t.slice(2), p.cx, p.cy); commit(); return; }
   if (t.startsWith('u:') || t.startsWith('i:') || t === 'tree') {
     snapshot();
-    const k = t.slice(2), d: WorldDeco = t === 'tree' ? { t: 'tree', x: p.fx, y: p.fy, s: 0.75 } : t.startsWith('u:') ? { t: 'unit', k, x: p.fx, y: p.fy } : { t: 'img', k, x: p.fx, y: p.fy, s: DECO_SCALE[k] ?? 0.6 };
+    const k = t.slice(2), d: WorldDeco = t === 'tree' ? { t: 'tree', x: p.fx, y: p.fy, s: 0.75 } : t.startsWith('u:') ? { t: 'unit', k, x: p.fx, y: p.fy } : { t: 'img', k, x: p.fx, y: p.fy, s: scaleOf(k) };
     data.deco.push(d); sel = { k: 'deco', i: data.deco.length - 1 }; commit(); return;
   }
   if (t.startsWith('w:')) {
@@ -400,17 +420,31 @@ function btn(label: string, code: string, icon: string) {
 }
 function unitIcon(k: string) {
   const u = UNITS[k]; if (!u) return '🧍';
-  const sc = 26 / Math.max(u.w, u.h);
-  return `<span class="sw" style="border:0;background:url('${u.src}') 0 0/${Math.round(u.w * (u.n ?? 1) * sc)}px ${Math.round(u.h * sc)}px no-repeat;width:${Math.round(u.w * sc)}px"></span>`;
+  const sc = 26 / Math.max(u.w, u.h), n = u.n ?? 1, cols = Math.max(1, Math.min(n, Math.floor(4096 / u.w))), rows = Math.ceil(n / cols);
+  return `<span class="sw" style="border:0;background:url('${u.src}') 0 0/${Math.round(u.w * cols * sc)}px ${Math.round(u.h * rows * sc)}px no-repeat;width:${Math.round(u.w * sc)}px"></span>`;
 }
 function decoIcon(k: string) {
   const d = DECO[k]; if (!d) return '🌿';
   if (d.frame != null) return `<span class="sw" style="border:0;background:url('${d.src}') -${d.frame * 26}px 0/${18 * 26}px 26px no-repeat"></span>`;
-  const n = d.n ?? 1; return `<span class="sw" style="border:0;background:url('${d.src}') 0 0/${n * 100}% 100% no-repeat"></span>`;
+  const n = d.n ?? 1, mid = n > 1 ? Math.floor(n / 2) : 0;
+  return `<span class="sw" style="border:0;background:url('${d.src}') ${n > 1 ? (mid / (n - 1)) * 100 : 0}% 0/${n * 100}% 100% no-repeat"></span>`;
+}
+/** Palette du décor : catégories, sous-catégories et recherche, pour ne pas avoir à faire défiler des centaines d'éléments. */
+function decoPalette() {
+  const avail = (c: CatItem) => c.t === 'tree' || (c.t === 'unit' ? !!UNITS[c.k] : !!DECO[c.k]);
+  const items = CATALOG.filter(avail), norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const q = norm(decoQuery.trim());
+  const shown = q ? items.filter(c => norm(`${c.n} ${c.sub} ${c.cat}`).includes(q)) : items.filter(c => c.cat === decoCat && (!decoSub || c.sub === decoSub));
+  const subs = [...new Set(items.filter(c => c.cat === decoCat).map(c => c.sub))];
+  const icon = (c: CatItem) => c.t === 'tree' ? `<span class="sw" style="border:0;background:url('assets/ts/tree.png') 0 0/400% 100% no-repeat"></span>` : c.t === 'unit' ? unitIcon(c.k) : decoIcon(c.k);
+  const code = (c: CatItem) => c.t === 'tree' ? 'tree' : c.t === 'unit' ? (walkMode ? 'w:' : 'u:') + c.k : 'i:' + c.k;
+  return `<input id="dSearch" class="dsearch" placeholder="🔎 Chercher (feu, rocher, rouge…)" value="${decoQuery.replace(/"/g, '&quot;')}">
+    ${q ? `<p class="muted">${shown.length} résultat${shown.length > 1 ? 's' : ''}</p>` : `<div class="tabs">${CATS.filter(c => items.some(i => i.cat === c)).map(c => `<button data-dcat="${c}" class="${c === decoCat ? 'on' : ''}">${c}</button>`).join('')}</div>
+    ${subs.length > 1 ? `<div class="tabs sub"><button data-dsub="" class="${decoSub ? '' : 'on'}">Tout</button>${subs.map(s => `<button data-dsub="${s}" class="${s === decoSub ? 'on' : ''}">${s}</button>`).join('')}</div>` : ''}`}
+    ${decoCat === 'Personnages' || q ? `<label class="muted" style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="dWalk" ${walkMode ? 'checked' : ''}> 🚶 Qui se promène (touchez la carte point par point, Entrée pour finir)</label>` : ''}
+    <div class="grid">${shown.map(c => btn(c.n, code(c), icon(c))).join('') || '<p class="muted">Rien ici.</p>'}</div>`;
 }
 function buildTools() {
-  const decoUnits = Object.keys(UNITS).filter(k => UNIT_NAME[k] || k.startsWith('pawn') || k === 'pig' || k === 'sheep').sort((a, b) => (UNIT_NAME[a] ?? a).localeCompare(UNIT_NAME[b] ?? b, 'fr'));
-  const decoImgs = Object.keys(DECO).filter(k => DECO_NAME[k]);
   $('tools').innerHTML = `
     <h2>Outils</h2><div class="grid">${btn('Choisir / déplacer', 'select', '✋')}${btn('Gomme', 'erase', '🧽')}${btn('Départ du héros', 'spawn', '🚩')}</div>
     <h2>Terrain</h2><div class="row">Pinceau : ${[1, 2, 3].map(b => `<button data-brush="${b}" class="${b === brush ? 'on' : ''}">${b}×${b}</button>`).join('')}</div>
@@ -419,13 +453,25 @@ function buildTools() {
     <div class="grid">${btn('Sol (0)', 't:h0', '<span class="sw" style="background:#6f9c3e"></span>')}${btn('Plateau (1)', 't:h1', '<span class="sw" style="background:#8fbf5a;box-shadow:inset 0 -6px #7a9aa0"></span>')}${btn('Haut plateau (2)', 't:h2', '<span class="sw" style="background:#a8d070;box-shadow:inset 0 -9px #7a9aa0"></span>')}</div>
     <h2>Lieux</h2><div class="grid">${PLACES.map(([c, n, e]) => { const b = BUILD[PLACE[c]]; return btn(n, 'o:' + c, b ? `<img src="${b.src}">` : e); }).join('')}</div>
     <h2>Récoltes</h2><div class="grid">${Object.entries(NODES).map(([k, N]) => btn(N.n, 'n:' + k, `<img src="assets/ts/nodes/${k}.png">`)).join('')}</div>
-    <h2>Décor : personnages et animaux</h2><div class="grid">${decoUnits.map(k => btn(UNIT_NAME[k] ?? k, 'u:' + k, unitIcon(k))).join('')}</div>
-    <h2>Décor : qui se promène</h2><p class="muted">Choisissez, puis touchez la carte point par point. Entrée pour finir.</p>
-    <div class="grid">${decoUnits.filter(k => UNITS[k]).map(k => btn(UNIT_NAME[k] ?? k, 'w:' + k, unitIcon(k))).join('')}</div>
-    <h2>Décor : objets</h2><div class="grid">${btn('Sapin', 'tree', `<span class="sw" style="border:0;background:url('assets/ts/tree.png') 0 0/400% 100% no-repeat"></span>`)}${decoImgs.map(k => btn(DECO_NAME[k], 'i:' + k, decoIcon(k))).join('')}</div>
+    <h2>Décor</h2>${decoPalette()}
     ${Object.keys(UNITS).some(k => k.startsWith('pawn_')) ? '' : '<p class="muted">Les villageois, cochons, buissons animés et maisons de couleur viennent des images privées : ils apparaissent ici sur le site publié.</p>'}`;
+  // sections repliables (titre touché) : on garde ouvertes celles qui servent, pour moins défiler
+  const closed: string[] = JSON.parse(localStorage.getItem('tour_editeur_replis') ?? '["Relief","Récoltes"]');
+  $('tools').querySelectorAll<HTMLElement>('h2').forEach(h => {
+    const name = h.textContent ?? '', body: HTMLElement[] = [];
+    for (let el = h.nextElementSibling as HTMLElement | null; el && el.tagName !== 'H2'; el = el.nextElementSibling as HTMLElement | null) body.push(el);
+    const set = (shut: boolean) => { h.classList.toggle('shut', shut); for (const el of body) el.style.display = shut ? 'none' : ''; };
+    set(closed.includes(name));
+    h.onclick = () => { const i = closed.indexOf(name); if (i >= 0) closed.splice(i, 1); else closed.push(name); localStorage.setItem('tour_editeur_replis', JSON.stringify(closed)); set(i < 0); };
+  });
   $('tools').querySelectorAll<HTMLButtonElement>('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool!));
   $('tools').querySelectorAll<HTMLButtonElement>('[data-brush]').forEach(b => b.onclick = () => { brush = +b.dataset.brush!; buildTools(); setTool(tool); });
+  $('tools').querySelectorAll<HTMLButtonElement>('[data-dcat]').forEach(b => b.onclick = () => { decoCat = b.dataset.dcat!; decoSub = ''; decoQuery = ''; buildTools(); });
+  $('tools').querySelectorAll<HTMLButtonElement>('[data-dsub]').forEach(b => b.onclick = () => { decoSub = b.dataset.dsub!; buildTools(); });
+  const q = $('tools').querySelector<HTMLInputElement>('#dSearch');
+  if (q) q.oninput = () => { decoQuery = q.value; const pos = q.selectionStart; buildTools(); const q2 = $('tools').querySelector<HTMLInputElement>('#dSearch')!; q2.focus(); q2.setSelectionRange(pos, pos); };
+  const wm = $('tools').querySelector<HTMLInputElement>('#dWalk');
+  if (wm) wm.onchange = () => { walkMode = wm.checked; if (tool.startsWith('u:') || tool.startsWith('w:')) tool = (walkMode ? 'w:' : 'u:') + tool.slice(2); buildTools(); };
   setTool(tool);
 }
 function setTool(t: string) {
@@ -459,10 +505,10 @@ function refreshProps() {
     if (o.type === 'house') h += `<label>Modèle</label><select id="pKind">${'abcdef'.split('').map((k, i) => `<option value="${k}" ${k === o.kind ? 'selected' : ''}>Maison ${i + 1}</option>`).join('')}</select>`;
   } else {
     const d = data.deco[sel.i]; if (!d) { sel = null; return refreshProps(); }
-    const kname = d.t === 'tree' ? 'Sapin' : d.t === 'img' ? DECO_NAME[d.k] ?? d.k : UNIT_NAME[d.k] ?? d.k;
+    const kname = d.t === 'tree' ? 'Sapin' : nameOf(d.k);
     h = `<p><b>${kname}</b>${d.t === 'walk' ? ' (se promène)' : ''}</p>`;
-    if (d.t === 'unit' || d.t === 'walk') h += `<label>Personnage</label><select id="pKind">${Object.keys(UNITS).map(k => `<option value="${k}" ${k === d.k ? 'selected' : ''}>${UNIT_NAME[k] ?? k}</option>`).join('')}</select>`;
-    if (d.t === 'img') h += `<label>Objet</label><select id="pKind">${Object.keys(DECO).filter(k => DECO_NAME[k]).map(k => `<option value="${k}" ${k === d.k ? 'selected' : ''}>${DECO_NAME[k]}</option>`).join('')}</select>`;
+    if (d.t === 'unit' || d.t === 'walk') h += `<label>Personnage</label><select id="pKind">${Object.keys(UNITS).filter(k => catItem(k) || UNIT_NAME[k]).sort((a, b) => nameOf(a).localeCompare(nameOf(b), 'fr')).map(k => `<option value="${k}" ${k === d.k ? 'selected' : ''}>${nameOf(k)}${catItem(k) ? ` · ${catItem(k)!.sub}` : ''}</option>`).join('')}</select>`;
+    if (d.t === 'img') h += `<label>Objet</label><select id="pKind">${Object.keys(DECO).filter(k => catItem(k) || DECO_NAME[k]).sort((a, b) => nameOf(a).localeCompare(nameOf(b), 'fr')).map(k => `<option value="${k}" ${k === d.k ? 'selected' : ''}>${nameOf(k)}${catItem(k) ? ` · ${catItem(k)!.sub}` : ''}</option>`).join('')}</select>`;
     if (d.t !== 'walk') {
       const s = d.t === 'unit' ? d.s ?? UNITS[d.k]?.scale ?? 1 : d.s;
       h += `<label>Taille : <b id="pSv">${s.toFixed(2)}</b></label><input id="pS" type="range" min="0.2" max="2" step="0.05" value="${s}">`;

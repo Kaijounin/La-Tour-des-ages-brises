@@ -27,6 +27,9 @@
     .grid button { display: flex; align-items: center; gap: 6px; padding: 4px 6px; text-align: left; font-size: 13px; min-height: 34px; }
     .grid button img, .grid button .sw { width: 26px; height: 26px; object-fit: contain; image-rendering: pixelated; flex: none; }
     .sw { display: inline-block; border-radius: 5px; border: 1px solid #0006; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; } .tabs button { padding: 4px 8px; font-size: 12px; } .tabs.sub button { font-size: 11px; padding: 3px 7px; opacity: .9; }
+    #tools h2 { cursor: pointer; user-select: none; } #tools h2::before { content: '▾ '; opacity: .6; } #tools h2.shut::before { content: '▸ '; }
+    .dsearch { width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 8px; border: 1px solid #ffffff30; background: #0d1418; color: inherit; font: inherit; }
     .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
     #wrap { overflow: auto; position: relative; background: #0a1013; }
     canvas { display: block; margin: 16px; image-rendering: pixelated; touch-action: none; }
