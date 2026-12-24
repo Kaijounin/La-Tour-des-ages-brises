@@ -120,7 +120,32 @@ export class WorldScene extends Scene {
 
   // ------------------------------------------------------------ dessin
 
+  // ------------------------------------------------------------ écriteaux (texte HTML net, posé sur la carte)
+  private tagLayer?: HTMLDivElement;
+  private tags: { el: HTMLDivElement; x: number; y: number; up: boolean }[] = [];
+  /** Écriteau en coordonnées de la carte ; `up` : posé au-dessus du point (sinon en dessous). */
+  private tag(x: number, y: number, html: string, cls = '', up = false) {
+    if (!this.tagLayer) {
+      this.tagLayer = document.createElement('div'); this.tagLayer.id = 'wTags'; document.body.appendChild(this.tagLayer);
+      this.events.once('shutdown', () => { this.tagLayer?.remove(); this.tagLayer = undefined; this.tags = []; });
+    }
+    const el = document.createElement('div'); el.className = `wtag ${cls}`; el.innerHTML = `<span>${html}</span>`;
+    this.tagLayer.appendChild(el); this.tags.push({ el, x, y, up });
+    this.placeTags();
+  }
+  private clearTags() { for (const t of this.tags) t.el.remove(); this.tags = []; }
+  /** Suit la caméra : position à l'écran, taille selon le zoom (dans des limites lisibles). */
+  private placeTags() {
+    const cam = this.cameras.main, wv = cam.worldView, z = cam.zoom, k = Math.max(0.8, Math.min(1.3, z)), box = this.game.canvas.getBoundingClientRect();
+    for (const t of this.tags) {
+      const x = box.left + (t.x - wv.x) * z, y = box.top + (t.y - wv.y) * z;
+      t.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${t.up ? '-100%' : '0'}) scale(${k.toFixed(3)})`;
+      t.el.style.transformOrigin = t.up ? '50% 100%' : '50% 0';
+    }
+  }
+
   private drawAll() {
+    this.clearTags();
     for (const o of this.props) { this.tweens.killTweensOf(o); o.destroy(); }
     this.props = []; this.labels.clear();
     const b = this.world.board, g = this.ground, p2 = profile().cur === 2;
@@ -160,8 +185,7 @@ export class WorldScene extends Scene {
           const u = TS[k], spr = this.add.sprite(sx, sy + 18 * z, `u_ts_${k}`).setOrigin(0.5, u.foot / u.h).setScale(z * u.scale).setDepth(d).play({ key: `a_ts_${k}_idle`, startFrame: o.idx % 3 });
           this.props.push(spr);
         } else this.props.push(this.add.text(sx, sy + 4, r.emoji ?? KINDS[r.kind].emoji, { fontFamily: 'system-ui, "Segoe UI Emoji", sans-serif', fontSize: '28px' }).setOrigin(0.5, 1).setDepth(d));
-        const tag = this.add.text(sx, sy - 52 * z, `${r.emoji ?? KINDS[r.kind].emoji} ${r.name}\n✋ à recruter`, { fontFamily: 'Alegreya Sans, system-ui, sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#ffe9a8', align: 'center', backgroundColor: '#1a120bcc', padding: { x: 5, y: 2 }, lineSpacing: -2 }).setOrigin(0.5, 1).setDepth(9000 + d);
-        this.props.push(tag); this.tweens.add({ targets: tag, y: tag.y - 3, yoyo: true, repeat: -1, duration: 900, ease: 'Sine.easeInOut' });
+        this.tag(sx, sy - 52 * z, `${r.emoji ?? KINDS[r.kind].emoji} ${esc(r.name)}<small>✋ à recruter</small>`, 'bob', true);
         continue;
       }
       // vue de dessus : un vrai bâtiment Tiny Swords à la place de l'icône (sauf ressources, Faille et lieux sans image)
@@ -175,10 +199,10 @@ export class WorldScene extends Scene {
         if (!(o.type === 'portal' && this.lockOf(o))) this.tilesL.occluders.push(im);
         // petit écriteau sous le bâtiment
         const name = o.type === 'portal' ? '' : PLACE_NAME[o.type] ?? '';
-        if (name) this.props.push(this.add.text(sx, sy + 28 * this.view.z, name, { fontFamily: 'Alegreya Sans, system-ui, sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#fff3d6', backgroundColor: '#1a120bcc', padding: { x: 5, y: 1 } }).setOrigin(0.5, 0).setDepth(9000 + d));   // écriteau jamais caché par le bâtiment voisin
+        if (name) this.tag(sx, sy + 28 * this.view.z, esc(name));   // écriteau net (texte HTML), jamais caché par le bâtiment voisin
         if (o.type === 'portal') {
           const step = o.dg === 'foret' ? '① ' : o.dg === 'marais' ? '② ' : '', locked = !!this.lockOf(o);
-          this.props.push(this.add.text(sx, sy + 26 * this.view.z - B.h * k - 4, `${step}${DUNGEONS[o.dg!].name}${locked ? ' 🔒' : ''}`, { fontFamily: 'Alegreya Sans, system-ui, sans-serif', fontSize: '13px', fontStyle: 'bold', color: locked ? '#b8b8b8' : '#ffe9a8', backgroundColor: '#0b1418cc', padding: { x: 6, y: 3 } }).setOrigin(0.5, 1).setDepth(d + 1));
+          this.tag(sx, sy + 26 * this.view.z - B.h * k - 4, `${step}${esc(DUNGEONS[o.dg!].name)}${locked ? ' 🔒' : ''}`, locked ? 'big off' : 'big', true);
         }
         continue;
       }
@@ -201,8 +225,7 @@ export class WorldScene extends Scene {
         const step = o.type === 'rift' ? (o.fl === 1 ? '③ ' : '') : o.dg === 'foret' ? '① ' : o.dg === 'marais' ? '② ' : '';
         const name = o.type === 'rift' ? (o.fl === 2 ? 'Faille descendante' : 'La Faille') : DUNGEONS[o.dg!].name;
         const locked = !!this.lockOf(o);
-        const lab = this.add.text(sx, sy - 40, `${step}${name}${locked ? ' 🔒' : ''}`, { fontFamily: 'system-ui, sans-serif', fontSize: '13px', fontStyle: 'bold', color: locked ? '#b8b8b8' : '#ffe9a8', backgroundColor: '#0b1418cc', padding: { x: 6, y: 3 } }).setOrigin(0.5, 1).setDepth(d + 1);
-        this.props.push(lab);
+        this.tag(sx, sy - 40, `${step}${esc(name)}${locked ? ' 🔒' : ''}`, locked ? 'big off' : 'big', true);
         if (locked) t.setAlpha(0.45);
       }
     }
@@ -253,10 +276,7 @@ export class WorldScene extends Scene {
       else mk.fillRect(p.sx + S / 2 - 2 * z, p.sy - 14 * z, 4 * z, 28 * z);
     }
     // bâtiments (emprise exacte, bas centré) et décors
-    const label = (x: number, y: number, top: string, sub: string, depth: number, col = '#ffe9a8') => {
-      const t = this.add.text(x, y, `${top}\n${sub}`, { fontFamily: 'Alegreya Sans, system-ui, sans-serif', fontSize: '12px', fontStyle: 'bold', color: col, align: 'center', backgroundColor: '#14121ecc', padding: { x: 6, y: 2 }, lineSpacing: -2 })
-        .setOrigin(0.5, 1).setDepth(depth); this.props.push(t); return t;
-    };
+    const label = (x: number, y: number, top: string, sub: string, _depth: number, col = '#ffe9a8') => this.tag(x, y, `<span style="color:${col}">${esc(top)}</span><small>${esc(sub)}</small>`, 'city', true);
     for (const bd of d.blds) {
       const tex = `${bd.p ? 'cp' : 'cb'}_${bd.k}`, bot = bd.y + bd.h - 1, p = at(bd.x + (bd.w - 1) / 2, bot), dd = dep(bot) + 6;
       if (this.textures.exists(tex)) {
@@ -358,6 +378,7 @@ export class WorldScene extends Scene {
   }
 
   update(time: number, dt: number) {
+    this.placeTags();
     const cam = this.cameras.main, sx = this.avatar.x, sy = this.avatar.y;
     // arbres et bâtiments transparents quand le héros passe derrière
     const av = this.avatar, aw = av.displayWidth, ah = av.displayHeight;

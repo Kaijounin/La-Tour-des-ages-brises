@@ -373,3 +373,15 @@ button, .cb, .card { touch-action: manipulation; }
 #ui .cbar { height: 8px; border-radius: 4px; background: #0008; overflow: hidden; } #ui .cbar i { display: block; height: 100%; background: linear-gradient(90deg, #ffd85a, #ffb347); }
 #ui .altar { border: 1px solid #ffd85a55; border-radius: 12px; padding: 6px; background: #ffd85a0d; }
 #ui .altar .card small { display: block; margin-top: 4px; font-size: 12px; opacity: .85; }
+
+/* écriteaux de la carte du monde : texte HTML net (même sur téléphone), qui suit la caméra */
+#wTags { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+#wTags .wtag { position: absolute; left: 0; top: 0; will-change: transform; }
+#wTags .wtag > span { display: block; padding: 2px 7px 3px; border-radius: 6px; background: rgba(24, 16, 10, .86); border: 1px solid rgba(255, 233, 168, .28);
+  color: #fff3d6; font: 700 13px/1.15 "Alegreya Sans", system-ui, sans-serif; text-align: center; white-space: nowrap; text-shadow: 0 1px 0 #000a; box-shadow: 0 1px 3px #0006; }
+#wTags .wtag small { display: block; font-weight: 600; font-size: 11px; opacity: .85; }
+#wTags .wtag.big > span { color: #ffe9a8; font-size: 14px; padding: 3px 9px 4px; background: rgba(8, 18, 22, .86); }
+#wTags .wtag.off > span { color: #b8b8b8; }
+#wTags .wtag.city > span { background: rgba(20, 18, 30, .86); }
+#wTags .wtag.bob > span { color: #ffe9a8; animation: wtagBob 1.8s ease-in-out infinite; }
+@keyframes wtagBob { 50% { transform: translateY(-3px); } }
