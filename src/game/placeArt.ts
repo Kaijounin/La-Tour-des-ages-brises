@@ -9,9 +9,9 @@ export const PLACE_DEFAULT: Record<string, string> = {
 };
 /** Clé de lieu d'un objet de la carte (portails et maisons ont une variante). */
 export const placeKey = (o: { type: string; dg?: string; kind?: string }) => (o.type === 'portal' ? `portal:${o.dg}` : o.type === 'house' ? `house:${o.kind}` : o.type);
-/** Échelle d'un bâtiment (multipliée par le zoom ; une case fait 64 px à l'échelle 1). */
-// la forge réutilise une maison : plus grande que les maisons du décor, pour qu'on la repère
-export const buildingScale = (type: string, bk: string) => (bk === 'castle' || bk === 'castle2' ? 0.42 : bk === 'gold' ? 0.75 : type === 'smith' ? 0.9 : type === 'house' ? 0.8 : 0.6);
+/** Échelle d'un bâtiment (multipliée par le zoom ; une case fait 64 px à l'échelle 1).
+ *  Une seule échelle pour tous les bâtiments Tiny Swords : leurs tailles d'origine font foi (le plus large, la Caserne, tient sur 2 cases). */
+export const buildingScale = (_type: string, bk: string) => (bk === 'castle' || bk === 'castle2' ? 0.42 : bk === 'gold' ? 0.75 : 0.7);
 /** Le bâtiment s'appuie à 26 px sous le centre de la case, les récoltes à 22 px, les personnages à 18 px. */
 export const FOOT = { building: 26, node: 22, unit: 18 } as const;
 export const NODE_SCALE = 0.85;

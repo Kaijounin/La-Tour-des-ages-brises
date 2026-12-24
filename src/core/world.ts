@@ -66,7 +66,7 @@ export const customWorldActive = () => customWorld != null;
 
 /** Construit une carte à partir de ses données (graine fixe pour les nuances du sol). */
 /** Grands bâtiments du hameau : ils occupent 2 cases côte à côte (la case du lieu et celle de droite), image centrée sur les deux. */
-export const WIDE_PLACES = new Set(['house', 'barracks', 'alch', 'smith', 'altar', 'dummy']);
+export const WIDE_PLACES = new Set(['house', 'barracks', 'alch', 'smith', 'altar', 'dummy', 'board']);
 export const objWidth = (o: { type: string }) => (WIDE_PLACES.has(o.type) ? 2 : 1);
 /** Cases occupées par un objet de la carte. */
 export const objCells = (o: { type: string; x: number; y: number }): [number, number][] => Array.from({ length: objWidth(o) }, (_, i) => [o.x + i, o.y]);

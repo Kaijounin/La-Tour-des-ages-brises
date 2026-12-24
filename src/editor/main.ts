@@ -167,7 +167,7 @@ function standing(): Drawn[] {
       } else paint = () => emoji(PLACES.find(p => p[0] === placeKey(o))?.[2] ?? '❔', cx, cy);
       const name = PLACES.find(p => p[0] === placeKey(o))?.[1];
       const p0 = paint;
-      if (name && o.type !== 'house') paint = () => { p0(); label(name, cx, cy + FOOT.building * k + 2); };
+      if (name && o.type !== 'house') paint = () => { p0(); lateLabels.push(() => label(name, cx, cy + FOOT.building * k + 2)); };
     }
     out.push({ y: o.y + 0.3, box, paint, sel: { k: 'obj', i } });
   });
@@ -204,6 +204,7 @@ function treeRect(x: number, y: number, sc: number) {
   return { box: [fx - w / 2, fy - 0.86 * h, w, h] as [number, number, number, number], paint: () => { if (im) ctx.drawImage(im, 0, 0, 192, 192, fx - w / 2, fy - 0.86 * h, w, h); } };
 }
 function emoji(e: string, x: number, y: number) { ctx.font = `${CS * 0.62}px system-ui, "Segoe UI Emoji", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e, x, y); ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic'; }
+let lateLabels: (() => void)[] = [];
 function label(t: string, x: number, y: number) {
   ctx.font = `bold ${Math.max(10, CS * 0.27)}px system-ui`; const w = ctx.measureText(t).width + 8, h = Math.max(13, CS * 0.34);
   ctx.fillStyle = '#1a120bcc'; ctx.fillRect(x - w / 2, y, w, h); ctx.fillStyle = '#fff3d6'; ctx.textAlign = 'center'; ctx.fillText(t, x, y + h - 3); ctx.textAlign = 'start';
@@ -215,7 +216,9 @@ function draw() {
   ctx.clearRect(0, 0, cv.width, cv.height);
   drawTerrain();
   const items = standing();
+  lateLabels = [];
   for (const it of items) it.paint();
+  for (const f of lateLabels) f();   // écriteaux par-dessus tous les bâtiments
   // cases bloquées par un décor solide (barrières…) : hachures rouges
   ctx.save(); ctx.strokeStyle = '#ff5a4ab0'; ctx.lineWidth = 1.5;
   for (const d of data.deco) if (decoSolid(d)) for (const [x, y] of decoCells(d, data.size)) {

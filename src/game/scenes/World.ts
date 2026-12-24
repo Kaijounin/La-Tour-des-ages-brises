@@ -160,7 +160,7 @@ export class WorldScene extends Scene {
         if (!(o.type === 'portal' && this.lockOf(o))) this.tilesL.occluders.push(im);
         // petit écriteau sous le bâtiment
         const name = o.type === 'portal' ? '' : PLACE_NAME[o.type] ?? '';
-        if (name) this.props.push(this.add.text(sx, sy + 28 * this.view.z, name, { fontFamily: 'Alegreya Sans, system-ui, sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#fff3d6', backgroundColor: '#1a120bcc', padding: { x: 5, y: 1 } }).setOrigin(0.5, 0).setDepth(d + 1));
+        if (name) this.props.push(this.add.text(sx, sy + 28 * this.view.z, name, { fontFamily: 'Alegreya Sans, system-ui, sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#fff3d6', backgroundColor: '#1a120bcc', padding: { x: 5, y: 1 } }).setOrigin(0.5, 0).setDepth(9000 + d));   // écriteau jamais caché par le bâtiment voisin
         if (o.type === 'portal') {
           const step = o.dg === 'foret' ? '① ' : o.dg === 'marais' ? '② ' : '', locked = !!this.lockOf(o);
           this.props.push(this.add.text(sx, sy + 26 * this.view.z - B.h * k - 4, `${step}${DUNGEONS[o.dg!].name}${locked ? ' 🔒' : ''}`, { fontFamily: 'Alegreya Sans, system-ui, sans-serif', fontSize: '13px', fontStyle: 'bold', color: locked ? '#b8b8b8' : '#ffe9a8', backgroundColor: '#0b1418cc', padding: { x: 6, y: 3 } }).setOrigin(0.5, 1).setDepth(d + 1));
