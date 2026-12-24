@@ -46,7 +46,7 @@ const TERRAIN: [string, string, string][] = [
   ['s', 'Escalier', '#8a7a68']
 ];
 const PLACES: [string, string, string][] = [
-  ['alch', "Alchimiste", '⚗️'], ['smith', 'Forgeron', '🔨'], ['barracks', 'Caserne', '⚔️'], ['chest', 'Coffre', '📦'], ['board', 'Tableau des exploits', '📜'], ['altar', 'Autel des Échos', '✨'],
+  ['alch', "Alchimiste", '⚗️'], ['smith', 'Armurerie', '🔨'], ['chest', 'Coffre', '📦'], ['board', 'Tableau des exploits', '📜'], ['altar', 'Autel des Échos', '✨'],
   ['dummy', 'Mannequin', '🎯'], ['pigeon', 'Pigeonnier', '🕊️'], ['portal:foret', 'Portail : Forêt', '🌲'], ['portal:marais', 'Portail : Marais', '🐸'], ['rift', 'La Faille', '🌀'],
   ['house:a', 'Maison 1', '🏠'], ['house:b', 'Maison 2', '🏠'], ['house:c', 'Maison 3', '🏠'], ['house:d', 'Maison 4', '🏠'], ['house:e', 'Maison 5', '🏠'], ['house:f', 'Maison 6', '🏠']
 ];

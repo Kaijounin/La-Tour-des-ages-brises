@@ -19,9 +19,9 @@ import { startCoop } from '../coopStart';
 import { esc, hideScreen, screenOpen, setMenuButton, showScreen } from '../ui';
 
 /** Nom affiché sous les bâtiments en vue de dessus. */
-const PLACE_NAME: Record<string, string> = { alch: 'Alchimiste', barracks: 'Caserne', smith: 'Forgeron', chest: 'Coffre', pigeon: 'Pigeonnier', dummy: 'Mannequin', board: 'Exploits', altar: 'Autel' };
+const PLACE_NAME: Record<string, string> = { alch: 'Alchimiste', barracks: 'Caserne', smith: 'Armurerie', chest: 'Coffre', pigeon: 'Pigeonnier', dummy: 'Mannequin', board: 'Exploits', altar: 'Autel' };
 const ICON: Record<string, string> = { alch: '⚗️', barracks: '⚔️', smith: '🔨', chest: '📦', board: '📜', altar: '✨', house: '🏠', rift: '🌀', dummy: '🎯', pigeon: '🕊️' };
-const NAME: Record<string, string> = { alch: "L'Alchimiste", barracks: 'La Caserne', smith: 'Le Forgeron', chest: 'Le Coffre', board: 'Tableau des exploits', altar: 'Autel des Échos', house: 'Maison', rift: 'La Faille', dummy: "Mannequin d'entraînement", pigeon: 'Le Pigeonnier' };
+const NAME: Record<string, string> = { alch: "L'Alchimiste", barracks: 'La Caserne', smith: "L'Armurerie", chest: 'Le Coffre', board: 'Tableau des exploits', altar: 'Autel des Échos', house: 'Maison', rift: 'La Faille', dummy: "Mannequin d'entraînement", pigeon: 'Le Pigeonnier' };
 const HOUSE_LINE: Record<string, string> = { a: '🏠 « Bonne chance là-haut ! »', b: '🏠 Ça sent le pain chaud.', c: '🏠 « Revenez entier, cette fois. »',
   d: '🏠 Quelqu\'un chante derrière la porte.', e: '🏠 « Encore un aventurier… »', f: '🏠 La porte est fermée à clé.' };
 /** Hautefaille : écriteau de chaque lieu (l'endroit de la ville, puis ce qu'on y fait). */
@@ -70,6 +70,8 @@ export class WorldScene extends Scene {
     const p = profile();
     if (!p.started) { this.scene.start('Title'); return; }
     this.world = C.genWorld(p.cur);
+    // étage 1 : les recrues attendent devant les maisons du hameau
+    if (p.cur === 1) C.placeRecruits(this.world, C.recruitOffers(p).map(r => r.rid));
     this.me = { ...this.world.spawn };
     this.view.n = this.world.board.cols;
     this.busy = false; this.walking = false; this.props = []; this.labels.clear();
@@ -149,6 +151,19 @@ export class WorldScene extends Scene {
       base.fillStyle(0x000000, 0.25); base.fillEllipse(sx, sy + 2, 40, 18);
       base.fillStyle(col, o.type === 'node' ? 0.5 : 0.85); base.fillEllipse(sx, sy - 2, 34, 15);
       this.props.push(base);
+      // recrue devant sa maison : le personnage (couleur jaune tant qu'il n'a pas rejoint l'équipe) et un écriteau
+      if (o.type === 'recruit') {
+        if (o.gone) { base.clear(); continue; }
+        const r = RECRUITS[1].find(x => x.rid === o.rid)!, z = this.view.z, sk = spriteOf(r.kind)?.replace(/^ts_/, '') ?? '', yk = sk.replace('_blue', '_yellow'), k = TS[yk] ? yk : sk;
+        base.clear(); base.fillStyle(0xffd27a, 0.35); base.fillEllipse(sx, sy + 14 * z, 44 * z, 18 * z);
+        if (PROJ === 'top' && TS[k] && this.textures.exists(`u_ts_${k}`)) {
+          const u = TS[k], spr = this.add.sprite(sx, sy + 18 * z, `u_ts_${k}`).setOrigin(0.5, u.foot / u.h).setScale(z * u.scale).setDepth(d).play({ key: `a_ts_${k}_idle`, startFrame: o.idx % 3 });
+          this.props.push(spr);
+        } else this.props.push(this.add.text(sx, sy + 4, r.emoji ?? KINDS[r.kind].emoji, { fontFamily: 'system-ui, "Segoe UI Emoji", sans-serif', fontSize: '28px' }).setOrigin(0.5, 1).setDepth(d));
+        const tag = this.add.text(sx, sy - 52 * z, `${r.emoji ?? KINDS[r.kind].emoji} ${r.name}\n✋ à recruter`, { fontFamily: 'Alegreya Sans, system-ui, sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#ffe9a8', align: 'center', backgroundColor: '#1a120bcc', padding: { x: 5, y: 2 }, lineSpacing: -2 }).setOrigin(0.5, 1).setDepth(9000 + d);
+        this.props.push(tag); this.tweens.add({ targets: tag, y: tag.y - 3, yoyo: true, repeat: -1, duration: 900, ease: 'Sine.easeInOut' });
+        continue;
+      }
       // vue de dessus : un vrai bâtiment Tiny Swords à la place de l'icône (sauf ressources, Faille et lieux sans image)
       const bk = PROJ === 'top' ? PLACE_BUILDING[placeKey(o)] : undefined;
       if (bk && this.textures.exists(`b_${bk}`)) {
@@ -443,13 +458,14 @@ export class WorldScene extends Scene {
     const el = document.getElementById('wHint'); if (!el) return;
     const o = this.hover ? this.objAt(this.hover.x, this.hover.y) : null;
     el.style.display = !o && window.matchMedia?.('(pointer: coarse)').matches ? 'none' : '';
-    if (!o) { el.innerHTML = 'Cliquez pour marcher, glissez pour regarder ailleurs. Récoltez 🌿, fabriquez chez l\'Alchimiste ⚗️, équipez-vous au Forgeron 🔨, recrutez à la Caserne ⚔️, puis entrez dans un donjon par un portail. Molette : zoom · ☰ : menu et guide du hameau.'; return; }
+    if (!o) { el.innerHTML = 'Cliquez pour marcher, glissez pour regarder ailleurs. Récoltez 🌿, fabriquez chez l\'Alchimiste ⚗️, équipez-vous à l\'Armurerie 🔨, recrutez les compagnons qui attendent devant les maisons, puis entrez dans un donjon par un portail. Molette : zoom · ☰ : menu et guide du hameau.'; return; }
     if (o.type === 'node') {
       const N = NODES[o.kind!], r = WRES[N.res], p = profile(), now = Date.now();
       el.innerHTML = `<b>${r.i} ${esc(N.n)}</b> · donne ${N.amt[0]}–${N.amt[1]} ${esc(r.n)}. ${C.nodeReady(p, o.id!, now) ? '✅ Prêt à récolter.' : `⏳ Repousse dans ${fmtTime(p.nodes[o.id!] - now)}.`}`;
       return;
     }
     if (o.type === 'portal') { const d = DUNGEONS[o.dg!], why = this.lockOf(o); el.innerHTML = `<b>${d.icon} ${esc(d.name)}</b> ${'★'.repeat(d.stars)} · ${why ? `🔒 ${esc(why)}` : esc(d.desc)}`; return; }
+    if (o.type === 'recruit') { const r = C.recruitOffers(profile()).find(x => x.rid === o.rid); if (r) { el.innerHTML = `<b>${r.emoji ?? KINDS[r.kind].emoji} ${esc(r.name)}</b> · ${esc(r.title)} (${esc(KINDS[r.kind].name)}) · touchez pour lui proposer de vous rejoindre.`; return; } }
     if (o.type === 'locked') { el.innerHTML = `<b>${o.icon} ${esc(o.n!)}</b> · 🔒 fermé pour l'instant : ce donjon arrive dans une prochaine version.`; return; }
     if (o.type === 'rift') {
       const p = profile();
@@ -485,8 +501,8 @@ export class WorldScene extends Scene {
     showScreen(`<h1>🏘️ ${f2 ? 'Hautefaille' : 'Le hameau'}</h1><p class="sub">Ce que fait chaque endroit, en quelques mots.</p><div class="list">
       ${row('🌿', 'Points de récolte', `Herbes, champignons, fleurs, eau, bois : touchez-les pour récolter. Ils repoussent en 4 à 8 minutes.`)}
       ${row('⚗️', 'L\'Alchimiste', `Transforme vos récoltes en consommables pour les combats : ${cons}.`)}
-      ${row('⚔️', f2 ? 'Le Bureau des recrues' : 'La Caserne', `Recrutez des compagnons avec vos récoltes : ${rec || 'tous recrutés'}. Choisissez l'équipe (3 héros au plus) et leur façon de jouer.`)}
-      ${row('🔨', 'Le Forgeron', `Fabrique et améliore l'équipement avec les matériaux rapportés des donjons : ${mats}.`)}
+      ${f2 ? row('⚔️', 'Le Bureau des recrues', `Recrutez des compagnons avec vos récoltes : ${rec || 'tous recrutés'}. Choisissez l'équipe (3 héros au plus) et leur façon de jouer.`) : row('🧑‍🤝‍🧑', 'Les recrues', `Elles attendent devant les maisons du hameau : touchez-les pour les recruter avec vos récoltes (${rec || 'toutes recrutées'}). L'équipe (3 héros au plus) se choisit en entrant dans un donjon.`)}
+      ${row('🔨', "L'Armurerie", `Fabrique et améliore l'équipement avec les matériaux rapportés des donjons : ${mats}.`)}
       ${row('📦', 'Le Coffre', 'Tout ce que vous possédez : récoltes, consommables, matériaux et équipement de réserve.')}
       ${row('🎯', 'Le Mannequin', 'Un combat guidé pour apprendre les bases.')}
       ${row('🕊️', 'Le Pigeonnier', 'Jouer à deux en ligne avec un ami.')}
@@ -515,6 +531,7 @@ export class WorldScene extends Scene {
       case 'alch': this.alch(); return;
       case 'chest': this.stash(); return;
       case 'barracks': this.barracks(); return;
+      case 'recruit': this.recruitScreen(o); return;
       case 'smith': this.openSmith(); return;
       case 'board': this.board(); return;
       case 'altar': this.altar(); return;
@@ -628,11 +645,31 @@ export class WorldScene extends Scene {
     });
   }
 
+  /** Une recrue devant sa maison : sa fiche, son prix, et on l'engage (elle rejoint l'équipe si une place est libre). */
+  private recruitScreen(o: WorldObj) {
+    const p = profile(), r = C.recruitOffers(p).find(x => x.rid === o.rid);
+    if (!r) return;
+    const K = KINDS[r.kind], tr = TRAITS[r.trait], ok = C.canAfford(p.res, r.cost);
+    showScreen(`<h1>${r.emoji ?? K.emoji} ${esc(r.name)}</h1><p class="sub">${esc(r.title)} · ${esc(K.name)} · arrive au niveau ${C.recruitLevel(p)}</p>
+      <div class="list"><p class="sub" style="text-align:left">${esc(K.desc ?? '')}</p><p class="sub" style="text-align:left;color:#d6ffb0">✦ ${esc(tr.n)} : ${esc(tr.d)}</p>
+      <h3>Pour le convaincre</h3><p class="sub">${wcost(r.cost, p.res)}</p></div>
+      <div class="row"><button class="btn" data-default data-act="rc" ${ok ? '' : 'disabled'}>🤝 Recruter</button><button class="btn alt" data-back data-act="back">↩ Plus tard</button></div>`,
+    act => {
+      if (act === 'rc' && C.recruit(p, r.rid)) {
+        saveProfile(p); o.gone = true; const c = this.world.board.grid[o.y][o.x]; if (c.obj === o.idx) c.obj = null;
+        this.close(); this.drawAll(); this.hud();
+        this.float(o.x, o.y, `${r.emoji ?? K.emoji} ${r.name} vous rejoint !`, '#d6ffb0');
+        return;
+      }
+      this.close();
+    });
+  }
+
   // ------------------------------------------------------------ forgeron du hameau
 
   private smithView(): ForgeView {
     const p = profile();
-    return { forge: new C.Forge(p.armory, p.inv), party: this.smithParty, title: '🔨 Le Forgeron', sub: 'Fabriquez, améliorez et fusionnez l\'équipement avec les matériaux rapportés des donjons.', back: { act: 'back', label: '↩ Sortir' } };
+    return { forge: new C.Forge(p.armory, p.inv), party: this.smithParty, title: '🔨 L\'Armurerie', sub: 'Fabriquez, améliorez et fusionnez l\'équipement avec les matériaux rapportés des donjons.', back: { act: 'back', label: '↩ Sortir' } };
   }
   private openSmith() {
     const p = profile();
@@ -658,13 +695,15 @@ export class WorldScene extends Scene {
     const team = C.teamOf(p, C.newFactory());
     const bag = WCONS.map(c => { const n = this.bag[c.id] || 0, have = p.cons[c.id] || 0; return `<div class="bagc" title="${esc(SPELLS[c.id].name)}">${SPELLS[c.id].icon}<button data-act="bm:${c.id}" ${n <= 0 ? 'disabled' : ''}>−</button><b>${n}</b><button data-act="bp:${c.id}" ${n >= BAG_MAX || n >= have ? 'disabled' : ''}>+</button><small>/ ${have}</small></div>`; }).join(' ');
     showScreen(`<h1>${d.icon} ${esc(d.name)}</h1><p class="sub">${'★'.repeat(d.stars)}${'☆'.repeat(3 - d.stars)} · ${d.rooms ?? 10} salles<br>${esc(d.desc)}<br><span style="color:#ffcf70">${d.rule}</span><br>👑 ${esc(d.boss)}</p>
-      <div class="list"><h3>Équipe</h3><p class="sub" style="text-align:left">${team.map(h => `${h.emoji} ${esc(h.name)} niv. ${h.lvl}${h.controller === 'ai' ? ' 🤖' : ''}`).join(' · ')}</p>${team.length < 2 ? '<p class="sub" style="color:#ffcf70">⚠️ Vous partez seul. Recrutez d\'abord un compagnon à la Caserne ⚔️ : les donjons sont pensés pour une équipe.</p>' : ''}
+      <div class="list"><h3>Équipe · ${p.team.length}/${C.TEAM_MAX}</h3>${p.roster.length > 1 ? `<div class="row" style="flex-wrap:wrap;justify-content:flex-start;gap:6px">${p.roster.map(b => { const inT = p.team.includes(b.rid); const st = STANCES[b.stance || DEFAULT_STANCE[b.kind]]; return `<span style="display:inline-flex;gap:2px"><button class="btn${inT ? '' : ' alt'}" data-act="tm:${b.rid}" ${b.hero ? 'disabled' : ''}>${b.emoji ?? KINDS[b.kind].emoji} ${esc(b.name)} niv. ${b.lvl}${inT ? ' ✔' : ''}</button>${b.hero ? '' : `<button class="btn alt" data-act="stn:${b.rid}" title="Posture : ${esc(st.n)} — ${esc(st.d)}">${st.i}</button>`}</span>`; }).join('')}</div><p class="sub" style="text-align:left;font-size:12px">Touchez un compagnon pour l'emmener ou le laisser au hameau ; le second bouton change sa posture (façon de jouer de l'IA).</p>` : `<p class="sub" style="text-align:left">${team.map(h => `${h.emoji} ${esc(h.name)} niv. ${h.lvl}`).join(' · ')}</p>`}${team.length < 2 ? '<p class="sub" style="color:#ffcf70">⚠️ Vous partez seul. Recrutez d\'abord un compagnon à la Caserne ⚔️ : les donjons sont pensés pour une équipe.</p>' : ''}
       <h3>Sac d'expédition · ${BAG_MAX} au plus de chaque</h3><div>${bag}</div></div>
       <div class="row"><button class="btn" data-default data-act="go">⚔️ Entrer</button>${dg === 'gardien' ? '' : '<button class="btn alt" data-act="local">🤝 À deux (même écran)</button><button class="btn alt" data-act="online">🌐 À deux (en ligne)</button>'}<button class="btn alt" data-back data-act="back">↩ Plus tard</button></div>`,
     act => {
       const [a, id] = act.split(':');
       if (a === 'back') { this.close(); return; }
       if (a === 'local' || a === 'online') { startCoop(this, a === 'online', () => this.portal(dg), dg); return; }
+      if (a === 'tm') { C.toggleTeam(p, id); saveProfile(p); }
+      if (a === 'stn') { C.cycleStance(p, id); saveProfile(p); }
       if (a === 'bm') this.bag[id] = Math.max(0, (this.bag[id] || 0) - 1);
       if (a === 'bp') this.bag[id] = Math.min(BAG_MAX, p.cons[id] || 0, (this.bag[id] || 0) + 1);
       if (a === 'go') {

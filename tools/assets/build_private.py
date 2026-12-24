@@ -183,7 +183,7 @@ for col in ('Red', 'Yellow', 'Purple'):
         im = Image.open(os.path.join(SRC, 'Buildings', f'{col} Buildings', h + '.png')).convert('RGBA'); im = im.crop(im.getbbox())
         im.save(os.path.join(DEST, 'buildings', k + '.png')); buildings[k] = {'w': im.width, 'h': im.height}
 # bâtiment de chaque lieu du hameau (remplace celui de la version libre)
-places = {'barracks': 'barracks', 'dummy': 'archery', 'alch': 'monastery', 'smith': 'house2', 'pigeon': 'tower', 'chest': 'coffre', 'board': 'exploits', 'altar': 'monastery_black',
+places = {'barracks': 'barracks', 'dummy': 'archery', 'alch': 'monastery', 'smith': 'barracks', 'pigeon': 'tower', 'chest': 'coffre', 'board': 'exploits', 'altar': 'monastery_black',
           'house:a': 'house1_red', 'house:b': 'house3_yellow', 'house:c': 'house2_purple', 'house:d': 'house1_yellow', 'house:e': 'house2_red', 'house:f': 'house3_purple'}
 # quel type de combattant prend quelle image (remplace la correspondance par défaut du jeu)
 kinds = {'lame': 'lancer_blue', 'tank': 'warrior2_blue', 'prie': 'monk_blue', 'arc': 'archer2_blue', **enemy_kinds}

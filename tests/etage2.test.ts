@@ -68,3 +68,13 @@ describe("expédition au Musée d'Histoire", () => {
     expect(m.maxHp).toBe(Math.round(KINDS[m.kind].hp * (1 + 0.16 * 8)));
   });
 });
+
+describe('hameau : recrues devant les maisons', () => {
+  it('chaque recrue de l\'étage 1 a sa place, atteignable depuis le départ', () => {
+    const w = C.genWorld(1);
+    C.placeRecruits(w, ['r_brann', 'r_ilya', 'r_vex', 'r_lyra']);
+    const rs = w.objs.filter(o => o.type === 'recruit');
+    expect(rs.map(o => o.rid).sort()).toEqual(['r_brann', 'r_ilya', 'r_lyra', 'r_vex']);
+    for (const o of rs) expect(C.approach(w, w.spawn.x, w.spawn.y, o)).toBeTruthy();
+  });
+});

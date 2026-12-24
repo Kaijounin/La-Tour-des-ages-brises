@@ -6,8 +6,8 @@ import MONDE1 from '../data/monde1.json';
 import { buildCity } from './city';
 import type { Board, Cell, Terrain } from './types';
 
-export type WorldObjType = 'alch' | 'barracks' | 'smith' | 'chest' | 'board' | 'altar' | 'portal' | 'rift' | 'node' | 'dummy' | 'pigeon' | 'locked' | 'house';
-export interface WorldObj { idx: number; type: WorldObjType; x: number; y: number; dg?: string; kind?: string; id?: string; fl?: number; icon?: string; n?: string }
+export type WorldObjType = 'alch' | 'barracks' | 'smith' | 'chest' | 'board' | 'altar' | 'portal' | 'rift' | 'node' | 'dummy' | 'pigeon' | 'locked' | 'house' | 'recruit';
+export interface WorldObj { idx: number; type: WorldObjType; x: number; y: number; dg?: string; kind?: string; id?: string; fl?: number; icon?: string; n?: string; /** Recrue qui attend devant sa maison. */ rid?: string; /** Recrue engagée : elle a quitté sa place. */ gone?: boolean }
 export interface World { board: Board; objs: WorldObj[]; spawn: { x: number; y: number } }
 
 /** Décor de la carte (vue de dessus) : personnage immobile, image, arbre, ou personnage qui fait des allers-retours. */
@@ -107,7 +107,7 @@ export function checkWorld(d: WorldData): { level: 'bloquant' | 'conseil'; msg: 
   if (!d || !Array.isArray(d.rows) || !Array.isArray(d.objs) || d.rows.length !== d.size || d.rows.some(r => r.length !== d.size)) { bad('Fichier de carte illisible.'); return out; }
   const w = buildWorld(d), sp = cell(w.board, d.spawn[0], d.spawn[1]);
   if (!sp || !walkable(w.board, d.spawn[0], d.spawn[1])) bad('Le point de départ doit être sur une case où l\'on peut marcher (herbe, chemin, marais), sans objet.');
-  const need: [WorldObjType, string, string?][] = [['alch', "l'Alchimiste"], ['smith', 'le Forgeron'], ['barracks', 'la Caserne'], ['chest', 'le Coffre'], ['board', 'le Tableau des exploits'], ['altar', "l'Autel des Échos"],
+  const need: [WorldObjType, string, string?][] = [['alch', "l'Alchimiste"], ['smith', "l'Armurerie"], ['chest', 'le Coffre'], ['board', 'le Tableau des exploits'], ['altar', "l'Autel des Échos"],
     ['dummy', 'le Mannequin'], ['pigeon', 'le Pigeonnier'], ['portal', 'le portail de la Forêt', 'foret'], ['portal', 'le portail du Marais', 'marais'], ['rift', 'la Faille']];
   for (const [t, name, dg] of need) {
     const n = d.objs.filter(o => o.type === t && (!dg || o.dg === dg)).length;
@@ -126,6 +126,28 @@ export function checkWorld(d: WorldData): { level: 'bloquant' | 'conseil'; msg: 
     if (d.rows[y][x] === 's' && !(+(d.height?.[y - 1]?.[x] ?? 0) === +(d.height?.[y]?.[x] ?? 0) + 1)) tip(`Escalier en ${x},${y} : il doit être juste au sud d'un plateau d'une hauteur de plus (sinon il ne mène nulle part).`);
   if (!d.objs.some(o => o.type === 'node')) tip('Aucun point de récolte : on ne pourra rien fabriquer chez l\'Alchimiste.');
   return out;
+}
+
+/**
+ * Recrues de l'étage 1 : chacune attend devant une maison du hameau (maisons prises dans l'ordre de leur modèle ; une maison sans place libre est sautée),
+ * sur la première case libre au pied de la maison. On les touche pour les recruter.
+ */
+export function placeRecruits(w: World, rids: string[]) {
+  const houses = w.objs.filter(o => o.type === 'house').sort((a, b) => (a.kind ?? '').localeCompare(b.kind ?? ''));
+  let hi = 0;
+  for (const rid of rids) while (hi < houses.length && !placeAt(rid, houses[hi++]));
+  function placeAt(rid: string, h: WorldObj): boolean {
+    // jamais sur un chemin ou un escalier, et sans couper l'accès à quoi que ce soit
+    for (const [x, y] of [[h.x, h.y + 1], [h.x + 1, h.y + 1], [h.x - 1, h.y], [h.x + 2, h.y], [h.x - 1, h.y + 1], [h.x + 2, h.y + 1], [h.x, h.y - 1], [h.x + 1, h.y - 1]] as [number, number][]) {
+      const c = cell(w.board, x, y);
+      if (!c || c.t === 'd' || c.t === 's' || !walkable(w.board, x, y) || (x === w.spawn.x && y === w.spawn.y)) continue;
+      const o: WorldObj = { idx: w.objs.length, type: 'recruit', x, y, rid };
+      w.objs.push(o); c.obj = o.idx;
+      if (w.objs.every(q => q.type === 'node' || q.type === 'house' || approach(w, w.spawn.x, w.spawn.y, q))) return true;
+      w.objs.pop(); c.obj = null;
+    }
+    return false;   // pas de place devant cette maison : la recrue va à la suivante
+  }
 }
 
 /** Carte de l'étage `floor` (1 : Terres d'Ombrebois, lue dans monde1.json ou l'éditeur ; 2 : Hautefaille, voir city.ts). */

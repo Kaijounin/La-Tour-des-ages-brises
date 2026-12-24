@@ -42,7 +42,7 @@ export const TUTO_STEPS: TutoStep[] = [
 export const TUTO_RECAP: [string, string][] = [
   ['🏰 Donjons de 10 salles', 'Un boss en salle 5, un boss final en salle 10. Entre deux salles, choisissez une porte : l\'indice derrière est vague… La Forêt est idéale pour commencer.'],
   ['🌟 Niveaux', 'Les monstres donnent de l\'XP. À chaque niveau, choisissez une statistique ; tous les 3 niveaux, un nouveau sort propre à votre classe.'],
-  ['⚒️ Équipement', 'Le Forgeron du hameau fabrique l\'équipement avec le butin des donjons. Refabriquer un objet l\'améliore jusqu\'à ★★★, et la Fusion combine deux objets.'],
+  ['⚒️ Équipement', 'L\'Armurerie du hameau fabrique l\'équipement avec le butin des donjons. Refabriquer un objet l\'améliore jusqu\'à ★★★, et la Fusion combine deux objets.'],
   ['🎒 Consommables', 'Potions, bombes, élixirs : l\'Alchimiste les fabrique avec ce que vous récoltez dehors. Ils apparaissent à côté de vos sorts.'],
-  ['⚔️ Compagnons', 'Recrutez-en à la Caserne : ils gardent leurs niveaux et leur équipement, et l\'IA les joue selon leur posture.']
+  ['⚔️ Compagnons', 'Recrutez ceux qui attendent devant les maisons du hameau : ils gardent leurs niveaux et leur équipement, et l\'IA les joue selon leur posture.']
 ];
