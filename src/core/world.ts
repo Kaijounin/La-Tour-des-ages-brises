@@ -141,6 +141,8 @@ export function placeRecruits(w: World, rids: string[]) {
     for (const [x, y] of [[h.x, h.y + 1], [h.x + 1, h.y + 1], [h.x - 1, h.y], [h.x + 2, h.y], [h.x - 1, h.y + 1], [h.x + 2, h.y + 1], [h.x, h.y - 1], [h.x + 1, h.y - 1]] as [number, number][]) {
       const c = cell(w.board, x, y);
       if (!c || c.t === 'd' || c.t === 's' || !walkable(w.board, x, y) || (x === w.spawn.x && y === w.spawn.y)) continue;
+      // pas juste sous un lieu : son écriteau et celui de la recrue se chevaucheraient
+      if (w.objs.some(q => q.type !== 'node' && q.type !== 'house' && q.type !== 'recruit' && (q.y === y - 1 || q.y === y - 2) && objCells(q).some(([qx]) => Math.abs(qx - x) <= 1))) continue;
       const o: WorldObj = { idx: w.objs.length, type: 'recruit', x, y, rid };
       w.objs.push(o); c.obj = o.idx;
       if (w.objs.every(q => q.type === 'node' || q.type === 'house' || approach(w, w.spawn.x, w.spawn.y, q))) return true;
