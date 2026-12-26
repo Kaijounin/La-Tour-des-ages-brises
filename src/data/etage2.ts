@@ -53,6 +53,63 @@ export const DUNGEONS_2: Record<string, DungeonDef> = {
   }
 };
 
+// ------------------------------------------------------------------ Tour Ombretech
+
+/** Sorts des robots de la Tour Ombretech. */
+export const SPELLS_3: Record<string, SpellDef> = {
+  o_balai: { name: 'Balai électrique', cost: 3, minR: 1, maxR: 1, dmg: [4, 6], perTurn: 2, fx: 'slash', target: 'enemy' },
+  o_taser: { name: 'Taser', cost: 3, minR: 1, maxR: 2, dmg: [5, 7], effect: 'push', perTurn: 1, fx: 'bolt', target: 'enemy' },
+  o_matraque: { name: 'Matraque', cost: 3, minR: 1, maxR: 1, dmg: [6, 8], perTurn: 2, fx: 'slash', target: 'enemy' },
+  o_scan: { name: 'Balayage laser', cost: 3, minR: 2, maxR: 5, los: true, dmg: [3, 5], effect: 'mark', perTurn: 1, fx: 'bolt', target: 'enemy' },
+  o_laser: { name: 'Rayon optique', cost: 3, minR: 2, maxR: 6, los: true, dmg: [6, 8], perTurn: 2, fx: 'bolt', target: 'enemy' },
+  o_canon: { name: 'Canon de garde', cost: 4, minR: 2, maxR: 7, los: true, dmg: [9, 12], perTurn: 1, fx: 'arrow', target: 'enemy' },
+  o_obus: { name: 'Obus', cost: 4, minR: 2, maxR: 5, los: true, line: true, dmg: [7, 9], area: { t: 'pierce', r: 2 }, perTurn: 1, fx: 'arrow', target: 'cell' },
+  o_mortier: { name: 'Canon lourd', cost: 4, minR: 2, maxR: 5, cd: 1, dmg: [7, 10], area: { t: 'circle', r: 1 }, perTurn: 1, fx: 'quake', target: 'cell' },
+  o_marteau: { name: 'Marteau-piqueur', cost: 4, minR: 1, maxR: 1, dmg: [11, 14], perTurn: 2, fx: 'slash', target: 'enemy' },
+  o_onde: { name: 'Onde de choc', cost: 4, minR: 1, maxR: 3, cd: 2, dmg: [6, 8], area: { t: 'circle', r: 1 }, perTurn: 1, fx: 'quake', target: 'cell' },
+  o_pique: { name: 'Piqué', cost: 3, minR: 1, maxR: 1, dmg: [7, 9], effect: 'dot', dot: [3, 2], perTurn: 2, fx: 'slash', target: 'enemy' },
+  o_surcharge: { name: 'Surcharge', cost: 3, minR: 1, maxR: 5, los: true, cd: 2, dmg: [4, 6], effect: 'sap', perTurn: 1, fx: 'bolt', target: 'enemy' },
+  o_eclair: { name: 'Foudre du Conseil', cost: 4, minR: 2, maxR: 6, cd: 1, dmg: [8, 11], area: { t: 'circle', r: 1 }, perTurn: 1, fx: 'bolt', target: 'cell' },
+  o_canons: { name: 'Canons jumeaux', cost: 4, minR: 1, maxR: 4, los: true, line: true, dmg: [9, 12], area: { t: 'pierce', r: 2 }, perTurn: 1, fx: 'arrow', target: 'cell' }
+};
+
+/** Les robots d'Ombretech : la sécurité de la tour s'est emballée. */
+export const KINDS_3: Record<string, KindDef> = {
+  o_entretien: { name: "Robot d'entretien", emoji: '🧹', hp: 18, ini: 12, pa: 4, pm: 4, spells: ['o_balai'], ai: 'melee', xp: 16, size: 0.8,
+    info: 'Il nettoie tout, y compris les intrus.' },
+  o_agent: { name: 'Agent-bot de sécurité', emoji: '🤖', hp: 30, ini: 9, pa: 5, pm: 3, spells: ['o_taser', 'o_matraque'], ai: 'melee', xp: 26,
+    info: 'Son taser repousse de 2 cases.' },
+  o_drone: { name: 'Drone de surveillance', emoji: '🛸', hp: 16, ini: 14, pa: 4, pm: 4, spells: ['o_scan'], ai: 'ranged', xp: 18, size: 0.85,
+    info: 'Il marque sa cible : les coups suivants la touchent plus fort.' },
+  o_oeil: { name: 'Œil-caméra', emoji: '📹', hp: 18, ini: 11, pa: 5, pm: 3, spells: ['o_laser'], ai: 'ranged', xp: 22, size: 0.9,
+    info: 'Il tire de loin, en ligne de vue.' },
+  o_sentinelle: { name: 'Sentinelle', emoji: '🗼', hp: 40, ini: 6, pa: 4, pm: 0, spells: ['o_canon'], ai: 'ranged', xp: 30, anchored: true,
+    info: 'Une tourelle : elle ne bouge jamais, mais tire fort et loin. Contournez sa ligne de vue.' },
+  o_char: { name: 'Char de livraison', emoji: '🚜', hp: 44, ini: 7, pa: 4, pm: 2, spells: ['o_obus'], ai: 'ranged', xp: 32, shell: 0.15,
+    info: 'Blindé (bouclier de 15 % qui se reforme). Ses obus traversent 3 cases en ligne.' },
+  o_proto: { name: 'Prototype M-1', emoji: '💣', hp: 36, ini: 6, pa: 4, pm: 2, spells: ['o_mortier'], ai: 'ranged', xp: 30,
+    info: 'Lent, mais son canon lourd touche toute une zone.' },
+  o_meca: { name: 'Méca de chantier', emoji: '🦾', hp: 60, ini: 8, pa: 6, pm: 3, spells: ['o_marteau', 'o_onde'], ai: 'melee', xp: 48, size: 1.15,
+    info: 'Lourd et brutal ; son onde de choc frappe autour de la cible.' },
+  o_aigle: { name: "Aigle d'acier", emoji: '🦅', hp: 34, ini: 16, pa: 5, pm: 5, spells: ['o_pique', 'o_surcharge'], ai: 'melee', xp: 40,
+    info: 'Il plonge, fait saigner, et sa surcharge retire 3 ⚡ au prochain tour de sa cible.' },
+  o_pdg: { name: "Le Conseil d'administration", emoji: '🏢', hp: 170, ini: 8, pa: 8, pm: 2, spells: ['o_eclair', 'o_canons', 'o_surcharge', 'summon'], summon: ['o_drone'], ai: 'ranged', xp: 300, size: 1.6, boss: true,
+    info: "Le méca du PDG d'Ombretech, piloté depuis le dernier étage. Sa foudre frappe en zone, ses canons transpercent les lignes, sa surcharge coupe l'énergie, et il appelle des drones." }
+};
+
+export const DUNGEONS_3: Record<string, DungeonDef> = {
+  ombretech: {
+    name: 'Tour Ombretech', icon: '🏢', stars: 3, rooms: 5, short: true, lvl: 9, floor: 2,
+    arenas: { first: 'accueil', boss: 'pdg', bossKind: 'o_pdg', rest: ['openspace', 'conseil', 'serveurs', 'labo', 'ascenseur', 'studio'] },
+    res: ['pierre', 'cristal', 'soie', 'os', 'dent'],
+    desc: "La sécurité de la tour s'est emballée : robots d'entretien, agents-bots, drones, tourelles… et, au dernier étage, le méca du PDG.",
+    rule: "🏢 5 étages : un combat dans le Hall d'accueil, trois étages au choix (au moins un évènement à chaque fois), puis le Bureau du PDG.",
+    mobs: ['o_entretien', 'o_agent', 'o_drone', 'o_oeil', 'o_sentinelle', 'o_char', 'o_proto', 'o_meca', 'o_aigle'],
+    boss: "Le Conseil d'administration (étage 5)",
+    theme: { gH: 210, gS: 20, gL: 22, bg: ['#1c2433', '#10151f', '#05070b'], fly: '140,220,255', tree: 'dead', water: 200, skirt: 30 }
+  }
+};
+
 // ------------------------------------------------------------------ compagnons d'Hautefaille
 
 /** Sorts des trois nouvelles classes : Ingénieure, Tireur, Médecin. */
@@ -68,6 +125,7 @@ export const HERO_SPELLS_2: Record<string, SpellDef> = {
   seringue: { name: 'Seringue', icon: '💉', cost: 2, minR: 0, maxR: 4, cd: 1, perTurn: 1, heal: [7, 10], effect: 'hot', fx: 'heal', target: 'ally', desc: 'Soigne tout de suite, puis l\'allié récupère 7 PV au début de chacun de ses 3 prochains tours.' },
   adrena: { name: 'Adrénaline', icon: '⚡', cost: 2, minR: 1, maxR: 3, cd: 3, perTurn: 1, effect: 'energy', fx: 'heal', target: 'ally', desc: 'Un allié gagne +3 ⚡ tout de suite.' },
   defib: { name: 'Défibrillateur', icon: '❤️‍🩹', cost: 4, minR: 1, maxR: 1, cd: 99, perTurn: 1, effect: 'revive', fx: 'heal', target: 'dead', desc: 'Une fois par combat : relève un allié tombé à côté de vous, avec 30 % de ses PV.' },
+  hack: { name: 'Court-circuit', icon: '📡', cost: 3, minR: 1, maxR: 4, los: true, cd: 4, perTurn: 1, effect: 'stun', fx: 'bolt', target: 'enemy', desc: 'Un ennemi saute son prochain tour (sans effet sur les boss).' },
   bistouri: { name: 'Bistouri', icon: '🔪', cost: 3, minR: 1, maxR: 1, dmg: [8, 11], effect: 'dot', dot: [3, 3], perTurn: 2, fx: 'slash', target: 'enemy', desc: 'Une incision nette : la cible saigne 3 PV pendant 3 tours.' }
 };
 export const HERO_KINDS_2: Record<string, KindDef> = {
@@ -88,12 +146,12 @@ export const RECRUITS_2: RecruitDef[] = [
   { rid: 'r_ines', kind: 'medecin', name: 'Docteure Inès', title: 'Urgentiste', trait: 'triage', emoji: '💉', cost: { w_fleur: 6, w_eau: 4 } }
 ];
 
-Object.assign(SPELLS, SPELLS_2, HERO_SPELLS_2);
+Object.assign(SPELLS, SPELLS_2, SPELLS_3, HERO_SPELLS_2);
 Object.assign(KINDS, HERO_KINDS_2);
 Object.assign(TRAITS, TRAITS_2);
-Object.assign(SPELL_POOL, { inge: ['guard', 'push', 'swap'], tireur: ['mark', 'hawk', 'riposte'], medecin: ['regen', 'hymn', 'recall'] });
+Object.assign(SPELL_POOL, { inge: ['hack', 'guard', 'push'], tireur: ['mark', 'hawk', 'riposte'], medecin: ['regen', 'hymn', 'recall'] });
 Object.assign(DEFAULT_STANCE, { inge: 'protecteur', tireur: 'prudent', medecin: 'soutien' });
 RECRUITS[2] = RECRUITS_2;
 
-Object.assign(KINDS, KINDS_2);
-Object.assign(DUNGEONS, DUNGEONS_2);
+Object.assign(KINDS, KINDS_2, KINDS_3);
+Object.assign(DUNGEONS, DUNGEONS_2, DUNGEONS_3);

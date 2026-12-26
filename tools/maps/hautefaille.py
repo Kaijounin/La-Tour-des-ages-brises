@@ -29,7 +29,7 @@ bld('caserne', 0, 9, 8, 8); obj('barracks', 4, 16)
 bld('poste', 8, 10, 4, 7); obj('pigeon', 10, 16)
 bld('musee', 14, 0, 13, 17); obj('portal', 20, 16, dg='musee')
 bld('immeuble', 33, 0, 4, 7)
-bld('ombretech', 31, 8, 10, 9); obj('locked', 36, 16, icon='🏢', n='Tour Ombretech', dg='ombretech')
+bld('ombretech', 31, 8, 10, 9); obj('portal', 36, 16, dg='ombretech')
 # --- milieu : rue du Musée
 bld('armurerie', 1, 21, 4, 9); obj('smith', 3, 29)
 bld('pharmacie', 6, 23, 4, 7); obj('alch', 8, 29)

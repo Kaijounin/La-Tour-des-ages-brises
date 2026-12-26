@@ -45,7 +45,7 @@ export class Expedition extends Forge {
   /** Gains de la dernière salle (affichage). */
   lastLoot: Record<string, number> = {};
   /** Salles traversées : numéro et type de porte choisie. */
-  history: { wave: number; type: RoomType }[] = [];
+  history: { wave: number; type: RoomType; event?: string }[] = [];
   private faille = false;
   /** Découvertes de l'expédition, pour l'encyclopédie : monstres croisés et abattus, événements, passifs révélés. */
   found = { met: {} as Record<string, true>, kills: {} as Record<string, number>, events: {} as Record<string, true>, traits: {} as Record<string, true> };
@@ -81,7 +81,13 @@ export class Expedition extends Forge {
       this.offers = this.rng.shuffle(this.dungeonItems()).slice(0, 4).map(x => x.id);
       this.phase = 'smith';
     } else if (this.roomType === 'fire') this.phase = 'fire';
-    else { this.event = this.rng.choice(EVENTS); this.found.events[this.event.id] = true; this.phase = 'event'; }
+    else {
+      // donjons qui ont leurs propres évènements : uniquement les leurs, sans repasser deux fois par le même
+      const own = EVENTS.filter(e => e.dg?.includes(this.dungeon)), pool = own.length ? own : EVENTS.filter(e => !e.dg);
+      const fresh = own.length ? pool.filter(e => !this.history.some(h => h.event === e.id)) : pool;   // étage 1 : tirage inchangé (parité avec le prototype)
+      this.event = this.rng.choice(fresh.length ? fresh : pool); this.found.events[this.event.id] = true; this.phase = 'event';
+      this.history[this.history.length - 1].event = this.event.id;
+    }
   }
 
   private startBattle() {

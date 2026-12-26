@@ -256,6 +256,9 @@ if INTERIORS and GOTHIC:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from build_floor2 import build_arena, build_folk, build_gothic
     gu, gk, ga = build_gothic(GOTHIC, DEST); units.update(gu); kinds.update(gk); avatars.update(ga)
+    import build_floor2
+    build_floor2.LEGACY = os.path.normpath(os.path.join(GOTHIC, '..', '..'))
+    ru, rk, ra = build_floor2.build_robots(build_floor2.LEGACY, DEST); units.update(ru); kinds.update(rk); avatars.update(ra)
     fu, fk, fa = build_folk(os.path.join(INTERIORS, '..', '..', '2_Characters', 'Character_Generator'), DEST); units.update(fu); kinds.update(fk); avatars.update(fa)
     arena = build_arena(INTERIORS, DEST)
 json.dump({'units': units, 'kinds': kinds, 'deco': deco, 'catalog': catalog, 'projectiles': projectiles, 'spellFx': spell_fx, 'buildings': buildings, 'places': places, 'avatars': avatars, 'credit': 'Tiny Swords (Pixel Frog) — version actuelle' + (' + Enemy Pack' if ENEMY else '') + (' + Modern Exteriors (LimeZu)' if LIMEZU else '') + (' + Modern Interiors (LimeZu) + Gothicvania (ansimuz)' if arena else ''), **({'city': city} if city else {}), **({'arena': arena} if arena else {})}, open(os.path.join(DEST, 'manifest.json'), 'w'), indent=1)

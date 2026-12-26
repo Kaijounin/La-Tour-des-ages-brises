@@ -198,11 +198,9 @@
    "dg": "musee"
   },
   {
-   "type": "locked",
+   "type": "portal",
    "x": 36,
    "y": 16,
-   "icon": "🏢",
-   "n": "Tour Ombretech",
    "dg": "ombretech"
   },
   {

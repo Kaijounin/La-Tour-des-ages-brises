@@ -306,7 +306,7 @@ export class WorldScene extends Scene {
       if (o.type === 'node' || o.type === 'recruit') continue;
       const p = at(o.x, o.y), top = 10000 + o.y;
       if (o.type === 'locked') { label(p.sx, p.sy - S * 0.55, `${o.icon} ${o.n} 🔒`, 'donjon · bientôt', top, '#c8c8d8'); continue; }
-      if (o.type === 'portal') { const D = DUNGEONS[o.dg!]; label(p.sx, p.sy - S * 0.55, `${D.icon} ${D.name}`, `donjon · ${'★'.repeat(D.stars)}`, top, '#ffd27a'); continue; }
+      if (o.type === 'portal') { const D = DUNGEONS[o.dg!], lk = !!this.lockOf(o); label(p.sx, p.sy - S * 0.55, `${D.icon} ${D.name}${lk ? ' 🔒' : ''}`, lk ? 'donjon · après le Musée' : `donjon · ${'★'.repeat(D.stars)}`, top, lk ? '#c8c8d8' : '#ffd27a'); continue; }
       if (o.type === 'rift') {
         // halo au sol autour du bassin, et lueur violette par-dessus (la fontaine est fendue par la Faille)
         const cx = p.sx + S / 2, cy = p.sy - S * 0.55;

@@ -165,6 +165,8 @@ export class Battle {
       carry = Math.min(e.maxRes, e.en | 0); e.en = e.maxEn + carry; e.carry = carry;
       const c = cell(this.board, e.x, e.y);
       if (e.mudEn && c && c.t === 'm') e.en += e.mudEn;
+      if (e.sapped) { e.en = Math.max(0, e.en - e.sapped); e.sapped = 0; this.emit({ type: 'status', e, what: 'sap' }); }
+      if (e.stunned) { e.en = 0; e.stunned = 0; this.emit({ type: 'status', e, what: 'stun' }); }   // court-circuité : ni pas ni sort ce tour-ci
     }
     for (const k in e.cd) if (e.cd[k] > 0) e.cd[k]--;
     e.movedTurn = false;
@@ -368,6 +370,8 @@ export class Battle {
         if (sp.effect === 'dot' && e.team !== c.team) { const [dd, dt] = sp.dot || [5, 3]; e.dots = e.dots.filter(d => d.src !== c.id); e.dots.push({ dmg: dd, turns: dt, src: c.id }); }
         if (sp.effect === 'cleanse' && e.team === c.team) e.dots = [];
         if (sp.effect === 'mark' && e.team !== c.team) e.mark = 2;
+        if (sp.effect === 'sap' && e.team !== c.team && e.alive) e.sapped = 3;
+        if (sp.effect === 'stun' && e.team !== c.team && e.alive && !e.boss) e.stunned = 1;
         if (sp.effect === 'riposte' && e === c) e.riposte = 1;
         if (sp.effect) this.emit({ type: 'status', e, what: sp.effect });
       }
@@ -498,6 +502,7 @@ export class Battle {
           if (sp.heal) { const o = tx === cx && ty === cy ? e : entAt(b, tx, ty); if (o) val += Math.min(o.maxHp - o.hp, (sp.heal[0] + sp.heal[1]) / 2) * 1.3; }
           if (sp.effect === 'summon') val = e.team === 'hero' ? (foes.some(f => manh(f.x, f.y, tx, ty) <= 3) ? 12 : 0) : this.mobs().length < 9 ? 14 : 0;
           if (sp.effect === 'revive') val = 40;
+          if (sp.effect === 'stun') { const o = entAt(b, tx, ty); val = o && o.team !== e.team && !o.boss && !o.stunned ? 6 + Math.min(14, o.maxHp / 6) : 0; }
           if (sp.effect === 'energy' && sp.target === 'ally') { const o = entAt(b, tx, ty); val = o && o !== e ? 9 : 0; }
           if (e.team === 'hero') {
             if (sp.shield) {

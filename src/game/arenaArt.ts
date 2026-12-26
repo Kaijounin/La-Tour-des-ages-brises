@@ -67,6 +67,13 @@ export function drawArena(sc: Scene, v: IsoView, b: Board, layer: TileLayer): bo
       const x = L + (a.x + 0.5) / n * span;
       g.beginPath(); g.moveTo(x - 30 * z, T - 40 * z); g.lineTo(x + 30 * z, T - 40 * z); g.lineTo(x + 170 * z, B); g.lineTo(x + 50 * z, B); g.closePath(); g.fillPath();
     }
+  } else if (A.mood === 'neon') {
+    // salles techniques de la Tour : pénombre bleutée, liseré lumineux au pied du mur
+    const g = push(sc.add.graphics().setDepth(1500)); g.fillStyle(0x001028, 0.25); g.fillRect(L, T - wallH, R - L, B - T + wallH);
+    const glow = push(sc.add.graphics().setDepth(-10.5).setBlendMode(1));
+    glow.fillStyle(0x40c8ff, 0.5); glow.fillRect(L, T - 4 * z, R - L, 3 * z);
+    glow.fillStyle(0x40c8ff, 0.08); glow.fillRect(L, T, R - L, 40 * z);
+    sc.tweens.add({ targets: glow, alpha: 0.45, yoyo: true, repeat: -1, duration: 1100, ease: 'Sine.easeInOut' });
   } else if (A.mood === 'ember') {
     const g = push(sc.add.graphics().setDepth(1500)); g.fillStyle(0x2a0010, 0.22); g.fillRect(L, T - wallH, R - L, B - T + wallH);
     const glow = push(sc.add.graphics().setDepth(-10.5).setBlendMode(1));

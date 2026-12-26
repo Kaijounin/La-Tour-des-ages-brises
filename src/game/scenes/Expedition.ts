@@ -41,7 +41,7 @@ const INTENT_ICON: Record<string, string> = { attack: '⚔️', heal: '💚', su
 const STATUS_TXT: Record<string, string> = {
   taunt: 'Provoqué !', root: '🌿 Immobilisé', dot: '☠️ Empoisonné', mark: '🎯 Marqué', riposte: '🔁 En garde', rage: '💢 Rage',
   hot: '⏳ Soin continu', guard: '🤝 Protégé', cleanse: '🧴 Purifié', bleed: '🩸 Saigne', energy: '+3 ⚡',
-  shell: '🐢 Carapace reformée', farsight: '🦅 +2 portée'
+  shell: '🐢 Carapace reformée', farsight: '🦅 +2 portée', sap: '🔋 Surcharge : −3 ⚡', stun: '📡 Court-circuité'
 };
 const resIcon = (k: string) => RES[k]?.i ?? k;
 

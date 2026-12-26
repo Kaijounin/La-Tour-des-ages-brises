@@ -3,6 +3,7 @@
 import * as C from '../src/core';
 import { ITEMS, RECRUITS } from '../src/data';
 
+const TARGET = process.env.DG || 'musee';   // DG=ombretech : le Musée d'abord, puis la Tour
 const N = +(process.argv[2] || 20), TRIES = +(process.argv[3] || 4), MIX = process.argv[4];   // 4e argument : « mix » = les recrues d'Hautefaille partent au Musée
 function autoForge(p: C.Profile) {
   const party = p.roster.map(b => C.heroFromBuild(C.newFactory(), b)), f = new C.Forge(p.armory, p.inv);
@@ -51,12 +52,13 @@ for (let a = 0; a < N; a++) {
     const two = MIX === 'fresh' ? [RECRUITS[1][0], RECRUITS[1][2]] : MIX === 'mix' ? [RECRUITS[2][a % 3], RECRUITS[2][(a + 1) % 3]] : RECRUITS[2].filter(r => r.kind === MIX).concat(RECRUITS[1][0]);
     p.team = [p.roster[0].rid, ...two.slice(0, 2).map(r => r.rid)];
   }
+  if (TARGET !== 'musee') { for (let i = 0; i < 8; i++) if (run(p, rng, 'musee').won) break; lv.push(p.roster.reduce((s, b) => s + b.lvl, 0) / p.roster.length); }
   for (let t = 0; t < TRIES; t++) {
-    const r = run(p, rng, 'musee'); reach.push(r.won ? 6 : r.wave); if (!r.won) deathAt[r.wave] = (deathAt[r.wave] || 0) + 1;
+    const r = run(p, rng, TARGET); reach.push(r.won ? 6 : r.wave); if (!r.won) deathAt[r.wave] = (deathAt[r.wave] || 0) + 1;
     if (r.won) { if (t === 0) first++; any++; break; }
   }
 }
 const avg = (a: number[]) => (a.reduce((s, v) => s + v, 0) / a.length).toFixed(1);
-console.log(`${N} aventures · niveau moyen en arrivant : ${avg(lv)} · Musée gagné du 1er coup : ${first}/${N} · en ${TRIES} essais : ${any}/${N} · salle atteinte (6 = victoire) : ${avg(reach)}`);
+console.log(`${N} aventures · niveau moyen en arrivant : ${avg(lv)} · ${TARGET} gagné du 1er coup : ${first}/${N} · en ${TRIES} essais : ${any}/${N} · salle atteinte (6 = victoire) : ${avg(reach)}`);
 const hist: Record<number, number> = {}; for (const r of reach) hist[r] = (hist[r] || 0) + 1; console.log('répartition :', JSON.stringify(hist));
 console.log('défaites par salle :', JSON.stringify(deathAt));

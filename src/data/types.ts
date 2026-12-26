@@ -7,7 +7,7 @@ export type Team = 'hero' | 'mob' | 'env';
 export type SpellTarget = 'cell' | 'empty' | 'self' | 'enemy' | 'ally' | 'dead';
 export type SpellEffect =
   | 'taunt' | 'swap' | 'guard' | 'rage' | 'hot' | 'root' | 'recall' | 'dot' | 'mark'
-  | 'riposte' | 'push' | 'pull' | 'summon' | 'cleanse' | 'energy' | 'farsight' | 'revive';
+  | 'riposte' | 'push' | 'pull' | 'summon' | 'cleanse' | 'energy' | 'farsight' | 'revive' | 'sap' | 'stun';
 
 export interface SpellDef {
   name: string; fx?: string;
@@ -54,7 +54,7 @@ export interface DungeonDef {
   /** Donjon court : la salle 1 est un combat, les salles du milieu proposent toujours au moins une salle sans combat, la dernière est le boss. */ short?: boolean;
   /** Niveau de départ des monstres (s'ajoute au numéro de salle). */ lvl?: number;
   /** Étage du donjon (1 par défaut). */ floor?: number;
-  /** Arènes à plan fixe (voir arenas.ts) : première salle, salle du boss, et les autres tirées au hasard. */ arenas?: { first: string; boss: string; rest: string[] };
+  /** Arènes à plan fixe (voir arenas.ts) : première salle, salle du boss, et les autres tirées au hasard. */ arenas?: { first: string; boss: string; rest: string[]; bossKind?: string };
 }
 export interface RoomDef { n: string; i: string; w: number; hints: string[] }
 

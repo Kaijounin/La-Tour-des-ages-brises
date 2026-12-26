@@ -32,7 +32,7 @@ Le 4e dossier est **Modern Exteriors** de LimeZu (acheté) : la ville d'Hautefai
 redistribution, crédit obligatoire (fait dans l'écran Crédits). Pour ne refaire que la ville :
 `python3 tools/assets/build_city.py "<dossier Modern_Exteriors_32x32>" "<copie du dépôt privé>"`.
 Les 5e et 6e dossiers vont ensemble : **Modern Interiors** de LimeZu (acheté, même licence) pour les
-salles du Musée d'Histoire (`arena/`, rubrique `arena`), et les personnages **Gothicvania** de la Legacy
+salles du Musée d'Histoire et de la Tour Ombretech (`arena/`, rubrique `arena`), les robots de la Tour (dossiers **Warped** et **TinyRPG** de la même Legacy Collection, CC0, retrouvés depuis le dossier Gothicvania), et les personnages **Gothicvania** de la Legacy
 Collection d'ansimuz (CC0) pour les Échappés (`units/`). Les plans des salles sont dans `src/data/arenas.ts`.
 Le plan de la ville est dans `src/data/monde2.json`, produit par `python3 tools/maps/hautefaille.py`.
 

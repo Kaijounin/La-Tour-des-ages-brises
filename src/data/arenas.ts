@@ -13,7 +13,7 @@ export interface ArenaDef {
   art: { k: string; x: number; b: number }[];
   props: ArenaProp[];
   mobs: string[];
-  mood?: 'night' | 'ember';
+  mood?: 'night' | 'ember' | 'neon';
   /** Salle étroite : seules ces rangées existent (les autres sont du vide). */ band?: [number, number];
   /** Case où se tient le boss au début du combat (au milieu de la salle). */ bossAt?: [number, number];
 }
@@ -98,5 +98,77 @@ export const ARENAS: Record<string, ArenaDef> = {
       ...posts(10, [3, 4, 7, 8])
     ],
     mobs: ['m_chevalier', 'm_spectre', 'm_oeil']
+  },
+
+  // ---------------------------------------------------------------- Tour Ombretech (étage 2)
+  accueil: {
+    id: 'accueil', name: "Le Hall d'accueil", floor: 'o_accueil', wall: 'o_accueil', rug: { f: 'o_tapis_bleu', x0: 0, y0: 5, x1: 12, y1: 7 },
+    art: [{ k: 'o_drapeau', x: 1.5, b: 100 }, { k: 'o_ecran', x: 5.5, b: 118 }, { k: 'o_drapeau2', x: 9.5, b: 100 }, { k: 'o_portrait', x: 3.5, b: 96 }, { k: 'o_portrait', x: 7.5, b: 96 }],
+    props: [
+      { k: 'o_pupitre', x: 5, y: 1, t: 'w' }, { k: 'o_pupitre2', x: 6, y: 1, t: 'w' },
+      { k: 'o_borne', x: 5, y: 4, t: 'r' }, { k: 'o_borne', x: 6, y: 8, t: 'r' },
+      { k: 'plante', x: 0, y: 0, t: 'r' }, { k: 'plante', x: 11, y: 0, t: 'r' }, { k: 'plante2', x: 0, y: 11, t: 'r' }, { k: 'plante2', x: 11, y: 11, t: 'r' },
+      { k: 'o_chaise', x: 4, y: 10, t: 'w' }, { k: 'o_chaise2', x: 7, y: 10, t: 'w' }, { k: 'o_extincteur', x: 3, y: 2, t: 'w' }
+    ],
+    mobs: ['o_agent', 'o_entretien', 'o_drone']
+  },
+  openspace: {
+    id: 'openspace', name: "L'Open space", floor: 'o_openspace', wall: 'o_openspace',
+    art: [{ k: 'o_ecran2', x: 2.5, b: 118 }, { k: 'o_portrait', x: 6, b: 96 }, { k: 'o_ecran2', x: 9.5, b: 118 }],
+    props: [
+      ...[2, 5, 8].flatMap(y => [{ k: 'o_bureau', x: 4, y, t: 'w' as const }, { k: 'o_bureau3', x: 6, y, t: 'w' as const }, { k: 'o_chaise', x: 4, y: y + 1, t: 'w' as const }]),
+      { k: 'o_frigo', x: 0, y: 0, t: 'r' }, { k: 'plante', x: 11, y: 0, t: 'r' }, { k: 'plante2', x: 11, y: 11, t: 'r' }, { k: 'o_borne', x: 8, y: 11, t: 'r' }
+    ],
+    mobs: ['o_entretien', 'o_oeil', 'o_drone', 'o_agent']
+  },
+  conseil: {
+    id: 'conseil', name: 'La Salle du conseil', floor: 'o_conseil', wall: 'o_conseil', rug: { f: 'o_moquette', x0: 3, y0: 2, x1: 9, y1: 10 },
+    art: [{ k: 'o_portrait', x: 2, b: 96 }, { k: 'o_drapeau', x: 4.5, b: 100 }, { k: 'o_ecran', x: 6, b: 118 }, { k: 'o_drapeau2', x: 7.5, b: 100 }, { k: 'o_portrait', x: 10, b: 96 }],
+    props: [
+      { k: 'o_table', x: 5, y: 5, w: 2, t: 'w' }, { k: 'o_table2', x: 5, y: 7, w: 2, t: 'w' },
+      { k: 'o_chaise', x: 4, y: 5, t: 'w' }, { k: 'o_chaise', x: 4, y: 7, t: 'w' }, { k: 'o_chaise2', x: 7, y: 5, t: 'w' }, { k: 'o_chaise2', x: 7, y: 7, t: 'w' },
+      { k: 'o_lutrin', x: 6, y: 2, t: 'w' }, { k: 'plante', x: 0, y: 0, t: 'r' }, { k: 'plante', x: 11, y: 0, t: 'r' }, { k: 'plante2', x: 0, y: 11, t: 'r' }, { k: 'plante2', x: 11, y: 11, t: 'r' }
+    ],
+    mobs: ['o_agent', 'o_aigle', 'o_oeil']
+  },
+  serveurs: {
+    id: 'serveurs', name: 'La Salle des serveurs', floor: 'o_serveurs', wall: 'o_serveurs', mood: 'neon',
+    art: [{ k: 'o_moniteur', x: 3, b: 100 }, { k: 'o_moniteur2', x: 6, b: 100 }, { k: 'o_moniteur', x: 9, b: 100 }],
+    props: [2, 5, 8, 11].flatMap((y, i) => [3, 4, 6, 7].filter((_, j) => (i + j) % 4 !== 3).map((x, j) => ({ k: (i + j) % 2 ? 'o_baie2' : 'o_baie', x, y: y === 11 ? 10 : y, t: 'r' as const }))),
+    mobs: ['o_sentinelle', 'o_drone', 'o_char', 'o_oeil']
+  },
+  labo: {
+    id: 'labo', name: 'Le Labo de robotique', floor: 'o_labo', wall: 'o_labo', mood: 'neon',
+    art: [{ k: 'o_moniteur', x: 2, b: 100 }, { k: 'o_ecran2', x: 6, b: 118 }, { k: 'o_moniteur2', x: 10, b: 100 }],
+    props: [
+      { k: 'o_cuve1', x: 4, y: 2, t: 'r' }, { k: 'o_cuve2', x: 6, y: 5, t: 'r' }, { k: 'o_cuve3', x: 4, y: 8, t: 'r' }, { k: 'o_cuve1', x: 7, y: 10, t: 'r' },
+      { k: 'o_baie2', x: 7, y: 2, t: 'r' }, { k: 'o_bureau3', x: 5, y: 10, t: 'w' }, { k: 'o_extincteur', x: 0, y: 0, t: 'w' }
+    ],
+    mobs: ['o_proto', 'o_meca', 'o_entretien', 'o_drone']
+  },
+  ascenseur: {
+    id: 'ascenseur', name: "Le Couloir des ascenseurs", floor: 'o_ascenseur', wall: 'o_ascenseur', band: [4, 7], rug: { f: 'o_tapis_bleu', x0: 0, y0: 5, x1: 12, y1: 7 },
+    art: [{ k: 'o_ascenseur', x: 1.5, b: 120 }, { k: 'o_ascenseur', x: 5.5, b: 120 }, { k: 'o_ascenseur', x: 9.5, b: 120 }],
+    props: [{ k: 'plante', x: 3, y: 4, t: 'r' }, { k: 'o_extincteur', x: 7, y: 4, t: 'w' }, { k: 'plante2', x: 5, y: 7, t: 'r' }, { k: 'o_chaise', x: 9, y: 7, t: 'w' }],
+    mobs: ['o_agent', 'o_aigle', 'o_entretien']
+  },
+  studio: {
+    id: 'studio', name: 'Le Studio télé', floor: 'o_studio', wall: 'o_studio',
+    art: [{ k: 'o_fond_vert', x: 6, b: 112 }, { k: 'o_moniteur', x: 2, b: 100 }, { k: 'o_moniteur2', x: 10, b: 100 }],
+    props: [
+      { k: 'o_camera', x: 4, y: 3, t: 'w' }, { k: 'o_camera2', x: 4, y: 8, t: 'w' }, { k: 'o_projo', x: 6, y: 1, t: 'w' }, { k: 'o_projo2', x: 6, y: 10, t: 'w' },
+      { k: 'o_fauteuil', x: 7, y: 5, t: 'w' }, { k: 'o_fauteuil2', x: 7, y: 6, t: 'w' }
+    ],
+    mobs: ['o_oeil', 'o_drone', 'o_agent', 'o_proto']
+  },
+  pdg: {
+    id: 'pdg', name: 'Le Bureau du PDG', floor: 'o_conseil', wall: 'o_conseil', mood: 'neon', bossAt: [6, 5], rug: { f: 'o_moquette', x0: 3, y0: 2, x1: 10, y1: 10 },
+    art: [{ k: 'o_drapeau', x: 2.5, b: 100 }, { k: 'o_portrait', x: 4.5, b: 96 }, { k: 'o_ecran', x: 6, b: 118 }, { k: 'o_portrait', x: 7.5, b: 96 }, { k: 'o_drapeau2', x: 9.5, b: 100 }],
+    props: [
+      { k: 'o_bureau3', x: 6, y: 1, t: 'w' }, { k: 'o_fauteuil', x: 7, y: 1, t: 'w' },
+      { k: 'plante', x: 0, y: 0, t: 'r' }, { k: 'plante', x: 11, y: 0, t: 'r' }, { k: 'plante2', x: 0, y: 11, t: 'r' }, { k: 'plante2', x: 11, y: 11, t: 'r' },
+      { k: 'o_baie', x: 3, y: 10, t: 'r' }, { k: 'o_baie2', x: 9, y: 10, t: 'r' }
+    ],
+    mobs: ['o_agent', 'o_drone', 'o_entretien']
   }
 };

@@ -1,7 +1,7 @@
 // Étage 2 : Hautefaille et le Musée d'Histoire (donjon court à arènes fixes).
 import { describe, expect, it } from 'vitest';
 import * as C from '../src/core';
-import { ARENAS, DUNGEONS, KINDS, SPELLS, STANCES } from '../src/data';
+import { ARENAS, DUNGEONS, EVENTS, KINDS, SPELLS, STANCES } from '../src/data';
 
 function team(f: C.EntityFactory, lvl = 1) {
   return (['lame', 'tank', 'prie'] as const).map((k, i) => {
@@ -66,6 +66,52 @@ describe("expédition au Musée d'Histoire", () => {
     const { board } = C.createRoom({ rng, factory: f, dungeon: 'musee', wave: 1, party: team(f), rooms: 5 });
     const m = board.ents.find(e => e.team === 'mob')!;
     expect(m.maxHp).toBe(Math.round(KINDS[m.kind].hp * (1 + 0.16 * 8)));
+  });
+});
+
+describe('Tour Ombretech', () => {
+  it("5 étages : le Hall d'accueil, des évènements de la Tour seulement, jamais deux fois le même, puis le PDG", () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const rng = new C.Rng(seed), f = C.newFactory();
+      const x = new C.Expedition({ rng, factory: f, dungeon: 'ombretech', party: team(f, 12), bag: { potion: 2 } });
+      x.start(); expect(x.battle!.board.arena).toBe('accueil');
+      const seen: string[] = [];
+      for (let guard = 0; guard < 300 && x.phase !== 'won' && x.phase !== 'lost'; guard++) {
+        if (x.phase === 'battle') {
+          if (x.wave === 5) { expect(x.battle!.board.arena).toBe('pdg'); expect(x.battle!.ents.some(e => e.kind === 'o_pdg')).toBe(true); }
+          for (const e of x.battle!.ents) expect(KINDS[e.kind]).toBeDefined();
+          if (x.battle!.result === 'play') x.battle!.advance();
+          x.afterBattleStep();
+        } else if (x.phase === 'levelup') { const c = x.levelChoice()!; x.pickLevel(C.autoPickIdx(c.hero, c.list)); }
+        else if (x.phase === 'doors') x.chooseDoor(x.doors.findIndex(d => d.type === 'event') >= 0 ? x.doors.findIndex(d => d.type === 'event') : 0);
+        else if (x.phase === 'event') {
+          expect(x.event!.dg).toContain('ombretech'); expect(seen).not.toContain(x.event!.id); seen.push(x.event!.id);
+          const i = x.event!.c.findIndex((_, k) => x.canChoose(k)); x.choose(Math.max(0, i)); x.leaveRoom();
+        }
+        else if (x.phase === 'fire') { x.fire(0); x.leaveRoom(); }
+        else if (x.phase === 'smith') x.leaveRoom();
+      }
+      expect(['won', 'lost']).toContain(x.phase);
+    }
+  });
+  it('chaque sort et chaque robot existent ; trois évènements pour le Musée et pour la Tour', () => {
+    for (const k of DUNGEONS.ombretech.mobs.concat('o_pdg')) for (const s of KINDS[k].spells) expect(SPELLS[s], s).toBeDefined();
+    expect(EVENTS.filter(e => e.dg?.includes('musee')).length).toBe(3);
+    expect(EVENTS.filter(e => e.dg?.includes('ombretech')).length).toBe(3);
+  });
+  it("s'ouvre quand le Dragon du Musée est battu, même après l'Ascension", () => {
+    const o = { type: 'portal', dg: 'ombretech', x: 0, y: 0 } as C.WorldObj;
+    expect(C.lockedReason({ musee: 4 }, { 1: true }, o)).toBeTruthy();
+    expect(C.lockedReason({ musee: 5 }, { 1: true }, o)).toBeNull();
+  });
+  it('court-circuit : un ennemi perd son prochain tour ; surcharge : 3 ⚡ de moins', () => {
+    const f = C.newFactory(), grid = Array.from({ length: 8 }, () => Array.from({ length: 8 }, () => ({ t: 'g' } as never)));
+    const a = C.makeEntity(f, 'inge', 1, 1, 'hero'), m = C.makeEntity(f, 'o_agent', 3, 1, 'mob'), g = C.makeEntity(f, 'o_aigle', 2, 1, 'mob');
+    for (const e of [a, m, g]) e.en = e.maxEn;
+    const board = { cols: 8, rows: 8, grid, ents: [a, m, g] };
+    const b = new C.Battle({ board, rng: new C.Rng(2), factory: f, party: [a], wave: 2, order: [a, m, g] });
+    b.castSpell(a, 'hack', 3, 1); expect(m.stunned).toBe(1);
+    b.castSpell(g, 'o_surcharge', 1, 1); expect(a.sapped).toBe(3);
   });
 });
 

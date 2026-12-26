@@ -56,6 +56,7 @@ export class TitleScene extends Scene {
       ${row('🏙️', 'Ville d\'Hautefaille (étage 2)', `${L('Modern Exteriors', 'https://limezu.itch.io/modernexteriors')}, par LimeZu`)}
       ${row('🏛️', 'Musée d\'Histoire : salles', `${L('Modern Interiors', 'https://limezu.itch.io/moderninteriors')}, par LimeZu`)}
       ${row('👻', 'Musée d\'Histoire : les Échappés', `${L('Gothicvania', 'https://ansimuz.itch.io/')}, par ansimuz (CC0)`)}
+      ${row('🤖', 'Tour Ombretech : les robots', `${L('Warped et Tiny RPG', 'https://ansimuz.itch.io/')}, par ansimuz (CC0)`)}
       ${row('🌳', 'Vue isométrique : décor et héros', `${L('Tiny Tactics – Battle Kit I', 'https://opengameart.org/content/tiny-tactics-battle-kit-i')}, par Gabriel « tiopalada » Lima · CC0`)}
       ${row('👹', 'Monstres', `${L('Flare', 'https://github.com/flareteam/flare-game')} : Clint Bellanger, Justin Jacobs, Stefan Beller, Vwolfdog et les artistes de Flare · CC-BY-SA 3.0`)}
       ${row('🔮', 'Chaman gobelin', `${L('FLARE Mod – Goblin Shaman', 'https://opengameart.org/content/flare-mod-goblin-shaman')}, par Short-Ribs · CC-BY 3.0`)}
