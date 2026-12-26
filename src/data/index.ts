@@ -13,3 +13,4 @@ export * from './modtext';
 export * from './events';
 export * from './arenas';
 export * from './etage2';
+export * from './rings';

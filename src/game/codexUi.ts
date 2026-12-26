@@ -47,7 +47,7 @@ export function showCodex(onClose: () => void) {
       return `<div class="item${known ? '' : ' unk'}"><span>${known ? '✨' : '❔'}</span><span class="grow"><b>${known ? esc(t.n) : '???'}</b><small>${known ? esc(t.d) : 'Passif inconnu.'}${who ? ` · porté par ${who}` : ''}</small></span></div>`;
     }).join('')}</div>`;
   } else if (tab === 'items') {
-    body = `<p class="sub">Tout objet possédé une fois (fabriqué, trouvé ou fusionné) est noté ici.</p>${(Object.keys(SLOTS) as (keyof typeof SLOTS)[]).map(sl => `<h3>${esc(SLOTS[sl])}s</h3><div class="list">${ITEMS.filter(it => it.slot === sl).map(it => {
+    body = `<p class="sub">Tout objet possédé une fois (fabriqué, trouvé ou fusionné) est noté ici.</p>${(Object.keys(SLOTS) as (keyof typeof SLOTS)[]).map(sl => `<h3>${esc(SLOTS[sl] === "Anneau" ? "Anneaux" : SLOTS[sl] + "s")}</h3><div class="list">${ITEMS.filter(it => it.slot === sl).map(it => {
       const known = !!c.items[it.id];
       const cost = Object.entries(it.cost).map(([k, n]) => `${RES[k]?.i ?? k} ${n}`).join(' · ');
       return `<div class="item${known ? '' : ' unk'}"><span class="${known ? '' : 'pt unk'}">${it.i}</span><span class="grow"><b>${known ? esc(it.n) : '???'}</b><small>${known ? esc(it.d) : 'Objet inconnu.'}</small>${known ? `<small>Fabrication : ${cost}</small>` : ''}</span></div>`;

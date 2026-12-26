@@ -34,7 +34,7 @@ function hasFn(v) {
 const FILES = {
   'spells': { SPELLS: 'Record<string, SpellDef>', SPELL_POOL: 'Record<string, string[]>' },
   'kinds': { KINDS: 'Record<string, KindDef>', LOOT: 'Record<string, Record<string, [number, number]>>' },
-  'items': { RES: 'Record<string, ResDef>', SLOTS: 'Record<SlotId, string>', ITEMS: 'ItemDef[]', CONS: 'ConsDef[]', INT_MODS: 'string[]' },
+  'items': { RES: 'Record<string, ResDef>', SLOTS: 'Record<string, string>', ITEMS: 'ItemDef[]', CONS: 'ConsDef[]', INT_MODS: 'string[]' },
   'dungeons': { DUNGEONS: 'Record<string, DungeonDef>', ROOMS: 'Record<string, RoomDef>' },
   'world': { WRES: 'Record<string, ResDef>', WCONS: 'WorldRecipe[]', NODES: 'Record<string, NodeDef>', RESPAWN: '[number, number]' },
   'companions': { STANCES: 'Record<string, StanceDef>', DEFAULT_STANCE: 'Record<string, string>', TRAITS: 'Record<string, TraitDef>', RECRUITS: 'Record<number, RecruitDef[]>', AUTO_STATS: 'string[]' },

@@ -147,7 +147,7 @@ export function createRoom(o: RoomOptions): { board: Board; order: Entity[] } {
   for (const h of party) {
     const hc = rng.choice(walkCells((x, y) => x <= 2 && board.grid[y][x].t !== 'p'));
     h.x = hc.x; h.y = hc.y; h.cd = {}; h.en = 0; h.shield = 0; h.shieldBy = 0; h.dots = []; h.hots = [];
-    h.guardBy = 0; h.riposte = 0; h.buff = 0; h.buffBy = 0; h.farsight = 0; h.legerUsed = false; h.debUsed = false; h.movedTurn = false;
+    h.guardBy = 0; h.riposte = 0; h.buff = 0; h.buffBy = 0; h.farsight = 0; h.legerUsed = false; h.debUsed = false; h.movedTurn = false; h.openUsed = false;
     if (!h.alive) { h.alive = true; h.hp = Math.round(h.maxHp * 0.35); }      // les héros tombés reviennent
     else if (wave > 1) h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp * 0.35));
     board.ents.push(h);

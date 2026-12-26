@@ -1,7 +1,7 @@
 // Écran de forge partagé : forgeron du hameau, forgeron itinérant, et changement d'équipement en donjon.
 import * as C from '../core';
 import { FUSE_COST, FUSION_ON, ITEMS, RES, modsText } from '../data';
-import type { ItemInstance } from '../data/types';
+import type { ItemInstance, SlotId } from '../data/types';
 import type { Entity } from '../core';
 import { esc } from './ui';
 
@@ -24,18 +24,18 @@ export class ForgeUI {
   hero = 0;
   fuseSel: ItemInstance[] = [];
   /** Emplacement affiché (filtre des modèles et de la réserve) ; null = tout. */
-  slot: 'arme' | 'armure' | 'amulette' | null = null;
+  slot: SlotId | null = null;
 
   reset() { this.hero = 0; this.fuseSel = []; this.slot = null; }
 
   html(v: ForgeView): string {
     const x = v.forge, h = v.party[this.hero] ?? v.party[0], camp = !!v.equipOnly;
     const tabs = v.party.map((p, i) => `<button class="${p === h ? 'on' : ''}" data-act="hero:${i}">${p.emoji} ${esc(p.name)} · niv. ${p.lvl}</button>`).join('');
-    const slots = (['arme', 'armure', 'amulette'] as const).map(s => {
+    const slots = (['arme', 'armure', 'amulette', 'anneau'] as const).map(s => {
       const it = h.equip[s];
       return `<div class="item click${it && this.fuseSel.includes(it) ? ' sel' : ''}${this.slot === s ? ' on' : ''}" data-act="slot:${s}" title="Voir les modèles : ${s}"><span>${it ? it.i : '·'}</span><span class="grow"><b>${it ? esc(C.instName(it)) : `<i>${s} vide</i>`}</b>${it ? `<small>${esc(modsText(it.mods))}</small>` : ''}</span>${it ? `<button class="btn alt" data-act="un:${s}" title="Ranger dans la réserve">Retirer</button>` : ''}${!camp && FUSION_ON && it ? `<button class="btn alt" data-act="fsel:eq:${s}">Fusion</button>` : ''}</div>`;
     }).join('');
-    const SL = { arme: '🗡️ Armes', armure: '🛡️ Armures', amulette: '📿 Amulettes' } as const, f = this.slot;
+    const SL = { arme: '🗡️ Armes', armure: '🛡️ Armures', amulette: '📿 Amulettes', anneau: '💍 Anneaux' } as const, f = this.slot;
     const filt = `<div class="tabs" style="margin:6px 0 0"><button class="${f ? '' : 'on'}" data-act="slot:tout">Tout</button>${(Object.keys(SL) as (keyof typeof SL)[]).map(k => `<button class="${f === k ? 'on' : ''}" data-act="slot:${k}">${SL[k]}</button>`).join('')}</div>`;
     const chest = x.armory.chest.filter(it => !f || it.slot === f).map(it => `<div class="item${this.fuseSel.includes(it) ? ' sel' : ''}"><span>${it.i}</span><span class="grow"><b>${esc(C.instName(it))}</b><small>${esc(modsText(it.mods))}</small></span><button class="btn alt" data-act="eq:${it.uid}">Équiper</button>${camp || !FUSION_ON ? '' : `<button class="btn alt" data-act="fsel:ch:${it.uid}">Fusion</button>`}</div>`).join('') || '<p class="sub">Aucun objet en réserve.</p>';
     let html = `<h1>${v.title}</h1><p class="sub">${v.sub}</p>`;
@@ -82,7 +82,7 @@ export class ForgeUI {
   }
 }
 
-export type ForgeAction = { t: 'eq'; h: number; uid: number } | { t: 'un'; h: number; slot: 'arme' | 'armure' | 'amulette' } | { t: 'craft'; h: number; id: string } | { t: 'fuse'; h: number; a: number; b: number };
+export type ForgeAction = { t: 'eq'; h: number; uid: number } | { t: 'un'; h: number; slot: SlotId } | { t: 'craft'; h: number; id: string } | { t: 'fuse'; h: number; a: number; b: number };
 
 /** Applique une action de forge reçue (objets retrouvés par leur numéro). */
 export function applyForge(forge: C.Forge, party: Entity[], a: ForgeAction): boolean {

@@ -173,6 +173,7 @@ export class Battle {
     this.emit({ type: 'turn', e, carry });
     this.refreshIntents();
     if (e.regen && e.hp < e.maxHp) this.heal(e, e.regen, true);
+    if (e.openEn && !e.openUsed) { e.openUsed = true; e.en += e.openEn; this.emit({ type: 'energy', e, amount: e.openEn, reason: 'debrouillarde' }); }
     if (e.trait) this.traitTurnStart(e);
     if (e.ward) { e.shield = Math.max(e.shield, e.ward); e.shieldBy = e.id; }
     if ((e.farsight || 0) > 0) e.farsight!--;

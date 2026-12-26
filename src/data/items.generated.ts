@@ -1,6 +1,6 @@
 // Fichier généré par tools/extract-data.mjs depuis le prototype. Ne pas modifier à la main :
 // changez le prototype ou les données, puis relancez le script.
-import type { ConsDef, ItemDef, ResDef, SlotId } from './types';
+import type { ConsDef, ItemDef, ResDef } from './types';
 
 export const RES: Record<string, ResDef> = {
   vase: { n: "Vase", i: "🫧" },
@@ -16,7 +16,7 @@ export const RES: Record<string, ResDef> = {
   dent: { n: "Dent de requin", i: "🦷" }
 };
 
-export const SLOTS: Record<SlotId, string> = { arme: "Arme", armure: "Armure", amulette: "Amulette" };
+export const SLOTS: Record<string, string> = { arme: "Arme", armure: "Armure", amulette: "Amulette" };
 
 export const ITEMS: ItemDef[] = [
   {

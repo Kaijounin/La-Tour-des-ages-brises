@@ -13,7 +13,8 @@ export const MODTXT: Record<string, (v: number) => string> = {
   critHeal: v => `un critique vous soigne de ${v} PV`, mudEn: v => `+${v} ⚡ si vous commencez votre tour dans la boue`,
   shieldOnHeal: v => `vos soins ajoutent un bouclier de ${v}`,
   ini: v => `+${v} initiative`, thorns: v => `renvoie ${v} dégâts à qui vous frappe au contact`,
-  finisher: v => `+${pct(v)} % de dégâts sur une cible sous la moitié de ses PV`
+  finisher: v => `+${pct(v)} % de dégâts sur une cible sous la moitié de ses PV`,
+  openEn: v => `+${v} ⚡ au premier tour de chaque combat`
 };
 
 export const modsText = (m: Mods) =>

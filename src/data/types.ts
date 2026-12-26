@@ -2,7 +2,7 @@
 // et de quelques modules écrits à la main (progression, événements, textes).
 
 export type Range2 = [number, number];
-export type SlotId = 'arme' | 'armure' | 'amulette';
+export type SlotId = 'arme' | 'armure' | 'amulette' | 'anneau';
 export type Team = 'hero' | 'mob' | 'env';
 export type SpellTarget = 'cell' | 'empty' | 'self' | 'enemy' | 'ally' | 'dead';
 export type SpellEffect =

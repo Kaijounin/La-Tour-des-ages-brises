@@ -46,3 +46,20 @@ describe("compagnons d'Hautefaille", () => {
     expect(ents[1].en).toBe(before + 3);
   });
 });
+
+describe('anneaux', () => {
+  it('4e emplacement : un anneau se fabrique, se porte à côté de l\'amulette et donne son bonus', () => {
+    const f = C.newFactory(), h = C.makeEntity(f, 'lame', 0, 0, 'hero'), forge = new C.Forge(C.newArmory(), { pierre: 9, laine: 9, soie: 9, cristal: 9 });
+    const hp = h.maxHp;
+    expect(forge.craft(h, 'a_pierre')).toBe(true);
+    expect(h.equip.anneau?.id).toBe('a_pierre'); expect(h.maxHp).toBe(hp + 8);
+    expect(forge.craft(h, 'a_pierre')).toBe(true); expect(h.maxHp).toBe(hp + 12);   // ★★
+    expect(forge.craft(h, 'a_circuit')).toBe(true); expect(h.equip.anneau?.id).toBe('a_circuit'); expect(h.openEn).toBe(1);
+  });
+  it('Anneau-circuit : +1 ⚡ au premier tour seulement', () => {
+    const { b, ents } = arena([['lame', 1, 1, 'hero'], ['tadpole', 6, 6, 'mob']]);
+    ents[0].openEn = 1;
+    ents[0].en = 0; b.startTurn(ents[0]); expect(ents[0].en).toBe(ents[0].maxEn + 1);
+    ents[0].en = 0; b.startTurn(ents[0]); expect(ents[0].en).toBe(ents[0].maxEn);
+  });
+});

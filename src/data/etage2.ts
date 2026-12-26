@@ -93,13 +93,13 @@ export const KINDS_3: Record<string, KindDef> = {
     info: 'Lourd et brutal ; son onde de choc frappe autour de la cible.' },
   o_aigle: { name: "Aigle d'acier", emoji: '🦅', hp: 34, ini: 16, pa: 5, pm: 5, spells: ['o_pique', 'o_surcharge'], ai: 'melee', xp: 40,
     info: 'Il plonge, fait saigner, et sa surcharge retire 3 ⚡ au prochain tour de sa cible.' },
-  o_pdg: { name: "Le Conseil d'administration", emoji: '🏢', hp: 170, ini: 8, pa: 8, pm: 2, spells: ['o_eclair', 'o_canons', 'o_surcharge', 'summon'], summon: ['o_drone'], ai: 'ranged', xp: 300, size: 1.6, boss: true,
+  o_pdg: { name: "Le Conseil d'administration", emoji: '🏢', hp: 190, ini: 8, pa: 8, pm: 2, spells: ['o_eclair', 'o_canons', 'o_surcharge', 'summon'], summon: ['o_drone'], ai: 'ranged', xp: 300, size: 1.6, boss: true,
     info: "Le méca du PDG d'Ombretech, piloté depuis le dernier étage. Sa foudre frappe en zone, ses canons transpercent les lignes, sa surcharge coupe l'énergie, et il appelle des drones." }
 };
 
 export const DUNGEONS_3: Record<string, DungeonDef> = {
   ombretech: {
-    name: 'Tour Ombretech', icon: '🏢', stars: 3, rooms: 5, short: true, lvl: 9, floor: 2,
+    name: 'Tour Ombretech', icon: '🏢', stars: 3, rooms: 5, short: true, lvl: 10, floor: 2,
     arenas: { first: 'accueil', boss: 'pdg', bossKind: 'o_pdg', rest: ['openspace', 'conseil', 'serveurs', 'labo', 'ascenseur', 'studio'] },
     res: ['pierre', 'cristal', 'soie', 'os', 'dent'],
     desc: "La sécurité de la tour s'est emballée : robots d'entretien, agents-bots, drones, tourelles… et, au dernier étage, le méca du PDG.",
