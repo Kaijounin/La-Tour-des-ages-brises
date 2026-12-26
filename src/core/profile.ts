@@ -91,6 +91,9 @@ export function parseProfile(json: string | null): Profile {
     stats: { ...d.stats, ...(o.stats || {}) }
   };
   if (p.started && !p.roster.some(b => b.hero)) p.started = false;
+  // sauvegardes passées par erreur au-delà du dernier étage (Gardien rouvert à l'étage 2)
+  for (const k of Object.keys(p.down)) if (+k >= LAST_FLOOR) delete p.down[+k];
+  p.floor = Math.min(p.floor, LAST_FLOOR); p.cur = Math.min(Math.max(1, p.cur), p.floor);
   p.team = p.team.filter(id => p.roster.some(b => b.rid === id)).slice(0, TEAM_MAX);
   if (p.started && !p.team.includes('hero')) p.team.unshift('hero');
   // l'armurerie doit toujours donner des numéros neufs
@@ -241,7 +244,9 @@ export function endExpedition(p: Profile, o: { party: Entity[]; inv: Record<stri
 }
 
 /** Le Gardien de l'étage est vaincu : on monte. */
+export const LAST_FLOOR = 2;
 export function floorComplete(p: Profile, fl: number) {
+  if (fl >= LAST_FLOOR) return;   // pas encore de Gardien au-delà de l'étage 1
   p.down[fl] = true; p.floor = Math.max(p.floor, fl + 1); p.cur = fl + 1;
 }
 

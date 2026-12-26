@@ -54,7 +54,12 @@ export class WorldScene extends Scene {
   private openPortal: string | null = null;
   constructor() { super('World'); }
 
-  init(data: { portal?: string }) { this.openPortal = data?.portal ?? null; }
+  init(data: { portal?: string }) {
+    this.openPortal = data?.portal ?? null;
+    // Phaser garde les données du dernier lancement quand on relance la scène sans rien : on les efface
+    // (sinon l'antre du Gardien se rouvrait à l'arrivée à l'étage 2)
+    this.sys.settings.data = {};
+  }
 
   private get floorName() { return profile().cur === 2 ? 'Hautefaille' : "Terres d'Ombrebois"; }
   /** Étage 2 en vue de dessus : la ville d'Hautefaille se dessine à part (bâtiments LimeZu ou aplats). */
@@ -292,9 +297,9 @@ export class WorldScene extends Scene {
     }
     for (const pr of d.props) {
       const tex = `cp_${pr.k}`; if (!this.textures.exists(tex)) continue;
-      const p = at(pr.x, pr.y), im = this.add.image(p.sx, p.sy + S / 2, tex).setOrigin(0.5, 1).setScale(z).setDepth(dep(pr.y) + 4);
+      const p = at(pr.x, pr.y), im = this.add.image(p.sx, p.sy + S / 2, tex).setOrigin(0.5, 1).setScale(z).setDepth(pr.k === 'pond' ? -10 : dep(pr.y) + 4);   // la mare est au ras du sol
       this.props.push(im);
-      if ((CITY.props[pr.k]?.h ?? 0) > 64) this.tilesL.occluders.push(im);
+      if ((CITY.props[pr.k]?.h ?? 0) > 64 && pr.k !== 'pond') this.tilesL.occluders.push(im);
     }
     // écriteaux des lieux, au-dessus de leur porte ; la Faille luit dans la fontaine
     for (const o of this.world.objs) {
