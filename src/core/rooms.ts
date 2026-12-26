@@ -1,4 +1,4 @@
-// Carte du donjon : portes à embranchements et indices volontairement flous.
+// Carte du donjon, façon Slay the Spire : une rangée de salles par numéro, reliées par des chemins.
 import { ROOMS } from '../data/dungeons.generated';
 import type { Rng } from './rng';
 
@@ -13,34 +13,66 @@ export function pickRoomType(rng: Rng): RoomType {
   return 'combat';
 }
 
+/** Une salle de la carte : son type et les salles de la rangée suivante qu'elle rejoint. */
+export interface MapNode { type: RoomType; next: number[] }
+/** Carte du donjon : une rangée par salle (rangée 0 = salle 1). */
+export type DungeonMap = MapNode[][];
+
+/** Salle forcée à ce numéro : combat en salle 1, boss toutes les 5 salles (une élite en salle 5 si le donjon n'a qu'un boss). */
+function forcedType(w: number, rooms: number, oneBoss: boolean): RoomType | null {
+  if (w === 1) return 'combat';
+  if (w === rooms || (w > rooms && w % 5 === 0)) return 'boss';
+  if (w % 5 === 0) return oneBoss ? 'elite' : 'boss';
+  return null;
+}
+
+/** Type de salle tiré au sort, sans forgeron (les donjons n'en ont plus) ; pas de feu de camp avant la salle 3. */
+function pickMapType(rng: Rng, w: number): RoomType {
+  for (let i = 0; i < 8; i++) { const t = pickRoomType(rng); if (t !== 'smith' && !(t === 'fire' && w < 3)) return t; }
+  return 'combat';
+}
+
 /**
- * Portes proposées pour la salle `next` : une seule porte de boss toutes les 5 salles,
- * sinon 2 ou 3 portes de types différents, dont au moins un combat ou une élite.
- * Donjon court (`short`) : au contraire, au moins une porte sans combat (évènement, feu de camp ou forge).
+ * Rangées `from` à `to` (numéros de salle) de la carte, façon Slay the Spire :
+ * 2 à 4 salles par rangée, chacune reliée à 1 ou 2 salles voisines de la rangée suivante, sans croisement.
+ * Garde-fous : au moins un combat par rangée, jamais d'élite juste après une élite,
+ * et un feu de camp juste avant chaque boss.
  */
-export function makeDoors(rng: Rng, next: number, reveal: boolean, short = false): Door[] {
-  let doors: Door[];
-  if (next % 5 === 0) doors = [{ type: 'boss', hint: ROOMS.boss.hints[0], reveal }];
-  else if (short) {
-    const n = rng.next() < 0.3 ? 2 : 3;
-    doors = [{ type: 'event', hint: rng.choice(ROOMS.event.hints), reveal }];
-    while (doors.length < n) {
-      let t = pickRoomType(rng), tries = 0;
-      while (doors.some(d => d.type === t) && tries++ < 6) t = pickRoomType(rng);
-      if (doors.some(d => d.type === t)) break;
-      doors.push({ type: t, hint: rng.choice(ROOMS[t].hints), reveal });
+export function makeRows(rng: Rng, from: number, to: number, rooms: number, oneBoss = false): DungeonMap {
+  const rows: DungeonMap = [];
+  for (let w = from; w <= to; w++) {
+    const f = forcedType(w, rooms, oneBoss);
+    if (f) { rows.push([{ type: f, next: [] }]); continue; }
+    const n = rng.next() < 0.2 ? 2 : rng.next() < 0.75 ? 3 : 4;
+    const row: MapNode[] = Array.from({ length: n }, () => ({ type: pickMapType(rng, w), next: [] }));
+    if (!row.some(x => x.type === 'combat')) row[rng.int(0, n - 1)].type = 'combat';
+    if (forcedType(w + 1, rooms, oneBoss) === 'boss' && !row.some(x => x.type === 'fire')) {
+      const k = row.findIndex((x, i) => x.type !== 'combat' || row.filter(y => y.type === 'combat').length > 1 || i < 0);
+      row[k >= 0 ? k : n - 1].type = 'fire';
+      if (!row.some(x => x.type === 'combat')) row[(k + 1) % n].type = 'combat';
     }
-    doors = rng.shuffle(doors);
+    rows.push(row);
   }
-  else {
-    const n = rng.next() < 0.3 ? 2 : 3;
-    doors = [];
-    for (let i = 0; i < n; i++) {
-      let t = pickRoomType(rng), tries = 0;
-      while (doors.some(d => d.type === t) && tries++ < 4) t = pickRoomType(rng);
-      doors.push({ type: t, hint: rng.choice(ROOMS[t].hints), reveal });
-    }
-    if (!doors.some(d => d.type === 'combat' || d.type === 'elite')) doors[0] = { type: 'combat', hint: rng.choice(ROOMS.combat.hints), reveal };
+  for (let r = 0; r < rows.length - 1; r++) linkRows(rng, rows[r], rows[r + 1]);
+  return rows;
+}
+
+/** Relie deux rangées : chaque salle mène à 1 ou 2 salles proches, et chaque salle d'arrivée a au moins un chemin. */
+export function linkRows(rng: Rng, a: MapNode[], b: MapNode[]) {
+  const pos = (i: number, n: number) => (n === 1 ? 0.5 : i / (n - 1));
+  const near = (i: number) => { let best = 0; for (let k = 1; k < b.length; k++) if (Math.abs(pos(k, b.length) - pos(i, a.length)) < Math.abs(pos(best, b.length) - pos(i, a.length))) best = k; return best; };
+  for (let i = 0; i < a.length; i++) {
+    if (a.length === 1) { a[i].next = b.map((_, k) => k); continue; }
+    const k = near(i), nx = new Set([k]);
+    if (b.length > 1 && rng.next() < 0.55) { const side = pos(k, b.length) < pos(i, a.length) ? k + 1 : k - 1; if (side >= 0 && side < b.length) nx.add(side); }
+    a[i].next = [...nx].sort((x, y) => x - y);
   }
-  return doors;
+  for (let k = 0; k < b.length; k++) if (!a.some(x => x.next.includes(k))) {
+    let best = 0; for (let i = 1; i < a.length; i++) if (Math.abs(pos(i, a.length) - pos(k, b.length)) < Math.abs(pos(best, a.length) - pos(k, b.length))) best = i;
+    a[best].next = [...new Set([...a[best].next, k])].sort((x, y) => x - y);
+  }
+  // pas d'élite juste après une élite
+  for (const x of a) if (x.type === 'elite') for (const k of x.next) if (b[k].type === 'elite') {
+    if (b.length === 1) x.type = 'combat'; else b[k].type = 'combat';   // l'élite imposée de la salle 5 reste : c'est la précédente qui cède
+  }
 }

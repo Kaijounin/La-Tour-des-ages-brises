@@ -7,7 +7,7 @@ import { PROJ_SHEETS, SPELL_FX, spriteOf, TS, UNITS } from '../sprites';
 import { kindOf, setAmbiance } from '../ambiance';
 import { Scene, type GameObjects } from 'phaser';
 import * as C from '../../core';
-import { CONS, DEFAULT_STANCE, DUNGEONS, FLOOR2_VOICE, KINDS, RES, ROOMS, RULES, SPELLS, STANCES } from '../../data';
+import { CONS, DEFAULT_STANCE, DUNGEONS, FLOOR2_VOICE, KINDS, RES, RULES, SPELLS, STANCES } from '../../data';
 const RULES_LIMITS = RULES.limits;
 import type { Battle, BattleEvent, Entity } from '../../core';
 import { depthOf, TH, TW, toCell, toScreen, type IsoView, PROJ } from '../iso';
@@ -977,6 +977,40 @@ export class ExpeditionScene extends Scene {
   // ------------------------------------------------------------ écrans entre les combats
 
   /** Vie de l'équipe (feu de camp, portes) : pour savoir si un soin vaut le coup. */
+  /** Carte du donjon (façon Slay the Spire) : salles passées, salle occupée, salles accessibles ; le boss en haut. */
+  private mapSel = -1;
+  private mapHtml() {
+    const x = this.exp, map = x.map, ROW = 62, W = 340, n = map.length, H = n * ROW + 30;
+    if (!n) return '';
+    const px = (r: number, k: number) => { const m = map[r].length; return m === 1 ? W / 2 : 40 + (k * (W - 80)) / (m - 1); };
+    const py = (r: number) => H - 30 - r * ROW;
+    const cur = x.wave - 1, here = x.pos, reach = new Set(x.doorIdx), sel = x.doorIdx[this.mapSel] ?? -1;
+    let lines = '';
+    for (let r = 0; r < n - 1; r++) for (let k = 0; k < map[r].length; k++) for (const j of map[r][k].next) {
+      const taken = x.path[r] === k && x.path[r + 1] === j, live = r === cur && k === here && reach.has(j);
+      lines += `<line x1="${px(r, k)}" y1="${py(r)}" x2="${px(r + 1, j)}" y2="${py(r + 1)}" stroke="${taken ? '#f0d68a' : live ? '#c9b48a' : '#4a5470'}" stroke-width="${taken ? 4 : 3}"${taken || live ? '' : ' stroke-dasharray="6 6"'}/>`;
+    }
+    const IC: Record<string, string> = { combat: '⚔️', elite: '💀', fire: '🔥', event: '❓', boss: '👑', smith: '🔨' };
+    let nodes = '';
+    for (let r = 0; r < n; r++) for (let k = 0; k < map[r].length; k++) {
+      const t = map[r][k].type, past = r < cur || (r === cur && k !== here), isHere = r === cur && k === here, next = r === cur + 1 && reach.has(k);
+      const cls = `mnode t-${t}${past && x.path[r] !== k ? ' off' : ''}${past && x.path[r] === k ? ' done' : ''}${isHere ? ' here' : ''}${next ? ' next' : ''}${next && k === sel ? ' sel' : ''}`;
+      const act = next ? ` data-act="msel:${x.doorIdx.indexOf(k)}"` : '';
+      nodes += `<button class="${cls}"${act} style="left:${px(r, k)}px;top:${py(r)}px">${IC[t]}${k === 0 || map[r].length === 1 ? `<span class="mn">${r + 1}</span>` : ''}</button>`;
+    }
+    const D = DUNGEONS[this.dungeon], INFO: Record<string, string> = {
+      combat: '⚔️ <b>Combat</b> · des monstres du donjon vous attendent.',
+      elite: '💀 <b>Élite</b> · un adversaire redoutable ; un objet ★★ garanti à la clé.',
+      fire: '🔥 <b>Feu de camp</b> · se reposer, affûter un objet ou fouiller les environs.',
+      event: '❓ <b>Évènement</b> · une rencontre… à vous de voir ce qu\'elle cache.',
+      boss: `👑 <b>Boss</b> · ${esc(D.boss)}`, smith: '🔨 <b>Forgeron</b>'
+    };
+    const panel = this.mapSel >= 0 && x.doors[this.mapSel]
+      ? `<div class="mpanel"><span>${INFO[x.doors[this.mapSel].type]}</span><button class="btn" data-default data-act="door:${this.mapSel}">Y aller ▶</button></div>`
+      : `<div class="mpanel"><span class="sub">${x.doors.length === 1 ? `Un seul chemin : ${INFO[x.doors[0].type]}` : 'Touchez une salle éclairée pour la choisir.'}</span>${x.doors.length === 1 ? '<button class="btn" data-default data-act="door:0">Y aller ▶</button>' : ''}</div>`;
+    return `<div class="dmap"><div class="dmap-in" style="height:${H}px;width:${W}px"><svg width="${W}" height="${H}">${lines}</svg>${nodes}</div></div>${panel}`;
+  }
+
   private partyHp() {
     const rows = this.exp.party.map(h => {
       const p = Math.max(0, Math.min(1, h.hp / h.maxHp)), dead = !h.alive || h.hp <= 0;
@@ -997,6 +1031,7 @@ export class ExpeditionScene extends Scene {
       const wave = this.exp.wave, res = this.exp.roomResult;
       this.time.delayedCall(1300, () => {
         if (this.exp.phase !== ph || this.exp.wave !== wave || this.exp.roomResult !== res || this.sub) return;
+        if (ph === 'doors') { this.onAct(`door:${Math.floor(Math.random() * this.exp.doors.length)}`); return; }
         const doors = document.querySelectorAll<HTMLElement>('#ui .door');
         const pick = doors.length ? doors[Math.floor(Math.random() * doors.length)]
           : document.querySelector<HTMLElement>('#ui [data-act^="fire:"], #ui [data-act^="evt:"]:not([disabled]), #ui [data-default]');
@@ -1024,9 +1059,9 @@ export class ExpeditionScene extends Scene {
         return;
       }
       case 'doors': {
-        const doors = x.doors.map((d, i) => `<button class="card door" data-key data-act="door:${i}"><small>Porte ${i + 1}</small><div class="ic">${d.reveal || d.type === 'boss' ? ROOMS[d.type].i : '🚪'}</div><i>« ${esc(d.hint)} »</i>${d.reveal ? `<small>🗺️ ${ROOMS[d.type].n}</small>` : ''}</button>`).join('');
         const loot = Object.entries(x.lastLoot).map(([k, n]) => `${resIcon(k)} +${n}`).join(' · ');
-        showScreen(`<h1>${x.doors[0].type === 'boss' ? '👑 La salle du boss' : '🚪 Choisissez une porte'}</h1><p class="sub">Salle ${x.wave + 1} sur ${x.rooms}. Derrière chaque porte, un indice… pas toujours fiable.${loot ? `<br>Butin de la salle : ${loot}` : ''}</p>${this.partyHp()}<div class="cards">${doors}</div><div class="row"><button class="btn alt" data-act="equip">🎒 Changer d'équipement</button></div>`, on);
+        showScreen(`<h1>🗺️ Salle ${x.wave + 1}/${x.rooms}</h1><p class="sub">${esc(DUNGEONS[this.dungeon].name)} · choisissez votre chemin.${loot ? `<br>Butin de la salle : ${loot}` : ''}</p>${this.partyHp()}${this.mapHtml()}<div class="row"><button class="btn alt" data-act="equip">🎒 Changer d'équipement</button></div>`, on);
+        requestAnimationFrame(() => document.querySelector('#ui .mnode.here, #ui .mnode.next')?.scrollIntoView({ block: 'center' }));
         return;
       }
       case 'fire': {
@@ -1111,7 +1146,7 @@ export class ExpeditionScene extends Scene {
   /** Forgeron itinérant (`camp` = false) ou simple changement d'équipement depuis les portes. */
   private forgeView(camp: boolean): ForgeView {
     return camp
-      ? { forge: this.exp, party: this.exp.party, equipOnly: true, title: '🎒 Équipement', sub: 'Échangez les objets que vous portez avant de choisir une porte.', back: { act: 'back', label: '↩ Retour aux portes' } }
+      ? { forge: this.exp, party: this.exp.party, equipOnly: true, title: '🎒 Équipement', sub: 'Échangez les objets que vous portez avant de choisir votre chemin.', back: { act: 'back', label: '↩ Retour aux portes' } }
       : { forge: this.exp, party: this.exp.party, offers: this.exp.offers, title: '🔨 Forgeron itinérant', sub: '« Je voyage léger, alors c\'est 50 % plus cher. Et je n\'ai que ces modèles-là. »', back: { act: 'leave', label: 'Repartir ▶' } };
   }
   private renderForge(camp: boolean) { showScreen(this.forgeUi.html(this.forgeView(camp)), act => this.onAct(act)); }
@@ -1122,7 +1157,8 @@ export class ExpeditionScene extends Scene {
       if (this.forgeUi.handle(this.forgeView(this.sub === 'equip'), act, f => this.dispatch(f))) { this.renderPhase(); return; }
     }
     switch (a) {
-      case 'lv': case 'door': case 'fire': case 'evt': this.dispatch({ t: a, i: +b }); return;
+      case 'msel': this.mapSel = +b; this.renderPhase(); return;
+      case 'lv': case 'door': case 'fire': case 'evt': if (a === 'door') this.mapSel = -1; this.dispatch({ t: a, i: +b }); return;
       case 'endless': case 'leave': this.dispatch({ t: a }); return;
       case 'finishWin': this.dispatch({ t: 'finish' }); return;
       case 'equip': this.sub = 'equip'; this.forgeUi.reset(); break;

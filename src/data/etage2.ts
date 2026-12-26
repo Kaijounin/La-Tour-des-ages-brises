@@ -42,13 +42,13 @@ export const KINDS_2: Record<string, KindDef> = {
 /** Musée d'Histoire : 5 salles (un combat, trois salles à choisir, le Dragon). */
 export const DUNGEONS_2: Record<string, DungeonDef> = {
   musee: {
-    name: "Musée d'Histoire", icon: '🏛️', stars: 3, rooms: 5, short: true, lvl: 8, floor: 2,
+    name: "Musée d'Histoire", icon: '🏛️', stars: 3, rooms: 10, lvl: 3, floor: 2,
     arenas: { first: 'hall', boss: 'rotonde', rest: ['galerie', 'antiques', 'jardin', 'fossiles', 'reserves', 'couloir'] },
     res: ['pierre', 'cristal', 'os', 'plume', 'soie'],
     desc: "Les pièces de collection se sont échappées de leurs vitrines : chevaliers, spectres, corbeaux empaillés, molosses… et, dans la Rotonde, le Dragon.",
-    rule: '🏛️ 5 salles : un combat dans le Hall, trois salles au choix (au moins un évènement à chaque fois), puis le Dragon. Chaque combat se joue dans une salle du musée tirée au hasard.',
+    rule: '🏛️ 10 salles : un combat dans le Hall, puis votre chemin sur la carte du musée (une élite garde la salle 5), et le Dragon dans la Rotonde. Chaque combat se joue dans une salle du musée tirée au hasard.',
     mobs: ['m_chevalier', 'm_corbeau', 'm_spectre', 'm_faucheur', 'm_oeil', 'm_molosse', 'm_garou'],
-    boss: 'Dragon de la Rotonde (salle 5)',
+    boss: 'Dragon de la Rotonde (salle 10)',
     theme: { gH: 30, gS: 30, gL: 26, bg: ['#3a2a1c', '#1c130c', '#080504'], fly: '255,220,150', tree: 'dead', water: 200, skirt: 30 }
   }
 };
@@ -99,13 +99,13 @@ export const KINDS_3: Record<string, KindDef> = {
 
 export const DUNGEONS_3: Record<string, DungeonDef> = {
   ombretech: {
-    name: 'Tour Ombretech', icon: '🏢', stars: 3, rooms: 5, short: true, lvl: 10, floor: 2,
+    name: 'Tour Ombretech', icon: '🏢', stars: 3, rooms: 10, lvl: 2, floor: 2,
     arenas: { first: 'accueil', boss: 'pdg', bossKind: 'o_pdg', rest: ['openspace', 'conseil', 'serveurs', 'labo', 'ascenseur', 'studio'] },
     res: ['pierre', 'cristal', 'soie', 'os', 'dent'],
     desc: "La sécurité de la tour s'est emballée : robots d'entretien, agents-bots, drones, tourelles… et, au dernier étage, le méca du PDG.",
-    rule: "🏢 5 étages : un combat dans le Hall d'accueil, trois étages au choix (au moins un évènement à chaque fois), puis le Bureau du PDG.",
+    rule: "🏢 10 étages : un combat dans le Hall d'accueil, puis votre chemin d'étage en étage (une élite garde le 5e), et le Bureau du PDG au sommet.",
     mobs: ['o_entretien', 'o_agent', 'o_drone', 'o_oeil', 'o_sentinelle', 'o_char', 'o_proto', 'o_meca', 'o_aigle'],
-    boss: "Le Conseil d'administration (étage 5)",
+    boss: "Le Conseil d'administration (étage 10)",
     theme: { gH: 210, gS: 20, gL: 22, bg: ['#1c2433', '#10151f', '#05070b'], fly: '140,220,255', tree: 'dead', water: 200, skirt: 30 }
   }
 };

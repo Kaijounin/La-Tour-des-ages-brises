@@ -44,11 +44,11 @@ export const EVENTS: EventDef[] = [
     { l: 'Remplir une fiole', d: '+1 🧪 potion dans le sac.', f: c => { c.bag.potion = (c.bag.potion || 0) + 1; return 'Vous bouchez la fiole. On verra plus tard.'; } },
     pass('Vous laissez la fontaine à ses secrets.')] },
   { id: 'blesse', i: '🩹', t: 'Le voyageur blessé', x: 'Un voyageur est adossé au mur, une flèche dans la jambe. Il serre contre lui une carte griffonnée.', c: [
-    { l: 'Le soigner', d: 'Coûte une 🧪 potion (sinon 10 PV à votre héros). Il vous donne sa carte : les prochaines portes seront révélées, et 1 💎.',
+    { l: 'Le soigner', d: 'Coûte une 🧪 potion (sinon 10 PV à votre héros). Il vous donne ce qu\'il a : 1 💎 et 2 matériaux.',
       f: c => {
         if ((c.bag.potion || 0) > 0) c.bag.potion -= 1; else c.hero.hp = Math.max(1, c.hero.hp - 10);
-        c.flags.revealNext = true; c.gainRes('cristal', 1);
-        return "« Merci… Prenez ça, je n'irai pas plus loin. » La carte montre les salles suivantes.";
+        c.gainRes('cristal', 1); c.gainRes(c.randRes(), 1); c.gainRes(c.randRes(), 1);
+        return "« Merci… Prenez ça, je n'irai pas plus loin. »";
       } },
     { l: 'Fouiller ses affaires', d: '+3 matériaux… mais il pourrait vous maudire (30 %).',
       f: c => {
@@ -89,7 +89,7 @@ export const EVENTS: EventDef[] = [
   { id: 'gardien_nuit', dg: ['musee'], i: '🔦', t: 'Le gardien de nuit', x: "Un vieux gardien s'est barricadé dans sa loge avec une trousse de secours. « Ils sont partout ! Vous auriez quelque chose à manger ? Je n'ai pas quitté ma loge depuis trois jours. »", c: [
     { l: 'Partager vos provisions', d: "Coûte 1 consommable du sac. Il soigne toute l'équipe (50 % de PV max).", ok: c => c.bagTotal() >= 1,
       f: c => { c.takeCons(1); for (const h of c.party) if (h.alive) h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp * 0.5)); return '« Merci ! » Il vous panse avec des gestes de vieux soldat.'; } },
-    { l: 'Lui demander le plan du musée', d: 'Les prochaines portes seront révélées.', f: c => { c.flags.revealNext = true; return "Il vous tend un plan taché de café. Les salles suivantes n'ont plus de secret."; } },
+    { l: 'Lui demander sa trousse', d: '+1 🧪 potion et +1 🧴 antidote dans le sac.', f: c => { c.bag.potion = (c.bag.potion || 0) + 1; c.bag.antidote = (c.bag.antidote || 0) + 1; return "« Prenez, j'en ai plein. » Il vous tend de quoi vous soigner."; } },
     pass('« Fermez la porte en partant ! »')] },
   { id: 'audioguide', dg: ['musee'], i: '🎧', t: "L'audioguide abandonné", x: "Un audioguide grésille sur un banc. Une voix enregistrée raconte encore l'histoire des pièces… y compris de celles qui rôdent dans les couloirs.", c: [
     { l: "L'écouter en entier", d: 'Il vous révèle un passif encore inconnu (encyclopédie).',
@@ -106,7 +106,7 @@ export const EVENTS: EventDef[] = [
   { id: 'terminal', dg: ['ombretech'], i: '💻', t: 'Le terminal à pirater', x: "Un terminal de sécurité est resté allumé. L'écran affiche : « ACCÈS ADMINISTRATEUR ? (O/N) ».", c: [
     { l: 'Pirater le terminal', d: "60 % : un objet ★★★ dans le coffre. 40 % : alarme, le prochain combat sera renforcé (+40 % PV).",
       f: c => { if (c.rng.next() < 0.6) return `Accès accordé. Vous commandez au magasin de la tour : ${c.addRandomItem(3)}.`; c.flags.pendFaille = true; return 'ACCÈS REFUSÉ. Les tourelles de l\'étage suivant se mettent en alerte.'; } },
-    { l: 'Consulter les plans', d: 'Les prochaines portes seront révélées, et +1 💎.', f: c => { c.flags.revealNext = true; c.gainRes('cristal', 1); return 'Le plan des étages s\'affiche. Vous savez où vous mettez les pieds.'; } },
+    { l: 'Télécharger les plans', d: '+2 matériaux et +1 💎.', f: c => { c.gainRes(c.randRes(), 1); c.gainRes(c.randRes(), 1); c.gainRes('cristal', 1); return 'Les plans des étages contiennent aussi l\'inventaire du magasin. Vous vous servez.'; } },
     pass("Vous tapez « N ». L'écran s'éteint.")] },
   { id: 'stagiaire', dg: ['ombretech'], i: '🧑‍💼', t: 'Le stagiaire perdu', x: "Un stagiaire est caché sous un bureau, son badge à la main. « Je devais juste apporter le courrier au 5e… »", c: [
     { l: 'Le raccompagner à l\'ascenseur', d: 'Votre héros le plus solide perd 20 % de ses PV max. Le stagiaire vous donne son badge : 3 matériaux et 1 ✨.',

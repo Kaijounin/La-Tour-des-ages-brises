@@ -3,23 +3,30 @@ import { describe, expect, it } from 'vitest';
 import * as C from '../src/core';
 import { EVENTS, type EventCtx } from '../src/data';
 
-describe('portes du donjon', () => {
-  it('une seule porte, celle du boss, toutes les 5 salles', () => {
-    const r = new C.Rng(3);
-    for (const n of [5, 10, 15]) expect(C.makeDoors(r, n, false).map(d => d.type)).toEqual(['boss']);
+describe('carte du donjon', () => {
+  const maps = (oneBoss = false) => Array.from({ length: 300 }, (_, k) => C.makeRows(new C.Rng(k + 1), 1, 10, 10, oneBoss));
+  it('combat en salle 1, boss en salles 5 et 10 (une élite en salle 5 pour les donjons à un seul boss)', () => {
+    for (const m of maps()) { expect(m).toHaveLength(10); expect(m[0].map(n => n.type)).toEqual(['combat']); expect(m[4].map(n => n.type)).toEqual(['boss']); expect(m[9].map(n => n.type)).toEqual(['boss']); }
+    for (const m of maps(true)) { expect(m[4].map(n => n.type)).toEqual(['elite']); expect(m[9].map(n => n.type)).toEqual(['boss']); }
   });
-  it('2 ou 3 portes différentes, dont toujours un combat ou une élite', () => {
-    const r = new C.Rng(9);
-    for (let i = 0; i < 2000; i++) {
-      const next = (i % 4) + 1 + 5 * (i % 2);
-      const d = C.makeDoors(r, next, false), types = d.map(x => x.type);
-      expect(d.length === 2 || d.length === 3).toBe(true);
-      expect(types.some(t => t === 'combat' || t === 'elite')).toBe(true);
-      expect(d.every(x => x.hint.length > 0)).toBe(true);
+  it('2 à 4 salles par rangée, un combat dans chacune, ni forgeron ni feu de camp avant la salle 3', () => {
+    for (const m of maps()) m.forEach((row, r) => {
+      if (row.length === 1) return;
+      expect(row.length).toBeGreaterThanOrEqual(2); expect(row.length).toBeLessThanOrEqual(4);
+      expect(row.some(n => n.type === 'combat')).toBe(true);
+      expect(row.some(n => n.type === 'smith')).toBe(false);
+      if (r < 2) expect(row.some(n => n.type === 'fire')).toBe(false);
+    });
+  });
+  it('chaque salle mène plus loin, chaque salle est atteignable, jamais deux élites de suite, un feu de camp avant chaque boss', () => {
+    for (const m of maps()) for (let r = 0; r < 9; r++) {
+      for (const n of m[r]) { expect(n.next.length).toBeGreaterThan(0); for (const k of n.next) { expect(m[r + 1][k]).toBeDefined(); if (n.type === 'elite') expect(m[r + 1][k].type).not.toBe('elite'); } }
+      for (let k = 0; k < m[r + 1].length; k++) expect(m[r].some(n => n.next.includes(k))).toBe(true);
+      if (r === 3 || r === 8) expect(m[r].some(n => n.type === 'fire')).toBe(true);
     }
   });
-  it('même graine, mêmes portes (indispensable en coop en ligne)', () => {
-    expect(C.makeDoors(new C.Rng(77), 3, true)).toEqual(C.makeDoors(new C.Rng(77), 3, true));
+  it('même graine, même carte (indispensable en coop en ligne)', () => {
+    expect(C.makeRows(new C.Rng(77), 1, 10, 10)).toEqual(C.makeRows(new C.Rng(77), 1, 10, 10));
   });
 });
 
@@ -71,9 +78,9 @@ describe('événements', () => {
     EVENTS.find(e => e.id === 'autel')!.c[0].f(ctx0);
     expect(h.maxHp).toBe(Math.round(hp * 0.85)); expect(h.dmgMul).toBeCloseTo(1.2);
   });
-  it('soigner le voyageur révèle les prochaines portes', () => {
+  it('soigner le voyageur coûte une potion', () => {
     ctx0 = ctx(1);
     EVENTS.find(e => e.id === 'blesse')!.c[0].f(ctx0);
-    expect(ctx0.flags.revealNext).toBe(true); expect(ctx0.bag.potion).toBe(0);
+    expect(ctx0.bag.potion).toBe(0);
   });
 });

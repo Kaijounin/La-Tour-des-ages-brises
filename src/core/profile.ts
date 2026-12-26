@@ -12,7 +12,7 @@ import { replayPicks } from './progression';
 import type { Rng } from './rng';
 import type { Entity } from './types';
 
-export const PROFILE_VERSION = 1;
+export const PROFILE_VERSION = 2;
 
 /** Un héros conservé entre les expéditions. */
 export interface Build {
@@ -91,6 +91,8 @@ export function parseProfile(json: string | null): Profile {
     stats: { ...d.stats, ...(o.stats || {}) }
   };
   if (p.started && !p.roster.some(b => b.hero)) p.started = false;
+  // v1 → v2 : le Musée passe de 5 à 10 salles ; une victoire d'avant (salle 5) compte comme une victoire complète
+  if ((o.v ?? 1) < 2 && (p.stats.best.musee ?? 0) >= 5) p.stats.best = { ...p.stats.best, musee: 10 };
   // sauvegardes passées par erreur au-delà du dernier étage (Gardien rouvert à l'étage 2)
   for (const k of Object.keys(p.down)) if (+k >= LAST_FLOOR) delete p.down[+k];
   p.floor = Math.min(p.floor, LAST_FLOOR); p.cur = Math.min(Math.max(1, p.cur), p.floor);

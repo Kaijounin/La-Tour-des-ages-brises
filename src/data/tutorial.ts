@@ -40,7 +40,7 @@ export const TUTO_STEPS: TutoStep[] = [
 ];
 
 export const TUTO_RECAP: [string, string][] = [
-  ['🏰 Donjons de 10 salles', 'Un boss en salle 5, un boss final en salle 10. Entre deux salles, choisissez une porte : l\'indice derrière est vague… La Forêt est idéale pour commencer.'],
+  ['🏰 Donjons de 10 salles', 'Un combat pour commencer, un boss (ou une élite) en salle 5, le boss final en salle 10. Entre les deux, choisissez votre chemin sur la carte : combats, élites, feux de camp et évènements. La Forêt est idéale pour commencer.'],
   ['🌟 Niveaux', 'Les monstres donnent de l\'XP. À chaque niveau, choisissez une statistique ; tous les 3 niveaux, un nouveau sort propre à votre classe.'],
   ['⚒️ Équipement', 'L\'Armurerie du hameau fabrique l\'équipement avec le butin des donjons. Chaque personnage porte une arme, une armure, une amulette et un anneau 💍. Refabriquer un objet l\'améliore jusqu\'à ★★★.'],
   ['🎒 Consommables', 'Potions, bombes, élixirs : l\'Alchimiste les fabrique avec ce que vous récoltez dehors. Ils apparaissent à côté de vos sorts.'],

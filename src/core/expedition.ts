@@ -9,7 +9,7 @@ import { makeInst, newArmory, owned, upgradeInst, type Armory, instName } from '
 import { applyPick, levelOptions, type LevelOption } from './progression';
 import type { Rng } from './rng';
 import { createRoom } from './room';
-import { makeDoors, type Door, type RoomType } from './rooms';
+import { linkRows, makeRows, type Door, type DungeonMap, type RoomType } from './rooms';
 import type { Entity } from './types';
 
 export type Phase = 'battle' | 'levelup' | 'doors' | 'fire' | 'event' | 'smith' | 'won' | 'lost';
@@ -38,6 +38,12 @@ export class Expedition extends Forge {
   endless = false; victory = false;
   scaleToParty = false; roomType: RoomType = 'combat';
   doors: Door[] = []; battle: Battle | null = null;
+  /** Carte du donjon (une rangée par salle) et salle occupée dans la rangée en cours. */
+  map: DungeonMap = []; pos = 0;
+  /** Salle choisie dans chaque rangée (le chemin parcouru). */
+  path: number[] = [];
+  /** Rangée de chaque porte proposée (indice dans la rangée suivante de la carte). */
+  doorIdx: number[] = [];
   flags = { revealNext: false, pendFaille: false };
   event: EventDef | null = null; roomResult: string | null = null;
   /** Forgeron itinérant : modèles proposés et multiplicateur de prix. */
@@ -66,7 +72,11 @@ export class Expedition extends Forge {
   private dungeonItems() { return ITEMS.filter(it => Object.keys(it.cost).every(k => DUNGEONS[this.dungeon].res.includes(k))); }
 
   /** Première salle : un combat, sans porte à choisir. */
-  start() { this.enterRoom('combat'); }
+  start() {
+    if (this.rooms > 1) this.map = makeRows(this.rng, 1, this.rooms, this.rooms, !!DUNGEONS[this.dungeon].arenas);
+    this.pos = 0; this.path = [0];
+    this.enterRoom('combat');
+  }
 
   // ------------------------------------------------------------ salles
 
@@ -135,7 +145,15 @@ export class Expedition extends Forge {
   private nextStep() {
     if (this.party.some(h => h.pend > 0)) { this.phase = 'levelup'; return; }
     if (this.wave >= this.rooms && !this.endless) { this.phase = 'won'; this.victory = true; return; }
-    this.doors = makeDoors(this.rng, this.wave + 1, this.flags.revealNext, !!DUNGEONS[this.dungeon].short && !this.endless);
+    // mode sans fin : la carte se prolonge de 5 salles à la fois
+    if (this.wave >= this.map.length) {
+      const more = makeRows(this.rng, this.wave + 1, this.wave + 5, this.rooms, !!DUNGEONS[this.dungeon].arenas);
+      if (this.map.length) { const last = this.map[this.map.length - 1]; linkRows(this.rng, last, more[0]); }
+      this.map.push(...more);
+    }
+    const here = this.map[this.wave - 1]?.[this.pos], row = this.map[this.wave];
+    this.doorIdx = here ? here.next : row.map((_, k) => k);
+    this.doors = this.doorIdx.map(k => ({ type: row[k].type, hint: '', reveal: true }));
     this.flags.revealNext = false;
     this.phase = 'doors';
   }
@@ -167,6 +185,7 @@ export class Expedition extends Forge {
 
   chooseDoor(i: number) {
     if (this.phase !== 'doors' || !this.doors[i]) return false;
+    this.pos = this.doorIdx[i]; this.path[this.wave] = this.pos;
     this.enterRoom(this.doors[i].type);
     return true;
   }

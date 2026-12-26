@@ -385,3 +385,19 @@ button, .cb, .card { touch-action: manipulation; }
 #wTags .wtag.city > span { background: rgba(20, 18, 30, .86); }
 #wTags .wtag.bob > span { color: #ffe9a8; animation: wtagBob 1.8s ease-in-out infinite; }
 @keyframes wtagBob { 50% { transform: translateY(-3px); } }
+
+/* Carte du donjon (façon Slay the Spire) */
+.dmap { max-height: min(56vh, 520px); overflow-y: auto; margin: 8px auto 0; border-radius: 14px; background: radial-gradient(circle at 50% 30%, #1d2b2299, #0b121099); border: 1px solid #ffffff18; max-width: 360px; }
+.dmap-in { position: relative; margin: 0 auto; }
+.dmap svg { position: absolute; inset: 0; }
+.mnode { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 21px; border: 3px solid #c9b48a; background: #232a3a; box-shadow: 0 3px 8px #0009; padding: 0; cursor: default; color: inherit; }
+.mnode.t-combat { border-color: #d86a5a; } .mnode.t-elite { border-color: #8a1c1c; background: #3a1515; } .mnode.t-fire { border-color: #f0a040; } .mnode.t-event { border-color: #8fb4e8; }
+.mnode.t-boss { width: 62px; height: 62px; margin: -31px 0 0 -31px; font-size: 30px; border-color: #ffd060; background: #3a2410; box-shadow: 0 0 20px #ffb03070; }
+.mnode.off { opacity: .3; filter: grayscale(.8); } .mnode.done { opacity: .6; }
+.mnode.here { box-shadow: 0 0 0 4px #7fd0ff, 0 0 16px #7fd0ff; opacity: 1; }
+.mnode.next { cursor: pointer; box-shadow: 0 0 0 3px #f0d68a, 0 0 14px #f0d68a90; animation: mpulse 1.4s ease-in-out infinite; }
+.mnode.sel { box-shadow: 0 0 0 5px #fff, 0 0 22px #f0d68a; animation: none; transform: scale(1.12); }
+@keyframes mpulse { 50% { box-shadow: 0 0 0 3px #f0d68a, 0 0 22px #f0d68acc; } }
+.mnode .mn { position: absolute; bottom: -7px; right: -9px; font: 700 10px sans-serif; background: #0c0f16; border: 1px solid #556; border-radius: 8px; padding: 1px 4px; color: #ddd; }
+.mpanel { display: flex; gap: 10px; align-items: center; justify-content: space-between; max-width: 360px; margin: 8px auto 0; background: #141a26f2; border: 1px solid #f0d68a70; border-radius: 12px; padding: 9px 11px; text-align: left; font-size: 14px; }
+.mpanel .btn { white-space: nowrap; }

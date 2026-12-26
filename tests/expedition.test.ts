@@ -47,7 +47,8 @@ describe('expédition', () => {
       // la salle 5 est toujours un combat (une seule porte : le boss)
       if (x.wave >= 5) expect(x.history[4].type).toBe('boss');
     }
-    for (const ph of ['combat', 'elite', 'boss', 'levelup', 'doors', 'fire', 'event', 'smith']) expect(seen.has(ph), ph).toBe(true);
+    for (const ph of ['combat', 'elite', 'boss', 'levelup', 'doors', 'fire', 'event']) expect(seen.has(ph), ph).toBe(true);
+    expect(seen.has('smith')).toBe(false);   // plus de forgeron dans les donjons
     expect(won + lost).toBeGreaterThan(30);
     // sans équipement ni joueur, l'IA atteint au mieux les dernières salles
     expect(deepest).toBeGreaterThanOrEqual(8);

@@ -60,7 +60,7 @@ export function arenaFor(rng: Rng, dungeon: string, w: number, rooms: number): s
   const a = DUNGEONS[dungeon]?.arenas;
   if (!a) return null;
   if (w === 1) return a.first;
-  if (w % 5 === 0 || w === rooms) return a.boss;
+  if (w === rooms || (w > rooms && w % 5 === 0)) return a.boss;   // un seul boss : la dernière salle
   return rng.choice(a.rest);
 }
 
@@ -90,7 +90,7 @@ function arenaComp(rng: Rng, dungeon: string, arena: string, w: number, rooms: n
     const extra = endless && w > rooms ? 2 + Math.min(3, (w / 5) | 0) : 2;
     return [DUNGEONS[dungeon].arenas!.bossKind ?? 'm_dragon', ...Array.from({ length: extra }, () => rng.choice(A.mobs))];
   }
-  const n = Math.min(7, 2 + Math.floor(w * 0.45));
+  const n = Math.min(6, 2 + Math.floor(w * 0.3));   // 10 salles : 2 monstres au début, 4 vers la fin
   return Array.from({ length: n }, () => rng.choice(A.mobs));
 }
 

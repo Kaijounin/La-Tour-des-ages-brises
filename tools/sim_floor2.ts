@@ -54,11 +54,11 @@ for (let a = 0; a < N; a++) {
   }
   if (TARGET !== 'musee') { for (let i = 0; i < 8; i++) if (run(p, rng, 'musee').won) break; lv.push(p.roster.reduce((s, b) => s + b.lvl, 0) / p.roster.length); }
   for (let t = 0; t < TRIES; t++) {
-    const r = run(p, rng, TARGET); reach.push(r.won ? 6 : r.wave); if (!r.won) deathAt[r.wave] = (deathAt[r.wave] || 0) + 1;
+    const r = run(p, rng, TARGET); reach.push(r.won ? 11 : r.wave); if (!r.won) deathAt[r.wave] = (deathAt[r.wave] || 0) + 1;
     if (r.won) { if (t === 0) first++; any++; break; }
   }
 }
 const avg = (a: number[]) => (a.reduce((s, v) => s + v, 0) / a.length).toFixed(1);
-console.log(`${N} aventures · niveau moyen en arrivant : ${avg(lv)} · ${TARGET} gagné du 1er coup : ${first}/${N} · en ${TRIES} essais : ${any}/${N} · salle atteinte (6 = victoire) : ${avg(reach)}`);
+console.log(`${N} aventures · niveau moyen en arrivant : ${avg(lv)} · ${TARGET} gagné du 1er coup : ${first}/${N} · en ${TRIES} essais : ${any}/${N} · salle atteinte (11 = victoire) : ${avg(reach)}`);
 const hist: Record<number, number> = {}; for (const r of reach) hist[r] = (hist[r] || 0) + 1; console.log('répartition :', JSON.stringify(hist));
 console.log('défaites par salle :', JSON.stringify(deathAt));

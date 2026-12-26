@@ -168,7 +168,7 @@ export function genWorld(floor = 1): World {
  */
 export function lockedReason(best: Record<string, number>, asc: Record<number, boolean>, o: WorldObj): string | null {
   // étage 2 : la Tour Ombretech s'ouvre quand le Dragon du Musée est battu
-  if (o.type === 'portal' && o.dg === 'ombretech' && (best.musee ?? 0) < 5 && (best.ombretech ?? 0) === 0) return "Battez d'abord le Dragon de la Rotonde (salle 5) du Musée d'Histoire.";
+  if (o.type === 'portal' && o.dg === 'ombretech' && (best.musee ?? 0) < 10 && (best.ombretech ?? 0) === 0) return "Battez d'abord le Dragon de la Rotonde (salle 10) du Musée d'Histoire.";
   if (asc[1]) return null;                       // déjà passé par la Faille : tout reste ouvert
   if (o.type === 'portal' && o.dg === 'marais' && (best.foret ?? 0) < 5 && (best.marais ?? 0) === 0) return 'Battez d\'abord le Golem ancien (salle 5) de la Forêt d\'Ombrebois.';
   if (o.type === 'rift' && o.fl === 1 && (best.marais ?? 0) < 5) return 'Battez d\'abord le Troll des marais (salle 5) du Marais Putride.';
