@@ -46,11 +46,11 @@ for x, y, t in [(15, 21, 1), (26, 21, 1), (15, 29, 2), (26, 29, 2)]: prop(f'tree
 for x in (17, 24): prop('bench', x, 29, [[x, 29]])
 for x in (18, 23): prop('flowers', x, 22)
 # parc : arbres, bancs, récoltes
-for i, (x, y) in enumerate([(15, 34), (17, 34), (18, 35), (24, 35), (26, 34), (16, 39), (26, 38), (21, 40)]): prop(f'tree{1 + i % 5}', x, y, [[x, y]])
+for i, (x, y) in enumerate([(15, 34), (17, 34), (18, 35), (24, 35), (26, 34), (16, 39), (26, 38), (24, 40)]): prop(f'tree{1 + i % 5}', x, y, [[x, y]])
 # mare au sud du parc, avec deux sources d'eau sur ses berges
 prop('pond', 20.5, 39, [[x, y] for x in range(19, 23) for y in range(37, 40) if (x, y) not in ((19, 38), (22, 38))])   # les deux sources sont dans l'eau
-prop('bench2', 20.5, 36, [[20, 36], [21, 36]])
-for i, (k, x, y) in enumerate([('herbe', 16, 36), ('champi', 25, 36), ('fleur', 20, 34), ('bois', 23, 34), ('eau', 19, 38), ('eau', 22, 38)]):
+prop('bench2', 20.5, 35, [[20, 35], [21, 35]])
+for i, (k, x, y) in enumerate([('herbe', 16, 36), ('champi', 25, 36), ('fleur', 18, 34), ('bois', 23, 34), ('eau', 19, 38), ('eau', 22, 38)]):
     obj('node', x, y, kind=k, id=f'h2n{i}')
 # rues : réverbères (jamais devant une porte), voitures et épaves (elles bloquent)
 for x in (1, 7, 15, 25, 31, 39): prop('lamp', x, 17, [[x, 17]])

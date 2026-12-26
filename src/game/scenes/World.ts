@@ -297,7 +297,7 @@ export class WorldScene extends Scene {
     }
     for (const pr of d.props) {
       const tex = `cp_${pr.k}`; if (!this.textures.exists(tex)) continue;
-      const p = at(pr.x, pr.y), im = this.add.image(p.sx, p.sy + S / 2, tex).setOrigin(0.5, 1).setScale(z).setDepth(pr.k === 'pond' ? -10 : dep(pr.y) + 4);   // la mare est au ras du sol
+      const p = at(pr.x, pr.y), im = this.add.image(p.sx, p.sy + (pr.k === 'pond' ? S : S / 2), tex).setOrigin(0.5, 1).setScale(z).setDepth(pr.k === 'pond' ? -10 : dep(pr.y) + 4);   // la mare est au ras du sol
       this.props.push(im);
       if ((CITY.props[pr.k]?.h ?? 0) > 64 && pr.k !== 'pond') this.tilesL.occluders.push(im);
     }

@@ -67,12 +67,12 @@ def build(lime, dest):
     asph = [T(f'2_City_Terrains_Singles_32x32/ME_Singles_City_Terrains_32x32_Asphalt_1_Variation_{i}.png') for i in (24, 26, 21)]
     tiles = {'pave': [sheet.crop((320, 32, 352, 64))] * 4, 'road': [asph[0], asph[1], asph[0], asph[2]],
              'grass': [T('1_Terrains_and_Fences_Singles_32x32/ME_Singles_Terrains_and_Fences_32x32_Grass_1_10.png')] * 4}
-    # mare du parc (4 x 3 cases = 8 x 6 tuiles) : berges en herbe tout autour, eau au milieu
+    # mare du parc : 4 x 3 cases d'eau (8 x 6 tuiles), plus une berge d'une tuile tout autour qui déborde sur le gazon
     GW = lambda i: T(f'1_Terrains_and_Fences_Singles_32x32/ME_Singles_Terrains_and_Fences_32x32_Grass_Water_1_{i}.png')
-    pond = Image.new('RGBA', (8 * 32, 6 * 32))
-    for ty in range(6):
-        for tx in range(8):
-            top, bot, lef, rig = ty == 0, ty == 5, tx == 0, tx == 7
+    pond = Image.new('RGBA', (10 * 32, 8 * 32))
+    for ty in range(8):
+        for tx in range(10):
+            top, bot, lef, rig = ty == 0, ty == 7, tx == 0, tx == 9
             i = (10 if top and lef else 11 if top and rig else 13 if bot and lef else 12 if bot and rig
                  else 6 if top else 2 if bot else 4 if lef else 8 if rig else 22)
             pond.alpha_composite(GW(i), (tx * 32, ty * 32))
