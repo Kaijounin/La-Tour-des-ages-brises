@@ -122,13 +122,12 @@ export class Expedition extends Forge {
     if (this.roomType === 'elite') {
       const it = this.rng.choice(this.dungeonItems());
       this.armory.chest.push(makeInst(this.armory, it.id, 2));
-      this.gain('cristal', 2); this.gain(this.randRes(), 3);
+      this.gain('cristal', 1); this.gain(this.randRes(), 3);
     }
     if (this.faille) { for (let i = 0; i < 6; i++) this.gain(this.randRes(), 1); this.faille = false; }
     this.roomType = 'combat';
-    // bonus de fin de salle
-    this.gain('cristal', 1);
-    if (this.wave % 5 === 0) { this.gain('pierre', 2); this.gain('cristal', 1); }
+    // bonus de fin de salle : une gemme seulement après un boss (salle 5, 10… ou dernière salle)
+    if (this.wave % 5 === 0 || this.wave === this.rooms) { this.gain('pierre', 2); this.gain('cristal', 1); }
     this.nextStep();
   }
 

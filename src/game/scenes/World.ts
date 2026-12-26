@@ -698,7 +698,7 @@ export class WorldScene extends Scene {
 
   private smithView(): ForgeView {
     const p = profile();
-    return { forge: new C.Forge(p.armory, p.inv), party: this.smithParty, title: '🔨 L\'Armurerie', sub: 'Fabriquez, améliorez et fusionnez l\'équipement avec les matériaux rapportés des donjons.', back: { act: 'back', label: '↩ Sortir' } };
+    return { forge: new C.Forge(p.armory, p.inv), party: this.smithParty, title: '🔨 L\'Armurerie', sub: 'Fabriquez et améliorez l\'équipement avec les matériaux rapportés des donjons.', back: { act: 'back', label: '↩ Sortir' } };
   }
   private openSmith() {
     const p = profile();

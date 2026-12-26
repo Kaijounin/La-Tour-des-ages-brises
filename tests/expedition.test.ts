@@ -1,7 +1,7 @@
 // Expéditions complètes jouées par l'IA : portes, salles spéciales, niveaux, forge.
 import { describe, expect, it } from 'vitest';
 import * as C from '../src/core';
-import { ITEMS, STANCES } from '../src/data';
+import { ITEMS, STANCES, FUSION_ON } from '../src/data';
 
 function team(f: C.EntityFactory) {
   return (['lame', 'tank', 'prie'] as const).map((k, i) => {
@@ -68,8 +68,9 @@ describe('expédition', () => {
     const other = ITEMS.find(i => i.slot === 'arme' && i.id !== it.id && Object.keys(i.cost).every(k => k in x.inv))!;
     x.craft(h, other.id);                     // l'ancienne arme part en réserve
     expect(x.armory.chest).toHaveLength(1);
-    expect(x.fuse(h, h.equip.arme!, x.armory.chest[0])).toBe(true);
-    expect(h.equip.arme?.fused).toBe(true); expect(x.armory.chest).toHaveLength(0);
+    // fusion en pause (FUSION_ON) : refusée, rien ne bouge
+    if (FUSION_ON) { expect(x.fuse(h, h.equip.arme!, x.armory.chest[0])).toBe(true); expect(h.equip.arme?.fused).toBe(true); expect(x.armory.chest).toHaveLength(0); }
+    else { expect(x.fuse(h, h.equip.arme!, x.armory.chest[0])).toBe(false); expect(x.armory.chest).toHaveLength(1); }
     // forgeron itinérant : 50 % plus cher
     x.costMul = 1.5; expect(x.scaled({ pierre: 3 })).toEqual({ pierre: 5 });
   });

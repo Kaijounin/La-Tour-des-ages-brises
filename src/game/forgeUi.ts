@@ -1,6 +1,6 @@
 // Écran de forge partagé : forgeron du hameau, forgeron itinérant, et changement d'équipement en donjon.
 import * as C from '../core';
-import { FUSE_COST, ITEMS, RES, modsText } from '../data';
+import { FUSE_COST, FUSION_ON, ITEMS, RES, modsText } from '../data';
 import type { ItemInstance } from '../data/types';
 import type { Entity } from '../core';
 import { esc } from './ui';
@@ -33,17 +33,17 @@ export class ForgeUI {
     const tabs = v.party.map((p, i) => `<button class="${p === h ? 'on' : ''}" data-act="hero:${i}">${p.emoji} ${esc(p.name)} · niv. ${p.lvl}</button>`).join('');
     const slots = (['arme', 'armure', 'amulette'] as const).map(s => {
       const it = h.equip[s];
-      return `<div class="item click${it && this.fuseSel.includes(it) ? ' sel' : ''}${this.slot === s ? ' on' : ''}" data-act="slot:${s}" title="Voir les modèles : ${s}"><span>${it ? it.i : '·'}</span><span class="grow"><b>${it ? esc(C.instName(it)) : `<i>${s} vide</i>`}</b>${it ? `<small>${esc(modsText(it.mods))}</small>` : ''}</span>${it ? `<button class="btn alt" data-act="un:${s}" title="Ranger dans la réserve">Retirer</button>` : ''}${!camp && it ? `<button class="btn alt" data-act="fsel:eq:${s}">Fusion</button>` : ''}</div>`;
+      return `<div class="item click${it && this.fuseSel.includes(it) ? ' sel' : ''}${this.slot === s ? ' on' : ''}" data-act="slot:${s}" title="Voir les modèles : ${s}"><span>${it ? it.i : '·'}</span><span class="grow"><b>${it ? esc(C.instName(it)) : `<i>${s} vide</i>`}</b>${it ? `<small>${esc(modsText(it.mods))}</small>` : ''}</span>${it ? `<button class="btn alt" data-act="un:${s}" title="Ranger dans la réserve">Retirer</button>` : ''}${!camp && FUSION_ON && it ? `<button class="btn alt" data-act="fsel:eq:${s}">Fusion</button>` : ''}</div>`;
     }).join('');
     const SL = { arme: '🗡️ Armes', armure: '🛡️ Armures', amulette: '📿 Amulettes' } as const, f = this.slot;
     const filt = `<div class="tabs" style="margin:6px 0 0"><button class="${f ? '' : 'on'}" data-act="slot:tout">Tout</button>${(Object.keys(SL) as (keyof typeof SL)[]).map(k => `<button class="${f === k ? 'on' : ''}" data-act="slot:${k}">${SL[k]}</button>`).join('')}</div>`;
-    const chest = x.armory.chest.filter(it => !f || it.slot === f).map(it => `<div class="item${this.fuseSel.includes(it) ? ' sel' : ''}"><span>${it.i}</span><span class="grow"><b>${esc(C.instName(it))}</b><small>${esc(modsText(it.mods))}</small></span><button class="btn alt" data-act="eq:${it.uid}">Équiper</button>${camp ? '' : `<button class="btn alt" data-act="fsel:ch:${it.uid}">Fusion</button>`}</div>`).join('') || '<p class="sub">Aucun objet en réserve.</p>';
+    const chest = x.armory.chest.filter(it => !f || it.slot === f).map(it => `<div class="item${this.fuseSel.includes(it) ? ' sel' : ''}"><span>${it.i}</span><span class="grow"><b>${esc(C.instName(it))}</b><small>${esc(modsText(it.mods))}</small></span><button class="btn alt" data-act="eq:${it.uid}">Équiper</button>${camp || !FUSION_ON ? '' : `<button class="btn alt" data-act="fsel:ch:${it.uid}">Fusion</button>`}</div>`).join('') || '<p class="sub">Aucun objet en réserve.</p>';
     let html = `<h1>${v.title}</h1><p class="sub">${v.sub}</p>`;
     html += `<div class="res">${Object.entries(x.inv).filter(([, n]) => n > 0).map(([k, n]) => `<span>${resIcon(k)} ${n}</span>`).join('') || 'Aucun matériau de donjon'}</div>`;
     html += `<div class="tabs" style="margin-top:12px">${tabs}</div><div class="list"><h3>Porté · touchez un emplacement pour ses modèles</h3>${slots}${filt}<h3>Réserve${f ? ` · ${SL[f]}` : ''}</h3>${chest}`;
     if (!camp) {
       const okFuse = this.fuseSel.length === 2 && this.fuseSel[0].slot === this.fuseSel[1].slot && x.canPay(FUSE_COST);
-      html += `<h3>Fusion : ${this.fuseSel.length}/2 objets du même emplacement · coût ${costHtml(x.scaled(FUSE_COST), x.inv)}</h3><div class="row"><button class="btn" data-act="fuse" ${okFuse ? '' : 'disabled'}>✦ Fusionner</button></div>`;
+      if (FUSION_ON) html += `<h3>Fusion : ${this.fuseSel.length}/2 objets du même emplacement · coût ${costHtml(x.scaled(FUSE_COST), x.inv)}</h3><div class="row"><button class="btn" data-act="fuse" ${okFuse ? '' : 'disabled'}>✦ Fusionner</button></div>`;
       html += `<h3>${v.offers ? 'Modèles proposés' : 'Modèles'} · refabriquer un objet possédé l'améliore</h3>` + (v.offers ?? ITEMS.map(i => i.id)).filter(id => !f || ITEMS.find(i => i.id === id)!.slot === f).map(id => {
         const it = ITEMS.find(i => i.id === id)!, cost = x.craftCost(h, id);
         return `<div class="item"><span>${it.i}</span><span class="grow"><b>${esc(it.n)}</b><small>${esc(it.d)}</small><small>${cost ? costHtml(x.scaled(cost), x.inv) : 'déjà ★★★'}</small></span><button class="btn" data-act="craft:${id}" ${cost && x.canPay(cost) ? '' : 'disabled'}>${C.owned(x.armory, h, id) ? 'Améliorer' : 'Fabriquer'}</button></div>`;

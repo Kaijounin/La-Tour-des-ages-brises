@@ -266,7 +266,7 @@ export class Battle {
     const got: Record<string, number> = {};
     for (const [k, [a, b]] of Object.entries(LOOT[e.kind] || {})) got[k] = this.rng.int(a, b);
     if (this.rng.next() < 0.35) got.pierre = (got.pierre || 0) + 1;
-    if (this.rng.next() < 0.1) got.cristal = (got.cristal || 0) + 1;
+    if (this.rng.next() < 0.05) got.cristal = (got.cristal || 0) + 1;
     if (e.elite && this.rng.next() < 0.2) got.eclat = (got.eclat || 0) + 1;
     for (const [k, n] of Object.entries(got)) this.loot[k] = (this.loot[k] || 0) + n;
     this.emit({ type: 'loot', e, got });

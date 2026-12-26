@@ -1,6 +1,6 @@
 // Forge : fabrication, amélioration, équipement et fusion des objets.
 // Utilisée par le forgeron du hameau (prix normal) et par le forgeron itinérant des donjons (prix ×1,5).
-import { FUSE_COST, ITEMS, type ItemInstance } from '../data';
+import { FUSE_COST, FUSION_ON, ITEMS, type ItemInstance } from '../data';
 import { equip, fuseInst, makeInst, owned, unequip, upCost, upgradeInst, type Armory } from './items';
 import type { Entity } from './types';
 
@@ -44,7 +44,7 @@ export class Forge {
   }
   /** Fusionne deux objets du même emplacement (portés ou en réserve). */
   fuse(h: Entity, a: ItemInstance, b: ItemInstance) {
-    if (a === b || a.slot !== b.slot || !this.canPay(FUSE_COST)) return false;
+    if (!FUSION_ON || a === b || a.slot !== b.slot || !this.canPay(FUSE_COST)) return false;
     this.pay(FUSE_COST);
     let wasEq = false;
     for (const it of [a, b]) {
