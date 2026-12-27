@@ -59,16 +59,16 @@ def build_gothic(chars, dest):
 # ------------------------------------------------------------------ robots de la Tour Ombretech (ansimuz, CC0)
 # anim -> (fichier, largeur d'une image ou None pour une image seule, fps, boucle) ; k : agrandissement ; flip : regarde à gauche à l'origine
 ROBOTS = {
-    'entretien': ({'idle': ('TinyRPG/Characters/top-down-dungeon-enemy-robot/Spritesheets/robot-walk-side.png', 16, 6, True),
-                   'run': ('TinyRPG/Characters/top-down-dungeon-enemy-robot/Spritesheets/robot-walk-side.png', 16, 12, True),
-                   'attack': ('TinyRPG/Characters/top-down-dungeon-enemy-robot/Spritesheets/robot-walk-front.png', 16, 12, False)}, 4, False),
+    'entretien': ({'idle': ('TinyRPG/Characters/top-down-dungeon-enemy-robot/Spritesheets/robot-walk-side.png', 20, 6, True),
+                   'run': ('TinyRPG/Characters/top-down-dungeon-enemy-robot/Spritesheets/robot-walk-side.png', 20, 12, True),
+                   'attack': ('TinyRPG/Characters/top-down-dungeon-enemy-robot/Spritesheets/robot-walk-front.png', 20, 12, False)}, 4, False),
     'agent': ({'idle': ('Warped/Characters/bipedal-Unit/spritesheet.png', 80, 8, True), 'run': ('Warped/Characters/bipedal-Unit/spritesheet.png', 80, 12, True),
                'attack': ('Warped/Characters/bipedal-Unit/spritesheet.png', 80, 16, False)}, 2, False),
     'drone': ({'idle': ('TinyRPG/Characters/Battle Sprites/Mechanic/Drone.png', None, 1, True)}, 1, False),
     'oeil': ({'idle': ('TinyRPG/Characters/Battle Sprites/Mechanic/observer.png', None, 1, True)}, 1, False),
     'sentinelle': ({'idle': ('TinyRPG/Characters/Battle Sprites/Mechanic/Sentinel.png', None, 1, True)}, 1, False),
-    'char': ({'idle': ('Warped/Characters/tank-unit/Spritesheet.png', 64, 8, True), 'run': ('Warped/Characters/tank-unit/Spritesheet.png', 64, 12, True),
-              'attack': ('Warped/Characters/tank-unit/Spritesheet.png', 64, 16, False)}, 2, False),
+    'char': ({'idle': ('Warped/Characters/tank-unit/Spritesheet.png', 128, 8, True), 'run': ('Warped/Characters/tank-unit/Spritesheet.png', 128, 12, True),
+              'attack': ('Warped/Characters/tank-unit/Spritesheet.png', 128, 16, False)}, 2, False),
     'proto': ({'idle': ('TinyRPG/Characters/Battle Sprites/Mechanic/Metal-Slug.png', None, 1, True)}, 1, False),
     'meca': ({'idle': ('Warped/Characters/mech-unit/spritesheet/mech-unit.png', 96, 8, True), 'run': ('Warped/Characters/mech-unit/spritesheet/mech-unit.png', 96, 12, True),
               'attack': ('Warped/Characters/mech-unit/spritesheet/mech-unit.png', 96, 16, False)}, 2, False),
