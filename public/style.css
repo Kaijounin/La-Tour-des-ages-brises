@@ -401,3 +401,18 @@ button, .cb, .card { touch-action: manipulation; }
 .mnode .mn { position: absolute; bottom: -7px; right: -9px; font: 700 10px sans-serif; background: #0c0f16; border: 1px solid #556; border-radius: 8px; padding: 1px 4px; color: #ddd; }
 .mpanel { display: flex; gap: 10px; align-items: center; justify-content: space-between; max-width: 360px; margin: 8px auto 0; background: #141a26f2; border: 1px solid #f0d68a70; border-radius: 12px; padding: 9px 11px; text-align: left; font-size: 14px; }
 .mpanel .btn { white-space: nowrap; }
+
+/* Fenêtre Équipe */
+.team { text-align: left; max-width: 560px; margin: 0 auto; }
+.tcard { background: #151b27; border: 1px solid #ffffff1c; border-radius: 12px; margin: 8px 0; padding: 6px 10px; }
+.tcard summary { cursor: pointer; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 4px 0; list-style: none; }
+.tcard summary::-webkit-details-marker { display: none; }
+.tcard summary .tt { opacity: .8; font-size: 13px; }
+.tcard .trait { margin: 4px 0 6px; font-size: 13.5px; }
+.tcard table.stats { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tcard table.stats th { font-weight: 600; opacity: .7; font-size: 11.5px; text-align: right; padding: 2px 4px; }
+.tcard table.stats td { padding: 3px 4px; text-align: right; border-top: 1px solid #ffffff10; white-space: nowrap; }
+.tcard table.stats td:first-child, .tcard table.stats th:first-child { text-align: left; white-space: normal; }
+.tcard .up { color: #8be37a; } .tcard .dn { color: #ff8a7a; } .tcard .z { opacity: .35; }
+.tcard ul.sp { list-style: none; padding: 0; margin: 4px 0; font-size: 13.5px; } .tcard ul.sp li { margin: 6px 0; }
+.tcard h3 { margin: 10px 0 2px; font-size: 14px; }

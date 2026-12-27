@@ -17,6 +17,7 @@ import { showCodex } from '../codexUi';
 import { crumb, setReportContext } from '../bugReport';
 import { startCoop } from '../coopStart';
 import { esc, hideScreen, screenOpen, setMenuButton, showScreen } from '../ui';
+import { teamHtml } from '../teamUi';
 
 /** Nom affiché sous les bâtiments en vue de dessus. */
 const PLACE_NAME: Record<string, string> = { alch: 'Alchimiste', barracks: 'Caserne', smith: 'Armurerie', chest: 'Coffre', pigeon: 'Pigeonnier', dummy: 'Mannequin', board: 'Exploits', altar: 'Autel' };
@@ -543,8 +544,17 @@ export class WorldScene extends Scene {
   /** Menu ☰ : guide, accueil. */
   private menu() {
     if (screenOpen()) return;
-    showScreen(`<h1>☰ Menu</h1><div class="menu"><button class="btn" data-act="guide">📖 Guide du hameau</button><button class="btn alt" data-act="title">🏠 Accueil et paramètres</button><button class="btn alt" data-default data-back data-act="back">↩ Fermer</button></div>`,
-      act => { if (act === 'guide') this.guide(); else if (act === 'title') this.scene.start('Title'); else this.close(); });
+    showScreen(`<h1>☰ Menu</h1><div class="menu"><button class="btn" data-act="team">👥 Équipe et compagnons</button><button class="btn" data-act="guide">📖 Guide du hameau</button><button class="btn alt" data-act="title">🏠 Accueil et paramètres</button><button class="btn alt" data-default data-back data-act="back">↩ Fermer</button></div>`,
+      act => { if (act === 'team') this.team(); else if (act === 'guide') this.guide(); else if (act === 'title') this.scene.start('Title'); else this.close(); });
+  }
+
+  /** Toute l'équipe : statistiques (classe, niveaux, équipement), passif, équipement et sorts. */
+  private team() {
+    const p = profile(), f = C.newFactory(), inTeam = new Set(['hero', ...p.team]);
+    const builds = [...p.roster].sort((a, b) => +inTeam.has(b.rid) - +inTeam.has(a.rid));
+    const heroes = builds.map(b => C.heroFromBuild(f, b));
+    showScreen(`<h1>👥 Équipe et compagnons</h1><p class="sub">Touchez un personnage pour ouvrir ou fermer sa fiche. « Classe » : ce que la classe donne au départ ; puis ce qu'apportent les niveaux, l'équipement et les effets.</p>${teamHtml(heroes, h => inTeam.has(h.rid!) ? '✔ équipe ·' : '')}<div class="row"><button class="btn" data-default data-back data-act="back">↩ Retour</button></div>`,
+      () => this.menu());
   }
 
   private interact(o: WorldObj) {

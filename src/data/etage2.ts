@@ -2,7 +2,7 @@
 // Ajouté aux tables générées (KINDS, SPELLS, DUNGEONS) au chargement des données.
 import { DEFAULT_STANCE, RECRUITS, TRAITS } from './companions.generated';
 import { DUNGEONS } from './dungeons.generated';
-import { KINDS } from './kinds.generated';
+import { KINDS, LOOT } from './kinds.generated';
 import { SPELL_POOL, SPELLS } from './spells.generated';
 import type { DungeonDef, KindDef, RecruitDef, SpellDef, TraitDef } from './types';
 
@@ -154,4 +154,12 @@ Object.assign(DEFAULT_STANCE, { inge: 'protecteur', tireur: 'prudent', medecin: 
 RECRUITS[2] = RECRUITS_2;
 
 Object.assign(KINDS, KINDS_2, KINDS_3);
+/** Butin des monstres de l'étage 2 (en plus des éclats runiques et des gemmes que tout monstre peut lâcher). */
+export const LOOT_2: Record<string, Record<string, [number, number]>> = {
+  m_chevalier: { os: [1, 1] }, m_corbeau: { plume: [1, 2] }, m_spectre: { soie: [1, 1] }, m_faucheur: { os: [1, 2] }, m_oeil: { soie: [0, 1] },
+  m_molosse: { os: [1, 1] }, m_garou: { os: [1, 2], plume: [0, 1] }, m_dragon: { cristal: [1, 2], os: [2, 3] },
+  o_entretien: { soie: [0, 1] }, o_agent: { soie: [1, 1] }, o_drone: { soie: [0, 1] }, o_oeil: { pierre: [1, 1] }, o_sentinelle: { pierre: [1, 2] },
+  o_char: { dent: [1, 1] }, o_proto: { dent: [1, 1] }, o_meca: { dent: [1, 2] }, o_aigle: { dent: [1, 1], soie: [0, 1] }, o_pdg: { cristal: [1, 2], dent: [2, 3] }
+};
+Object.assign(LOOT, LOOT_2);
 Object.assign(DUNGEONS, DUNGEONS_2, DUNGEONS_3);

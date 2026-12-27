@@ -47,6 +47,8 @@ export class Expedition extends Forge {
   flags: EventCtx['flags'] = { revealNext: false, pendFaille: false };
   /** Objets confiés au restaurateur pendant l'expédition. */
   held: ItemInstance[] = [];
+  /** Sorts lancés par les héros (« classe:sort ») et tours joués par classe (« classe »), pour les statistiques. */
+  casts: Record<string, number> = {};
   event: EventDef | null = null; roomResult: string | null = null;
   /** Forgeron itinérant : modèles proposés et multiplicateur de prix. */
   offers: string[] = [];
@@ -120,6 +122,8 @@ export class Expedition extends Forge {
     for (const e of board.ents) if (e.team === 'mob') this.found.met[e.kind] = true;
     const emit = (ev: BattleEvent) => {
       if (ev.type === 'kill' && ev.e.team === 'mob') this.found.kills[ev.e.kind] = (this.found.kills[ev.e.kind] || 0) + 1;
+      if (ev.type === 'cast' && ev.c.team === 'hero') { const k = `${ev.c.kind}:${ev.sid}`; this.casts[k] = (this.casts[k] || 0) + 1; }
+      if (ev.type === 'turn' && ev.e.team === 'hero') this.casts[ev.e.kind] = (this.casts[ev.e.kind] || 0) + 1;
       if ((ev.type === 'summon' || ev.type === 'morph') ) { const e = ev.type === 'summon' ? ev.e : ev.to; if (e.team === 'mob') this.found.met[e.kind] = true; }
       this.emit?.(ev);
     };

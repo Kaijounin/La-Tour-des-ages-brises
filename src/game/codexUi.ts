@@ -81,5 +81,6 @@ function monsterCard(k: string, c: C.Codex) {
     ${K.info ? `<p class="sub" style="text-align:left">${esc(K.info)}</p>` : ''}
     <h3>Sorts</h3><ul class="mspells">${spells}</ul>
     <h3>Butin</h3><div>${loot || '<span class="sub">Rien de particulier.</span>'}</div>
+    <p class="sub" style="text-align:left;font-size:12.5px">Tous les monstres peuvent aussi lâcher ${RES.pierre.i} ${esc(RES.pierre.n)} (35 %) et ${RES.cristal.i} ${esc(RES.cristal.n)} (5 %) ; les élites, ${RES.eclat?.i ?? '✨'} ${esc(RES.eclat?.n ?? "Éclat d'écho")} (20 %).</p>
     <p class="sub" style="font-size:12px">PV à la première salle : ils augmentent salle après salle.</p>`;
 }

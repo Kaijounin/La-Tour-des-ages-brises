@@ -5,6 +5,7 @@ export * from './entity';
 export * from './spells';
 export * from './items';
 export * from './progression';
+export * from './sheet';
 export * from './combat';
 export * from './rooms';
 export * from './battle';

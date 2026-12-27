@@ -44,7 +44,8 @@ export interface Profile {
   /** Écrans d'aide déjà vus (guide du hameau…). */
   seen?: Record<string, boolean>;
   /** Historique simple pour le tableau des exploits. */
-  stats: { runs: number; wins: number; best: Record<string, number> };
+  /** casts : sorts lancés par classe (« classe:sort ») et tours joués par classe (« classe »). */
+  stats: { runs: number; wins: number; best: Record<string, number>; casts?: Record<string, number> };
   /** Encyclopédie : ce que l'on a découvert (voir codex.ts). */
   codex?: Codex;
   /** Meilleure Ascension (moins de battements). */
@@ -232,7 +233,7 @@ export function packBag(p: Profile, want: Record<string, number>): Record<string
 }
 
 /** Fin d'expédition : on range ce qui reste du sac et on garde tout ce qui a été gagné. */
-export function endExpedition(p: Profile, o: { party: Entity[]; inv: Record<string, number>; armory: Armory; bag: Record<string, number>; dungeon: string; wave: number; won: boolean; found?: Parameters<typeof noteFound>[1] }) {
+export function endExpedition(p: Profile, o: { party: Entity[]; inv: Record<string, number>; armory: Armory; bag: Record<string, number>; dungeon: string; wave: number; won: boolean; found?: Parameters<typeof noteFound>[1]; casts?: Record<string, number> }) {
   writeBuilds(p, o.party);
   if (o.found) noteFound(p, o.found);
   p.inv = { ...o.inv };
@@ -241,6 +242,7 @@ export function endExpedition(p: Profile, o: { party: Entity[]; inv: Record<stri
   let back = 0;
   for (const [k, n] of Object.entries(o.bag)) if (n > 0 && k in p.cons) { p.cons[k] = Math.min(STASH_MAX, p.cons[k] + n); back += n; }
   p.stats.runs++;
+  if (o.casts) { const c = (p.stats.casts ??= {}); for (const [k, n] of Object.entries(o.casts)) c[k] = (c[k] || 0) + n; }
   if (o.won) p.stats.wins++;
   p.stats.best[o.dungeon] = Math.max(p.stats.best[o.dungeon] || 0, o.won ? o.wave : o.wave - 1);
   return { back };

@@ -13,6 +13,7 @@ import type { Battle, BattleEvent, Entity } from '../../core';
 import { depthOf, TH, TW, toCell, toScreen, type IsoView, PROJ } from '../iso';
 import { attachGestures } from '../gestures';
 import { esc, hideScreen, playVoice, screenOpen, setMenuButton, showScreen } from '../ui';
+import { teamHtml } from '../teamUi';
 import { crumb, setReportContext } from '../bugReport';
 import { addRecord, profile, saveProfile, settings, submitScore } from '../save';
 import { diamond, diamondPath, drawObstacle, drawSkirt, drawTile } from '../draw';
@@ -230,6 +231,7 @@ export class ExpeditionScene extends Scene {
         <div class="tabs" style="flex-basis:100%;margin:4px 0 0;flex-wrap:nowrap">${order.map(o => `<button class="${o === m ? 'on' : ''}" data-act="ia:${i}:${o}">${T[o]}</button>`).join('')}</div></div>`;
     }).join('');
     showScreen(`<h1>🤖 IA des héros</h1><p class="sub">Le combat est en pause. Choisissez qui joue chaque héros ; le réglage est retenu pour la suite.</p><div class="list">${rows}</div>
+      <div class="row"><button class="btn alt" data-act="team">👥 Équipe</button></div>
       <div class="row"><button class="btn" data-default data-back data-act="resume">▶ Reprendre</button></div>`, act => {
       const [a, i, mode] = act.split(':');
       if (a === 'ia') {
@@ -970,6 +972,7 @@ export class ExpeditionScene extends Scene {
         case 'rl': this.rotate(-1); return;
         case 'rr': this.rotate(1); return;
         case 'quit': this.paused = false; this.dispatch({ t: 'abandon' }); return;
+        case 'team': showScreen(`<h1>👥 Équipe</h1>${teamHtml(x.party, h => h.alive ? '' : '💀')}<div class="row"><button class="btn" data-default data-back data-act="back">↩ Retour</button></div>`, () => this.pause(true)); return;
       }
     });
     this.refreshTip();
@@ -1063,7 +1066,7 @@ export class ExpeditionScene extends Scene {
       }
       case 'doors': {
         const loot = Object.entries(x.lastLoot).map(([k, n]) => `${resIcon(k)} +${n}`).join(' · ');
-        showScreen(`<h1>🗺️ Salle ${x.wave + 1}/${x.rooms}</h1><p class="sub">${esc(DUNGEONS[this.dungeon].name)} · choisissez votre chemin.${loot ? `<br>Butin de la salle : ${loot}` : ''}</p>${this.partyHp()}${this.mapHtml()}<div class="row"><button class="btn alt" data-act="equip">🎒 Changer d'équipement</button></div>`, on);
+        showScreen(`<h1>🗺️ Salle ${x.wave + 1}/${x.rooms}</h1><p class="sub">${esc(DUNGEONS[this.dungeon].name)} · choisissez votre chemin.${loot ? `<br>Butin de la salle : ${loot}` : ''}</p>${this.partyHp()}${this.mapHtml()}<div class="row"><button class="btn alt" data-act="equip">🎒 Changer d'équipement</button><button class="btn alt" data-act="teamv">👥 Équipe</button></div>`, on);
         requestAnimationFrame(() => document.querySelector('#ui .mnode.here, #ui .mnode.next')?.scrollIntoView({ block: 'center' }));
         return;
       }
@@ -1145,7 +1148,7 @@ export class ExpeditionScene extends Scene {
     if (this.ended || !this.persistent) return;
     this.ended = true;
     const x = this.exp, p = profile();
-    const { back } = C.endExpedition(p, { party: x.party, inv: x.inv, armory: x.armory, bag: x.bag, dungeon: x.dungeon, wave: x.wave, won: x.victory, found: x.found });
+    const { back } = C.endExpedition(p, { party: x.party, inv: x.inv, armory: x.armory, bag: x.bag, dungeon: x.dungeon, wave: x.wave, won: x.victory, found: x.found, casts: x.casts });
     if (x.dungeon === 'gardien' && x.phase === 'won') C.floorComplete(p, p.cur);
     saveProfile(p);
     const h = C.heroBuild(p);
@@ -1167,6 +1170,7 @@ export class ExpeditionScene extends Scene {
     }
     switch (a) {
       case 'msel': this.mapSel = +b; this.renderPhase(); return;
+      case 'teamv': showScreen(`<h1>👥 Équipe</h1>${teamHtml(x.party, h => h.alive ? '' : '💀')}<div class="row"><button class="btn" data-default data-back data-act="back">↩ Retour</button></div>`, () => this.renderPhase()); return;
       case 'evt': if (x.event?.c[+b]?.pick) { this.evtPick = +b; this.renderPhase(); return; } this.dispatch({ t: 'evt', i: +b }); return;
       case 'evtp': { const i = this.evtPick; this.evtPick = -1; this.dispatch({ t: 'evt', i, k: +b }); return; }
       case 'evtback': this.evtPick = -1; this.renderPhase(); return;
