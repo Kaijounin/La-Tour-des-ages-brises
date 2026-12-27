@@ -99,7 +99,7 @@ export const KINDS_3: Record<string, KindDef> = {
 
 export const DUNGEONS_3: Record<string, DungeonDef> = {
   ombretech: {
-    name: 'Tour Ombretech', icon: '🏢', stars: 3, rooms: 10, lvl: 2, floor: 2,
+    name: 'Tour Ombretech', icon: '🏢', stars: 3, rooms: 10, lvl: 4, floor: 2,
     arenas: { first: 'accueil', boss: 'pdg', bossKind: 'o_pdg', rest: ['openspace', 'conseil', 'serveurs', 'labo', 'ascenseur', 'studio'] },
     res: ['pierre', 'cristal', 'soie', 'os', 'dent'],
     desc: "La sécurité de la tour s'est emballée : robots d'entretien, agents-bots, drones, tourelles… et, au dernier étage, le méca du PDG.",

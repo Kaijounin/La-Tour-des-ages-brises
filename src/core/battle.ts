@@ -478,7 +478,13 @@ export class Battle {
         if (en - d < sp.cost || (e.cd[sid] || 0) > 0) continue;
         let cands: P[];
         if (sp.target === 'self') cands = [[cx, cy]];
+        else if (sp.target === 'ally' && e.team === 'hero' && ['rage', 'guard', 'swap', 'recall'].includes(sp.effect ?? '')) cands = allies.filter(a => !KINDS[a.kind]?.construct).map(a => (a === e ? [cx, cy] : [a.x, a.y]) as P);
         else if (sp.target === 'ally') cands = allies.filter(a => a.hp < a.maxHp * 0.75).map(a => (a === e ? [cx, cy] : [a.x, a.y]) as P);
+        else if (sp.target === 'empty' && e.team === 'hero' && sp.maxR > 1) {
+          // bonds, charges et replis : toutes les cases libres à portée
+          cands = [];
+          for (let y = cy - sp.maxR; y <= cy + sp.maxR; y++) for (let x = cx - sp.maxR; x <= cx + sp.maxR; x++) { const dd = manh(x, y, cx, cy); if (dd >= sp.minR && dd <= sp.maxR) cands.push([x, y]); }
+        }
         else if (sp.target === 'empty') cands = DIRS.map(([dx, dy]) => [cx + dx, cy + dy] as P);
         else if (sp.target === 'dead') cands = this.ents.filter(d => !d.alive && d.team === e.team && !KINDS[d.kind]?.construct).map(d => [d.x, d.y] as P);
         else if (e.team === 'hero' && sp.target === 'cell' && sp.heal) cands = allies.filter(a => a.hp < a.maxHp * 0.8).map(a => (a === e ? [cx, cy] : [a.x, a.y]) as P);
@@ -505,6 +511,12 @@ export class Battle {
           if (sp.effect === 'revive') val = 40;
           if (sp.effect === 'stun') { const o = entAt(b, tx, ty); val = o && o.team !== e.team && !o.boss && !o.stunned ? 6 + Math.min(14, o.maxHp / 6) : 0; }
           if (sp.effect === 'energy' && sp.target === 'ally') { const o = entAt(b, tx, ty); val = o && o !== e ? 9 : 0; }
+          if (e.team === 'hero' && !sp.dmg && !sp.heal && !sp.shield) val = Math.max(val, this.aiUtility(e, sp, tx, ty, cx, cy, foes, allies));
+          // repli : quitter le contact quand on préfère la distance
+          if (e.team === 'hero' && sp.target === 'empty' && !sp.dmg && (e.ai === 'ranged' || e.ai === 'support' || e.stance === 'prudent')) {
+            const near = (x: number, y: number) => Math.min(...foes.map(f => manh(x, y, f.x, f.y)));
+            val = near(cx, cy) <= 1 && near(tx, ty) >= 3 ? 11 : 0;
+          }
           if (e.team === 'hero') {
             if (sp.shield) {
               const o = tx === cx && ty === cy ? e : entAt(b, tx, ty);
@@ -529,6 +541,36 @@ export class Battle {
       }
     }
     return best;
+  }
+
+  /**
+   * Valeur des sorts sans dégâts ni soin direct, pour les héros joués par l'IA :
+   * provocation, protection, interposition, hymne et cri de guerre, régénération, racines, rappel, marque, riposte, œil de faucon.
+   */
+  private aiUtility(e: Entity, sp: SpellDef, tx: number, ty: number, cx: number, cy: number, foes: Entity[], allies: Entity[]): number {
+    const at = (x: number, y: number) => (x === cx && y === cy ? e : entAt(this.board, x, y));
+    const o = at(tx, ty), sturdy = e.hp > e.maxHp * 0.5;
+    const threatened = (a: Entity, r = 2) => foes.some(f => manh(f.x, f.y, a === e ? cx : a.x, a === e ? cy : a.y) <= r);
+    const fragile = allies.filter(a => a !== e && !KINDS[a.kind]?.construct && a.hp < a.maxHp * 0.6 && threatened(a));
+    switch (sp.effect) {
+      case 'taunt':
+        if (sp.target === 'self') { const n = foes.filter(f => manh(f.x, f.y, cx, cy) <= (sp.area?.r ?? 2) && f.taunt !== e.id).length; return sturdy && n >= 2 ? 5 * n : 0; }
+        return o && o.team !== e.team && sturdy && o.taunt !== e.id && fragile.some(a => manh(a.x, a.y, o.x, o.y) <= 2) ? 11 : 0;
+      case 'guard': return o && o !== e && o.team === e.team && !o.guardBy && sturdy && threatened(o) ? 7 + (1 - o.hp / o.maxHp) * 10 : 0;
+      case 'swap': return o && o !== e && o.team === e.team && o.hp < o.maxHp * 0.45 && threatened(o, 1) && e.hp > e.maxHp * 0.65 ? 12 : 0;
+      case 'recall': return o && o !== e && o.team === e.team && o.hp < o.maxHp * 0.45 && threatened(o, 1) ? 12 : 0;
+      case 'rage': {
+        const canHit = (a: Entity) => a.spells.some(s => SPELLS[s]?.dmg) && threatened(a, 4) && !(a.buff > 0);
+        if (sp.target === 'self') { const n = allies.filter(a => manh(a === e ? cx : a.x, a === e ? cy : a.y, cx, cy) <= (sp.area?.r ?? 2) && canHit(a)).length; return n >= 2 ? 4 * n : 0; }
+        return o && o.team === e.team && canHit(o) ? 8 : 0;
+      }
+      case 'hot': return o && o.team === e.team && !o.hots.some(h => h.src === e.id) && o.hp < o.maxHp * 0.75 ? Math.min(o.maxHp - o.hp, 21) * 0.7 : 0;
+      case 'root': return o && o.team !== e.team && !o.rooted && o.ai === 'melee' && !o.anchored && allies.some(a => { const d = manh(a.x, a.y, o.x, o.y); return d >= 2 && d <= 4; }) ? 8 : 0;
+      case 'mark': return o && o.team !== e.team && !o.mark && o.hp > 15 ? 5 + Math.min(8, o.maxHp / 15) : 0;
+      case 'riposte': { const n = foes.filter(f => manh(f.x, f.y, cx, cy) <= 1).length; return !e.riposte && n ? 5 + 3 * n : 0; }
+      case 'farsight': return !e.farsight && e.spells.some(s => SPELLS[s]?.boost) && Math.min(...foes.map(f => manh(cx, cy, f.x, f.y))) >= 5 ? 7 : 0;
+    }
+    return 0;
   }
 
   /** Chemin pour se rapprocher (ou garder ses distances) quand aucun sort n'est utile. */
