@@ -26,9 +26,15 @@ function forcedType(w: number, rooms: number, oneBoss: boolean): RoomType | null
   return null;
 }
 
-/** Type de salle tiré au sort, sans forgeron (les donjons n'en ont plus) ; pas de feu de camp avant la salle 3. */
+/**
+ * Chances des salles libres de la carte (réglées d'après Slay the Spire : environ la moitié de combats,
+ * un quart d'évènements sur un chemin). Pas de forgeron dans les donjons ; pas de feu de camp avant la salle 3.
+ */
+export const MAP_WEIGHTS: Partial<Record<RoomType, number>> = { combat: 38, elite: 12, fire: 14, event: 32 };
 function pickMapType(rng: Rng, w: number): RoomType {
-  for (let i = 0; i < 8; i++) { const t = pickRoomType(rng); if (t !== 'smith' && !(t === 'fire' && w < 3)) return t; }
+  const ks = (Object.keys(MAP_WEIGHTS) as RoomType[]).filter(k => !(k === 'fire' && w < 3));
+  let r = rng.next() * ks.reduce((a, k) => a + MAP_WEIGHTS[k]!, 0);
+  for (const k of ks) { r -= MAP_WEIGHTS[k]!; if (r <= 0) return k; }
   return 'combat';
 }
 
@@ -50,6 +56,13 @@ export function makeRows(rng: Rng, from: number, to: number, rooms: number, oneB
       const k = row.findIndex((x, i) => x.type !== 'combat' || row.filter(y => y.type === 'combat').length > 1 || i < 0);
       row[k >= 0 ? k : n - 1].type = 'fire';
       if (!row.some(x => x.type === 'combat')) row[(k + 1) % n].type = 'combat';
+    }
+    // au moins un évènement dans chaque rangée de 3 salles ou plus (sans toucher au seul combat ni au feu imposé)
+    if (n >= 3 && !row.some(x => x.type === 'event')) {
+      const combats = row.filter(x => x.type === 'combat').length, fires = row.filter(x => x.type === 'fire').length;
+      let k = row.findIndex(x => x.type === 'combat' && combats > 1);
+      if (k < 0) k = row.findIndex(x => (x.type === 'fire' && fires > 1) || x.type === 'elite');
+      if (k >= 0) row[k].type = 'event';
     }
     rows.push(row);
   }
