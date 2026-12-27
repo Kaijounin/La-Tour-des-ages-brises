@@ -38,6 +38,7 @@ type GameAct = ({ t: 'move'; x: number; y: number } | { t: 'cast'; sid: string; 
 interface InfoWin { el: HTMLDivElement; kind: 'ent' | 'cell'; id?: number; x?: number; y?: number }
 
 const INTENT_ICON: Record<string, string> = { attack: '⚔️', heal: '💚', summon: '🦟', move: '👣', wait: '💤' };
+const INTENT_BG: Record<string, string> = { attack: '#a3201ce8', heal: '#1f7a3ae8', summon: '#6a2a9ae8', move: '#2a4f8ae8', wait: '#3a3f4ee8' };
 const STATUS_TXT: Record<string, string> = {
   taunt: 'Provoqué !', root: '🌿 Immobilisé', dot: '☠️ Empoisonné', mark: '🎯 Marqué', riposte: '🔁 En garde', rage: '💢 Rage',
   hot: '⏳ Soin continu', guard: '🤝 Protégé', cleanse: '🧴 Purifié', bleed: '🩸 Saigne', energy: '+3 ⚡',
@@ -318,7 +319,7 @@ export class ExpeditionScene extends Scene {
     const d: Disp = {
       x: e.x, y: e.y, hp: e.hp, alive: e.alive, alpha: 1,
       emoji: this.add.text(0, 0, e.emoji, style).setOrigin(0.5, 1),
-      intent: this.add.text(0, 0, '', { fontFamily: style.fontFamily, fontSize: '15px', color: '#ffd0c0', backgroundColor: '#00000088', padding: { x: 3, y: 1 } }).setOrigin(0.5, 1),
+      intent: this.add.text(0, 0, '', { fontFamily: style.fontFamily, fontSize: '17px', fontStyle: 'bold', color: '#ffffff', backgroundColor: '#8a1c1ce6', stroke: '#000000', strokeThickness: 3, padding: { x: 5, y: 2 } }).setOrigin(0.5, 1),
       st: this.add.text(0, 0, '', { fontFamily: style.fontFamily, fontSize: '13px' }).setOrigin(0.5, 1)
     };
     const sk = spriteOf(e.kind);
@@ -1534,7 +1535,10 @@ export class ExpeditionScene extends Scene {
     if (icons) d.st.setText(icons).setPosition(sx + w / 2 + 2, by + 6).setOrigin(0, 1).setVisible(true).setDepth(2000 + depth * 10);
     if (e.team === 'mob' && e.intent && !this.playing) {
       const it = e.intent, dmg = it.kind === 'attack' && it.min != null ? ` ${it.min}–${it.max}${(it.n ?? 1) > 1 ? ` ×${it.n}` : ''}` : '';
-      d.intent.setText(`${INTENT_ICON[it.kind] ?? ''}${dmg}`).setPosition(sx, by - 4).setVisible(true).setDepth(2000 + depth * 10);
+      // « pensée » du monstre : bulle bien contrastée, couleur selon l'intention, au-dessus de tout le reste
+      const bob = Math.sin(this.time.now / 300 + e.id) * 1.5;
+      d.intent.setText(`${INTENT_ICON[it.kind] ?? ''}${dmg}`).setBackgroundColor(INTENT_BG[it.kind] ?? '#2a3142e6')
+        .setPosition(sx, by - 5 + bob).setScale(Math.max(0.8, Math.min(1.15, this.view.z * 1.1))).setVisible(true).setDepth(6000 + depth);
     }
   }
 }
