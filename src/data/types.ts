@@ -21,6 +21,7 @@ export interface SpellDef {
   /** Dégâts par tour [montant, tours]. */ dot?: Range2;
   /** Part des dégâts rendue en PV. */ drain?: number;
   /** Bonus de dégâts accordé (ex. 0,35 = +35 %). */ buff?: number;
+  /** Soin par tour d'un effet « hot » (7 par défaut). */ hot?: number;
   area?: { t: 'circle' | 'pierce'; r: number };
   execute?: boolean; refund?: number;
   effect?: SpellEffect; item?: boolean;

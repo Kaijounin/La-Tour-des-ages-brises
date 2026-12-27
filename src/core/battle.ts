@@ -366,7 +366,7 @@ export class Battle {
       if ((sp.effect === 'swap' || sp.effect === 'recall') && e.team === c.team && e !== c) movers.push(e);
       if (e.alive) {
         if (sp.effect === 'guard' && e.team === c.team && e !== c) e.guardBy = c.id;
-        if (sp.effect === 'hot' && e.team === c.team) { e.hots = e.hots.filter(h => h.src !== c.id); e.hots.push({ heal: Math.round(7 * (c.healMul || 1)), turns: 3, src: c.id }); }
+        if (sp.effect === 'hot' && e.team === c.team) { e.hots = e.hots.filter(h => h.src !== c.id); e.hots.push({ heal: Math.round((sp.hot ?? 7) * (c.healMul || 1)), turns: 3, src: c.id }); }
         if (sp.effect === 'root' && e.team !== c.team) e.rooted = 1;
         if (sp.effect === 'dot' && e.team !== c.team) { const [dd, dt] = sp.dot || [5, 3]; e.dots = e.dots.filter(d => d.src !== c.id); e.dots.push({ dmg: dd, turns: dt, src: c.id }); }
         if (sp.effect === 'cleanse' && e.team === c.team) e.dots = [];
@@ -500,6 +500,8 @@ export class Battle {
                 let v = avg + (1 - o.hp / o.maxHp) * 3 - Math.min(o.shield, avg) * 0.5;
                 // une tête d'Hydre se cautérise au feu : sinon, l'achever ne sert à rien (elle repousse)
                 if (e.team === 'hero' && o.kind === 'hydra') { if (sp.fx === 'fire') v *= 1.6; else if (o.hp <= avg * e.dmgMul) v *= 0.15; }
+                // poison et saignement : la suite des dégâts compte aussi (si la cible n'en porte pas déjà)
+                if (e.team === 'hero' && sp.effect === 'dot' && !o.dots.some(x => x.src === e.id)) { const [dd, dt] = sp.dot || [5, 3]; v += Math.min(dd * dt, o.hp) * 0.6; }
                 val += v;
                 if (o === tauntBy) hitT = true;
               }
@@ -522,7 +524,7 @@ export class Battle {
               const o = tx === cx && ty === cy ? e : entAt(b, tx, ty);
               if (o && o.team === e.team && !(o.shield > 0)) {
                 const ox = o === e ? cx : o.x, oy = o === e ? cy : o.y;
-                if (foes.some(f => manh(f.x, f.y, ox, oy) <= 3)) val += ((sp.shield[0] + sp.shield[1]) / 2) * 0.6 * (1.4 - o.hp / o.maxHp);
+                if (foes.some(f => manh(f.x, f.y, ox, oy) <= 3)) val += ((sp.shield[0] + sp.shield[1]) / 2) * 0.8 * (1.4 - o.hp / o.maxHp);
               }
             }
             const st = e.stance || 'agressif';
@@ -564,7 +566,7 @@ export class Battle {
         if (sp.target === 'self') { const n = allies.filter(a => manh(a === e ? cx : a.x, a === e ? cy : a.y, cx, cy) <= (sp.area?.r ?? 2) && canHit(a)).length; return n >= 2 ? 4 * n : 0; }
         return o && o.team === e.team && canHit(o) ? 8 : 0;
       }
-      case 'hot': return o && o.team === e.team && !o.hots.some(h => h.src === e.id) && o.hp < o.maxHp * 0.75 ? Math.min(o.maxHp - o.hp, 21) * 0.7 : 0;
+      case 'hot': return o && o.team === e.team && !o.hots.some(h => h.src === e.id) && o.hp < o.maxHp * 0.75 ? Math.min(o.maxHp - o.hp, (sp.hot ?? 7) * 3) * 0.8 : 0;
       case 'root': return o && o.team !== e.team && !o.rooted && o.ai === 'melee' && !o.anchored && allies.some(a => { const d = manh(a.x, a.y, o.x, o.y); return d >= 2 && d <= 4; }) ? 8 : 0;
       case 'mark': return o && o.team !== e.team && !o.mark && o.hp > 15 ? 5 + Math.min(8, o.maxHp / 15) : 0;
       case 'riposte': { const n = foes.filter(f => manh(f.x, f.y, cx, cy) <= 1).length; return !e.riposte && n ? 5 + 3 * n : 0; }

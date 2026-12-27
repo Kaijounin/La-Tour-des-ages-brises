@@ -1,7 +1,7 @@
 // Combat complet : chaque action du nouveau moteur est comparée au prototype.
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as C from '../src/core';
-import { SPELLS } from '../src/data';
+import { SPELLS, TUNED } from '../src/data';
 import { scenario, view } from './helpers';
 import { loadProto, withStubs } from './proto-sandbox';
 
@@ -28,6 +28,7 @@ describe('sorts', () => {
       const A = scenario(seed);
       const c = A.pick.choice(A.board.ents.filter(e => e.alive));
       const sid = A.pick.choice(c.spells);
+      if (sid in TUNED) continue;   // sorts retouchés depuis le prototype
       const sp = SPELLS[sid];
       const opts: [number, number][] = [];
       for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) if (C.canCast(A.board, c, sid, sp, x, y)) opts.push([x, y]);
@@ -46,7 +47,7 @@ describe('sorts', () => {
       expect(b.loot).toEqual(P.inv);
       cast++; used.add(sid);
     }
-    expect(cast).toBeGreaterThan(800);
+    expect(cast).toBeGreaterThan(650);
     expect(used.size).toBeGreaterThan(30);   // presque tous les sorts y passent
   });
 });

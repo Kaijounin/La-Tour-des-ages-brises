@@ -1,7 +1,7 @@
 // Le nouveau code doit donner exactement les mêmes résultats que le prototype.
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as C from '../src/core';
-import { HERO_SPELLS_2, ITEMS, KINDS, SPELLS, SPELLS_2, SPELLS_3 } from '../src/data';
+import { HERO_SPELLS_2, ITEMS, KINDS, SPELLS, SPELLS_2, SPELLS_3, TUNED } from '../src/data';
 import type { Board, Cell, Entity } from '../src/core';
 import { loadProto } from './proto-sandbox';
 
@@ -64,7 +64,7 @@ describe('grille', () => {
   });
   it('lancer de sort possible ou non : mêmes réponses', () => {
     // sorts du prototype seulement (ceux de l'étage 2 n'existent pas dans Ombrebois)
-    const ids = Object.keys(SPELLS).filter(k => !(k in SPELLS_2) && !(k in SPELLS_3) && !(k in HERO_SPELLS_2));
+    const ids = Object.keys(SPELLS).filter(k => !(k in SPELLS_2) && !(k in SPELLS_3) && !(k in HERO_SPELLS_2) && !(k in TUNED));
     for (let s = 1; s <= 20; s++) {
       const b = randomBoard(s); useBoard(b); const r = new C.Rng(s * 13);
       for (let i = 0; i < 300; i++) {
