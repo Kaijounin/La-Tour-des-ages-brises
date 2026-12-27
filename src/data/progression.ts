@@ -15,7 +15,7 @@ export const STAT_CHOICES: StatChoice[] = [
   { id: 'heal', icon: '💚', n: 'Ferveur', d: '+12 % de soins et boucliers', ok: h => h.spells.some(x => SPELLS[x].heal || SPELLS[x].shield), apply: h => { h.healMul = (h.healMul || 1) + 0.12; } },
   { id: 'res', icon: '🫙', n: 'Endurance', d: '+1 ⚡ gardé en réserve', ok: h => h.maxRes < 5, apply: h => { h.maxRes++; } },
   { id: 'en', icon: '⚡', n: 'Souffle', d: '+1 ⚡ par tour (2 fois max)', ok: h => h.lvEn < 2 && h.lvl >= 4, apply: h => { h.maxEn++; h.lvEn++; } },
-  { id: 'range', icon: '🎯', n: 'Portée', d: '+1 portée aux sorts à distance (2 fois max)', ok: h => h.range < 2 && h.spells.some(x => SPELLS[x].boost), apply: h => { h.range++; } }
+  { id: 'range', icon: '🎯', n: 'Portée', d: '+1 portée aux sorts à portée modifiable 🎯 (2 fois max)', ok: h => h.range < 2 && h.spells.some(x => SPELLS[x].boost), apply: h => { h.range++; } }
 ];
 
 /** Préférences de statistique de l'IA selon sa posture. */

@@ -805,7 +805,7 @@ export class ExpeditionScene extends Scene {
     const spells = h.spells.map((sid, i) => {
       const sp = SPELLS[sid], cd = h.cd[sid] || 0, item = !!b.bag && sid in b.bag;
       const ok = C.apOf(h) >= sp.cost && !cd && !(sp.perTurn && RULES_LIMITS && (h.casts[sid] || 0) >= sp.perTurn) && (!item || (b.bag[sid] || 0) > 0);
-      return `<button class="cb${this.selected === sid ? ' sel' : ''}" data-sid="${sid}" ${ok ? '' : 'disabled'} title="${esc(sp.desc ?? '')}"><small>${i + 1}</small>${sp.icon ?? '✦'}<span>${esc(sp.name)}</span><em>${sp.cost}⚡${cd ? ` · ⏳${cd}` : ''}${item ? ` · ×${b.bag[sid] || 0}` : ''}</em></button>`;
+      return `<button class="cb${this.selected === sid ? ' sel' : ''}" data-sid="${sid}" ${ok ? '' : 'disabled'} title="${esc((sp.desc ?? '') + (sp.boost ? ' · 🎯 Portée modifiable.' : ''))}"><small>${i + 1}</small>${sp.icon ?? '✦'}<span>${esc(sp.name)}</span><em>${sp.cost}⚡${sp.boost ? ' 🎯' : ''}${cd ? ` · ⏳${cd}` : ''}${item ? ` · ×${b.bag[sid] || 0}` : ''}</em></button>`;
     }).join('');
     const cons = CONS.map(c => c.id).filter(id => (b.bag[id] || 0) > 0).map(sid => {
       const sp = SPELLS[sid], ok = C.apOf(h) >= sp.cost;
@@ -832,7 +832,7 @@ export class ExpeditionScene extends Scene {
     const sp = this.selected ? SPELLS[this.selected] : null, th = b.threatBy[h.id];
     line.innerHTML = `${this.coop ? `<span class="own o${h.owner}">J${h.owner + 1}</span> ` : ''}${h.emoji} <b>${esc(h.name)}</b> · ❤️ ${h.hp}/${h.maxHp}${h.shield ? ` · 🛡️ ${h.shield}` : ''}${th && th.max > 0 ? ` · <span style="color:#ff8a7a">⚠️ menace ${th.min}–${th.max}</span>` : ''} — ` +
       (this.pendingTap ? '<b style="color:#ffe27a">Touchez encore la case, ou « Aller ici ».</b>'
-        : sp ? `${esc(sp.desc ?? '')}${this.aim ? ' <span style="opacity:.7">— 🎯 cible proposée : « Lancer », ou touchez une autre cible.</span>' : ''}`
+        : sp ? `${sp.boost ? `<span style="color:#7fd0ff">🎯 Portée modifiable : ${sp.minR}–${C.spellRange(h, sp)}${C.spellRange(h, sp) > sp.maxR ? ` (+${C.spellRange(h, sp) - sp.maxR})` : ''}.</span> ` : ''}${esc(sp.desc ?? '')}${this.aim ? ' <span style="opacity:.7">— 🎯 cible proposée : « Lancer », ou touchez une autre cible.</span>' : ''}`
         : this.coarse ? 'touchez une case éclairée pour vous déplacer, ou choisissez un sort.' : 'cliquez une case éclairée pour vous déplacer, ou choisissez un sort (1–9).');
   }
 
@@ -1053,7 +1053,7 @@ export class ExpeditionScene extends Scene {
       case 'levelup': {
         const c = x.levelChoice()!;
         const cards = c.list.map((o, i) => {
-          if ('spell' in o) { const sp = SPELLS[o.spell]; return `<button class="card" data-key data-act="lv:${i}"><div class="ic">${sp.icon}</div><b>${i + 1}. ${esc(sp.name)}</b><small>${sp.cost} ⚡${sp.perTurn ? ` · ${sp.perTurn}/tour` : ''} — ${esc(sp.desc ?? '')}</small></button>`; }
+          if ('spell' in o) { const sp = SPELLS[o.spell]; return `<button class="card" data-key data-act="lv:${i}"><div class="ic">${sp.icon}</div><b>${i + 1}. ${esc(sp.name)}</b><small>${sp.cost} ⚡${sp.perTurn ? ` · ${sp.perTurn}/tour` : ''}${sp.boost ? ' · 🎯 portée modifiable' : ''} — ${esc(sp.desc ?? '')}</small></button>`; }
           return `<button class="card" data-key data-act="lv:${i}"><div class="ic">${o.icon}</div><b>${i + 1}. ${esc(o.n)}</b><small>${esc(o.d)}</small></button>`;
         }).join('');
         const spell = c.list[0] && 'spell' in c.list[0];

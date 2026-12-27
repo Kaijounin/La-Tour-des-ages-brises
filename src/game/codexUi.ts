@@ -74,7 +74,7 @@ function monsterCard(k: string, c: C.Codex) {
   const K = KINDS[k], kills = c.kills[k] || 0, z = C.BESTIARY.find(x => x.kinds.includes(k))!;
   const head = `<div class="mcard">${portrait(k, true, true)}<div><b>${esc(K.name)}</b>${K.boss ? ' <span class="tag">👑 Boss</span>' : ''}<small>${z.icon} ${esc(z.name)} · ⚔️ ${kills} vaincu${kills > 1 ? 's' : ''}</small></div></div>`;
   if (!kills) return `${head}<p class="sub">Abattez-en un pour connaître ses caractéristiques, ses sorts et son butin.</p>`;
-  const spells = K.spells.map(s => { const sp = SPELLS[s]; return sp ? `<li><b>${esc(sp.name)}</b>${sp.dmg ? ` · ${sp.dmg[0]}–${sp.dmg[1]} dégâts` : ''} · ${sp.maxR === 0 ? 'autour de lui' : `portée ${sp.minR}–${sp.maxR}`}</li>` : ''; }).join('');
+  const spells = K.spells.map(s => { const sp = SPELLS[s]; return sp ? `<li><b>${esc(sp.name)}</b>${sp.dmg ? ` · ${sp.dmg[0]}–${sp.dmg[1]} dégâts` : ''} · ${sp.maxR === 0 ? 'autour de lui' : `portée ${sp.minR}–${sp.maxR}${sp.boost ? ' 🎯' : ''}`}</li>` : ''; }).join('');
   const loot = Object.entries(LOOT[k] || {}).map(([r, [a, b]]) => `<span class="bagc">${RES[r]?.i ?? r} ${RES[r]?.n ?? r} ${a === b ? a : `${a}–${b}`}</span>`).join(' ');
   return `${head}
     <div class="mstats"><span>❤️ ${K.hp} PV</span><span>🏃 Initiative ${K.ini ?? 8}</span><span>⚡ ${K.pa} PA</span><span>👣 ${K.pm} PM</span></div>

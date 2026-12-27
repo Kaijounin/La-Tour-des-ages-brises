@@ -66,7 +66,7 @@ export function intentText(e: Entity, ctx: InfoCtx) {
 export function spellLine(c: Entity, sid: string) {
   const sp = SPELLS[sid]; if (!sp) return '';
   const mul = (c.dmgMul || 1) + (c.buff || 0), R2 = C.spellRange(c, sp);
-  const bits = [`${sp.cost} ⚡`, sp.target === 'self' ? 'sur soi' : `portée ${sp.minR}–${R2}`];
+  const bits = [`${sp.cost} ⚡`, sp.target === 'self' ? 'sur soi' : `portée ${sp.minR}–${R2}${sp.boost ? ` <span style="color:#7fd0ff">🎯 modifiable${R2 > sp.maxR ? ` (+${R2 - sp.maxR})` : ''}</span>` : ''}`];
   if (sp.los) bits.push('ligne de vue'); if (sp.line) bits.push('en ligne'); if (sp.area) bits.push(`zone ${sp.area.r}`);
   if (sp.dmg) bits.push(`<span style="color:#ff8a7a">${Math.round(sp.dmg[0] * mul)}–${Math.round(sp.dmg[1] * mul)} dégâts</span>`);
   if (sp.heal) bits.push(`<span style="color:#8be37a">soin ${Math.round(sp.heal[0] * (c.healMul || 1))}–${Math.round(sp.heal[1] * (c.healMul || 1))}</span>`);

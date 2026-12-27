@@ -4,7 +4,7 @@ import type { Mods } from './types';
 const pct = (v: number) => Math.round(v * 100);
 export const MODTXT: Record<string, (v: number) => string> = {
   dmg: v => `+${pct(v)} % de dégâts`, crit: v => `+${pct(v)} % de critique`, hp: v => `+${v} PV max`,
-  en: v => `+${v} ⚡ par tour`, res: v => `+${v} ⚡ de réserve`, range: v => `+${v} portée à distance`,
+  en: v => `+${v} ⚡ par tour`, res: v => `+${v} ⚡ de réserve`, range: v => `+${v} portée aux sorts 🎯`,
   steal: v => `vol de vie ${pct(v)} %`, ward: v => `bouclier de ${v} PV chaque tour`, heal: v => `+${pct(v)} % de soins`,
   mudproof: () => 'ignore la boue et les flaques', dr: v => `−${pct(v)} % de dégâts subis`,
   regen: v => `+${v} PV au début de chaque tour`, bleedChance: v => `${pct(v)} % de chances de faire saigner`,
