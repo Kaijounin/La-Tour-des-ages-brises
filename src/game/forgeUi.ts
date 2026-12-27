@@ -37,7 +37,7 @@ export class ForgeUI {
     }).join('');
     const SL = { arme: '🗡️ Armes', armure: '🛡️ Armures', amulette: '📿 Amulettes', anneau: '💍 Anneaux' } as const, f = this.slot;
     const filt = `<div class="tabs" style="margin:6px 0 0"><button class="${f ? '' : 'on'}" data-act="slot:tout">Tout</button>${(Object.keys(SL) as (keyof typeof SL)[]).map(k => `<button class="${f === k ? 'on' : ''}" data-act="slot:${k}">${SL[k]}</button>`).join('')}</div>`;
-    const chest = x.armory.chest.filter(it => !f || it.slot === f).map(it => `<div class="item${this.fuseSel.includes(it) ? ' sel' : ''}"><span>${it.i}</span><span class="grow"><b>${esc(C.instName(it))}</b><small>${esc(modsText(it.mods))}</small></span><button class="btn alt" data-act="eq:${it.uid}">Équiper</button>${camp || !FUSION_ON ? '' : `<button class="btn alt" data-act="fsel:ch:${it.uid}">Fusion</button>`}</div>`).join('') || '<p class="sub">Aucun objet en réserve.</p>';
+    const chest = x.armory.chest.filter(it => !f || it.slot === f).map(it => `<div class="item${this.fuseSel.includes(it) ? ' sel' : ''}"${it.broken ? ' style="opacity:.75"' : ''}><span>${it.i}</span><span class="grow"><b>${esc(C.instName(it))}${it.broken ? ' · 🔧 abîmé' : ''}</b><small>${it.broken ? (v.equipOnly ? 'À réparer à l\'Armurerie du hameau.' : `Réparation : ${costHtml(x.repairCost(it), x.inv)}`) : esc(modsText(it.mods))}</small></span>${it.broken ? (v.equipOnly ? '' : `<button class="btn alt" data-act="rep:${it.uid}" ${x.canPay(x.repairCost(it)) ? '' : 'disabled'}>Réparer</button>`) : `<button class="btn alt" data-act="eq:${it.uid}">Équiper</button>`}${camp || !FUSION_ON ? '' : `<button class="btn alt" data-act="fsel:ch:${it.uid}">Fusion</button>`}</div>`).join('') || '<p class="sub">Aucun objet en réserve.</p>';
     let html = `<h1>${v.title}</h1><p class="sub">${v.sub}</p>`;
     html += `<div class="res">${Object.entries(x.inv).filter(([, n]) => n > 0).map(([k, n]) => `<span>${resIcon(k)} ${n}</span>`).join('') || 'Aucun matériau de donjon'}</div>`;
     html += `<div class="tabs" style="margin-top:12px">${tabs}</div><div class="list"><h3>Porté · touchez un emplacement pour ses modèles</h3>${slots}${filt}<h3>Réserve${f ? ` · ${SL[f]}` : ''}</h3>${chest}`;
@@ -65,6 +65,7 @@ export class ForgeUI {
       case 'slot': this.slot = b === 'tout' || this.slot === b ? null : b as 'arme'; return true;
       case 'eq': if (send) send({ t: 'eq', h: hi, uid: +b }); else x.equipFromChest(h, +b); this.fuseSel = []; return true;
       case 'craft': if (send) send({ t: 'craft', h: hi, id: b }); else x.craft(h, b); return true;
+      case 'rep': if (send) send({ t: 'rep', h: hi, uid: +b }); else x.repair(+b); return true;
       case 'un': if (send) send({ t: 'un', h: hi, slot: b as 'arme' }); else x.unequipToChest(h, b as 'arme'); this.fuseSel = []; return true;
       case 'fsel': {
         const it = b === 'eq' ? h.equip[c as 'arme'] : x.armory.chest.find(i => i.uid === +c);
@@ -82,13 +83,14 @@ export class ForgeUI {
   }
 }
 
-export type ForgeAction = { t: 'eq'; h: number; uid: number } | { t: 'un'; h: number; slot: SlotId } | { t: 'craft'; h: number; id: string } | { t: 'fuse'; h: number; a: number; b: number };
+export type ForgeAction = { t: 'eq'; h: number; uid: number } | { t: 'rep'; h: number; uid: number } | { t: 'un'; h: number; slot: SlotId } | { t: 'craft'; h: number; id: string } | { t: 'fuse'; h: number; a: number; b: number };
 
 /** Applique une action de forge reçue (objets retrouvés par leur numéro). */
 export function applyForge(forge: C.Forge, party: Entity[], a: ForgeAction): boolean {
   const h = party[a.h]; if (!h) return false;
   if (a.t === 'eq') return forge.equipFromChest(h, a.uid);
   if (a.t === 'craft') return forge.craft(h, a.id);
+  if (a.t === 'rep') return forge.repair(a.uid);
   if (a.t === 'un') return forge.unequipToChest(h, a.slot);
   const find = (uid: number) => Object.values(h.equip).find(i => i?.uid === uid) ?? forge.armory.chest.find(i => i.uid === uid);
   const ia = find(a.a), ib = find(a.b);

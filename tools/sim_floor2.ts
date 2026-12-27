@@ -30,7 +30,7 @@ function run(p: C.Profile, rng: C.Rng, dg: string) {
     if (x.phase === 'levelup') { const c = x.levelChoice()!; x.pickLevel(C.autoPickIdx(c.hero, c.list)); }
     else if (x.phase === 'doors') x.chooseDoor(rng.int(0, x.doors.length - 1));
     else if (x.phase === 'fire') { x.fire(0); x.leaveRoom(); }
-    else if (x.phase === 'event') { const i = x.event!.c.findIndex((_, k) => x.canChoose(k)); x.choose(Math.max(0, i)); x.leaveRoom(); }
+    else if (x.phase === 'event') { const i = x.event!.c.findIndex((_, k) => x.canChoose(k)); x.choose(Math.max(0, i), 0); x.leaveRoom(); }
     else if (x.phase === 'smith') x.leaveRoom();
     else if (x.phase === 'battle') { if (x.battle!.result === 'play') x.battle!.advance(); x.afterBattleStep(); }
   }

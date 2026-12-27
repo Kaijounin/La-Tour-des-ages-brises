@@ -31,9 +31,16 @@ export class Forge {
   }
   equipFromChest(h: Entity, uid: number) {
     const i = this.armory.chest.findIndex(x => x.uid === uid);
-    if (i < 0) return false;
+    if (i < 0 || this.armory.chest[i].broken || this.armory.chest[i].away) return false;
     equip(this.armory, h, this.armory.chest.splice(i, 1)[0]);
     return true;
+  }
+  /** Réparer un objet abîmé coûte autant que le fabriquer (objets fusionnés : 3 éclats et 1 cristal). */
+  repairCost(it: ItemInstance): Cost { return ITEMS.find(x => x.id === it.id)?.cost ?? { pierre: 3, cristal: 1 }; }
+  repair(uid: number) {
+    const it = this.armory.chest.find(x => x.uid === uid);
+    if (!it?.broken || !this.canPay(this.repairCost(it))) return false;
+    this.pay(this.repairCost(it)); it.broken = false; return true;
   }
   /** Retire l'objet porté à cet emplacement et le range dans la réserve (gratuit). */
   unequipToChest(h: Entity, slot: ItemInstance['slot']) {

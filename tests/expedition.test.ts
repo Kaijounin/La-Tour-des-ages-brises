@@ -24,7 +24,7 @@ function autoplay(seed: number, dungeon = 'foret') {
     if (x.phase === 'levelup') { const c = x.levelChoice()!; expect(x.pickLevel(C.autoPickIdx(c.hero, c.list))).toBe(true); continue; }
     if (x.phase === 'doors') { expect(x.chooseDoor(rng.int(0, x.doors.length - 1))).toBe(true); continue; }
     if (x.phase === 'fire') { expect(x.fire(rng.int(0, x.fireOptions().length - 1))).toBe(true); expect(x.leaveRoom()).toBe(true); continue; }
-    if (x.phase === 'event') { const i = x.event!.c.findIndex((_, k) => x.canChoose(k)); expect(x.choose(i)).toBe(true); expect(x.roomResult).toBeTruthy(); x.leaveRoom(); continue; }
+    if (x.phase === 'event') { const i = x.event!.c.findIndex((_, k) => x.canChoose(k)); expect(x.choose(i, 0)).toBe(true); expect(x.roomResult).toBeTruthy(); x.leaveRoom(); continue; }
     if (x.phase === 'smith') {
       expect(x.offers).toHaveLength(4); expect(x.costMul).toBe(1.5);
       for (const id of x.offers) x.craft(x.party[0], id);
@@ -89,7 +89,7 @@ describe('expéditions jouées entièrement par l\'IA', () => {
         else if (x.phase === 'levelup') { const c = x.levelChoice()!; x.pickLevel(C.autoPickIdx(c.hero, c.list)); }
         else if (x.phase === 'doors') x.chooseDoor(0);
         else if (x.phase === 'fire') { x.fire(0); x.leaveRoom(); }
-        else if (x.phase === 'event') { x.choose(Math.max(0, x.event!.c.findIndex((_, k) => x.canChoose(k)))); x.leaveRoom(); }
+        else if (x.phase === 'event') { x.choose(Math.max(0, x.event!.c.findIndex((_, k) => x.canChoose(k))), 0); x.leaveRoom(); }
         else x.leaveRoom();
       }
       expect(['won', 'lost']).toContain(x.phase);

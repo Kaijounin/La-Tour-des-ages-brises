@@ -1,11 +1,11 @@
 // Une expédition : la suite des salles d'un donjon, avec les portes à choisir,
 // les montées de niveau, et les salles spéciales (feu de camp, événement, forgeron itinérant).
 // Sans affichage : la scène lit `phase` et appelle les méthodes correspondantes.
-import { ITEMS, ROOMS_DEFAULT, DUNGEONS, EVENTS, type EventDef, type EventCtx, type ItemInstance, TRAITS } from '../data';
+import { ITEMS, ROOMS_DEFAULT, DUNGEONS, EVENTS, type EventDef, type EventCtx, type EventPick, type ItemInstance, type SlotId, TRAITS } from '../data';
 import { Battle, type BattleEvent } from './battle';
 import { Forge } from './forge';
 import type { EntityFactory } from './entity';
-import { makeInst, newArmory, owned, upgradeInst, type Armory, instName } from './items';
+import { equip, makeInst, modsFor, newArmory, owned, unequip, upgradeInst, type Armory, instName } from './items';
 import { applyPick, levelOptions, type LevelOption } from './progression';
 import type { Rng } from './rng';
 import { createRoom } from './room';
@@ -44,7 +44,9 @@ export class Expedition extends Forge {
   path: number[] = [];
   /** Rangée de chaque porte proposée (indice dans la rangée suivante de la carte). */
   doorIdx: number[] = [];
-  flags = { revealNext: false, pendFaille: false };
+  flags: EventCtx['flags'] = { revealNext: false, pendFaille: false };
+  /** Objets confiés au restaurateur pendant l'expédition. */
+  held: ItemInstance[] = [];
   event: EventDef | null = null; roomResult: string | null = null;
   /** Forgeron itinérant : modèles proposés et multiplicateur de prix. */
   offers: string[] = [];
@@ -93,8 +95,10 @@ export class Expedition extends Forge {
     } else if (this.roomType === 'fire') this.phase = 'fire';
     else {
       // donjons qui ont leurs propres évènements : uniquement les leurs, sans repasser deux fois par le même
-      const own = EVENTS.filter(e => e.dg?.includes(this.dungeon)), pool = own.length ? own : EVENTS.filter(e => !e.dg);
-      const fresh = own.length ? pool.filter(e => !this.history.some(h => h.event === e.id)) : pool;   // étage 1 : tirage inchangé (parité avec le prototype)
+      // évènements du donjon + évènements communs ; à l'étage 1, aussi ceux d'Ombrebois (sans donjon) ; jamais deux fois le même
+      const floor1 = !DUNGEONS[this.dungeon].arenas;
+      const pool = EVENTS.filter(e => e.dg?.includes(this.dungeon) || e.any || (floor1 && !e.dg && !e.any));
+      const fresh = pool.filter(e => !this.history.some(h => h.event === e.id));
       this.event = this.rng.choice(fresh.length ? fresh : pool); this.found.events[this.event.id] = true; this.phase = 'event';
       this.history[this.history.length - 1].event = this.event.id;
     }
@@ -107,6 +111,12 @@ export class Expedition extends Forge {
       levelBonus: this.scaleToParty ? partyLevelBonus(this.party, this.wave) : 0
     });
     this.faille = this.flags.pendFaille; this.flags.pendFaille = false;
+    // effets laissés par les évènements
+    const mobs = board.ents.filter(e => e.team === 'mob');
+    if (this.flags.wolves) { this.flags.wolves = false; for (const m of mobs) m.hp = Math.max(1, m.hp - 10); }
+    if (this.flags.bossCurse && mobs.some(m => m.boss)) { this.flags.bossCurse = false; for (const m of mobs) if (m.boss) m.hp = Math.round(m.hp * 0.8); }
+    if (this.flags.winded) { this.flags.winded = false; for (const h of this.party) if (h.alive) h.sapped = (h.sapped || 0) + 1; }
+    for (const h of this.party) if (h.alive && h.startShield) h.shield += h.startShield;
     for (const e of board.ents) if (e.team === 'mob') this.found.met[e.kind] = true;
     const emit = (ev: BattleEvent) => {
       if (ev.type === 'kill' && ev.e.team === 'mob') this.found.kills[ev.e.kind] = (this.found.kills[ev.e.kind] || 0) + 1;
@@ -127,7 +137,7 @@ export class Expedition extends Forge {
     // combat sans fin entre IA (aucun humain à attendre) : l'équipe est épuisée
     if (b.result === 'play' && b.exhausted) { b.result = 'lost'; this.emit?.({ type: 'end', result: 'lost' }); }
     if (b.result === 'play') return;
-    if (b.result === 'lost') { this.phase = 'lost'; return; }
+    if (b.result === 'lost') { this.returnHeld(false); this.phase = 'lost'; return; }
     for (const [k, n] of Object.entries(b.loot)) this.gain(k, n);
     if (this.roomType === 'elite') {
       const it = this.rng.choice(this.dungeonItems());
@@ -144,7 +154,7 @@ export class Expedition extends Forge {
   /** Après une salle : niveaux en attente, puis victoire ou portes. */
   private nextStep() {
     if (this.party.some(h => h.pend > 0)) { this.phase = 'levelup'; return; }
-    if (this.wave >= this.rooms && !this.endless) { this.phase = 'won'; this.victory = true; return; }
+    if (this.wave >= this.rooms && !this.endless) { this.returnHeld(true); this.phase = 'won'; this.victory = true; return; }
     // mode sans fin : la carte se prolonge de 5 salles à la fois
     if (this.wave >= this.map.length) {
       const more = makeRows(this.rng, this.wave + 1, this.wave + 5, this.rooms, !!DUNGEONS[this.dungeon].arenas);
@@ -233,6 +243,14 @@ export class Expedition extends Forge {
       addRandomItem: rank => { const it = this.rng.choice(this.dungeonItems()); const inst = makeInst(this.armory, it.id, rank); this.armory.chest.push(inst); return `${it.i} ${instName(inst)}`; },
       takeCons: n => { for (let i = 0; i < n; i++) { const k = Object.keys(this.bag).filter(x => this.bag[x] > 0).sort((a, b) => this.bag[b] - this.bag[a])[0]; if (!k) return; this.bag[k]--; } },
       bagTotal: () => Object.values(this.bag).reduce((a, b) => a + b, 0),
+      inv: this.inv,
+      breakWorn: (h, slot) => { const it = unequip(h, slot)!; it.broken = true; this.armory.chest.push(it); return `${it.i} ${instName(it)}`; },
+      breakChest: it => { it.broken = true; return `${it.i} ${instName(it)}`; },
+      giveItem: (h, slot, rank) => {
+        const pool = this.dungeonItems().filter(x => x.slot === slot), it = pool.length ? this.rng.choice(pool) : this.rng.choice(ITEMS.filter(x => x.slot === slot));
+        const inst = makeInst(this.armory, it.id, rank); equip(this.armory, h, inst); return `${it.i} ${instName(inst)}`;
+      },
+      holdWorn: (h, slot) => { const it = unequip(h, slot)!; it.away = true; this.armory.chest.push(it); this.held.push(it); return `${it.i} ${instName(it)}`; },
       revealTrait: () => {
         const k = Object.keys(TRAITS).find(t => !this.knownTraits.includes(t) && !this.found.traits[t]);
         if (!k) return null;
@@ -240,11 +258,31 @@ export class Expedition extends Forge {
       }
     };
   }
-  canChoose(i: number) { const c = this.event?.c[i]; return !!c && (!c.ok || c.ok(this.eventCtx())); }
-  choose(i: number) {
+  /** Ce que le joueur peut désigner pour le choix `i` (héros, objet porté ou objet de la réserve). */
+  pickOptions(i: number): (EventPick & { label: string })[] {
+    const c = this.event?.c[i]; if (!c?.pick) return [];
+    const heroes = this.party.filter(h => h.alive && (!c.heroOk || c.heroOk(h)));
+    if (c.pick === 'hero') return heroes.map(h => ({ h, label: `${h.emoji} ${h.name}` }));
+    if (c.pick === 'worn') return heroes.flatMap(h => (['arme', 'armure', 'amulette', 'anneau'] as SlotId[])
+      .filter(s => h.equip[s] && (!c.slots || c.slots.includes(s))).map(s => ({ h, slot: s, label: `${h.emoji} ${h.name} · ${h.equip[s]!.i} ${instName(h.equip[s]!)}` })));
+    return this.armory.chest.filter(it => !it.broken && !it.away).map(it => ({ h: this.party[0], item: it, label: `${it.i} ${instName(it)}` }));
+  }
+  canChoose(i: number) { const c = this.event?.c[i]; return !!c && (!c.ok || c.ok(this.eventCtx())) && (!c.pick || this.pickOptions(i).length > 0); }
+  choose(i: number, k = -1) {
     if (this.phase !== 'event' || this.roomResult || !this.canChoose(i)) return false;
-    this.roomResult = this.event!.c[i].f(this.eventCtx());
+    const c = this.event!.c[i], opts = this.pickOptions(i);
+    if (c.pick && !opts[k]) return false;
+    this.roomResult = c.f(this.eventCtx(), opts[k] ?? { h: this.party[0] });
     return true;
+  }
+
+  /** Rend les objets du restaurateur : améliorés d'un rang en cas de victoire. */
+  private returnHeld(won: boolean) {
+    for (const it of this.held) {
+      delete it.away;
+      if (won && it.id && (it.rank ?? 1) < 3) { it.rank = (it.rank ?? 1) + 1; it.mods = modsFor(ITEMS.find(x => x.id === it.id)!, it.rank); }
+    }
+    this.held = [];
   }
 
   /** Quitter le feu de camp, l'événement ou le forgeron. */

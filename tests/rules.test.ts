@@ -66,12 +66,40 @@ describe('événements', () => {
     };
   };
   let ctx0: EventCtx;
-  it('chaque choix de chaque événement s\'applique sans erreur et renvoie un texte', () => {
+  /** Une vraie expédition arrêtée sur l'évènement `id`, avec de l'équipement porté et en réserve. */
+  const atEvent = (id: string) => {
+    const ev = EVENTS.find(e => e.id === id)!, f = C.newFactory(), rng = new C.Rng(5);
+    const party = [C.makeEntity(f, 'lame', 0, 0, 'hero'), C.makeEntity(f, 'tank', 1, 0, 'hero')]; party[1].trait = 'tenace';
+    const x = new C.Expedition({ rng, factory: f, dungeon: ev.dg?.[0] ?? 'foret', party, bag: { potion: 3, bomb: 1 }, inv: { cristal: 5, pierre: 20, laine: 20, herbe: 20, plume: 20, ecaille: 20, vase: 20, os: 20, dent: 20, soie: 20, bois: 20 } });
+    for (const id2 of ['epee', 'cotte', 'ambre', 'a_pierre']) expect(x.craft(party[0], id2), id2).toBe(true);
+    x.craft(party[1], 'ambre'); x.armory.chest.push(C.makeInst(x.armory, 'cotte', 1));
+    x.event = ev; x.phase = 'event'; x.roomResult = null;
+    return x;
+  };
+  it("chaque choix de chaque évènement s'applique sans erreur et renvoie un texte (en désignant héros ou objet si demandé)", () => {
     for (const ev of EVENTS) ev.c.forEach((ch, i) => {
-      ctx0 = ctx(i + 1);
-      if (ch.ok && !ch.ok(ctx0)) return;
-      expect(ch.f(ctx0).length).toBeGreaterThan(5);
+      const x = atEvent(ev.id);
+      if (!x.canChoose(i)) return;
+      if (ch.pick) expect(x.pickOptions(i).length, `${ev.id} ${i}`).toBeGreaterThan(0);
+      expect(x.choose(i, 0), `${ev.id} ${i}`).toBe(true);
+      expect(x.roomResult!.length).toBeGreaterThan(5);
     });
+  });
+  it("un objet perdu dans un évènement n'est pas détruit : il revient abîmé dans la réserve, et se répare à l'Armurerie", () => {
+    const x = atEvent('puits'), h = x.party[0], arme = h.equip.arme!;
+    const k = x.pickOptions(1).findIndex(o => o.h === h && o.slot === 'arme');
+    x.choose(1, k);
+    expect(h.equip.arme).toBeNull(); expect(arme.broken).toBe(true); expect(x.armory.chest).toContain(arme);
+    expect(x.equipFromChest(h, arme.uid)).toBe(false);
+    const forge = new C.Forge(x.armory, x.inv); expect(forge.repair(arme.uid)).toBe(true); expect(arme.broken).toBe(false);
+    expect(forge.equipFromChest(h, arme.uid)).toBe(true);
+  });
+  it("le restaurateur rend l'objet amélioré d'un rang en cas de victoire", () => {
+    const x = atEvent('restaurateur'), h = x.party[0], it = h.equip.armure!;
+    x.choose(0, x.pickOptions(0).findIndex(o => o.h === h && o.slot === 'armure'));
+    expect(it.away).toBe(true); expect(h.equip.armure).toBeNull();
+    (x as unknown as { returnHeld(w: boolean): void }).returnHeld(true);
+    expect(it.away).toBeUndefined(); expect(it.rank).toBe(2);
   });
   it("l'autel coûte 15 % de PV max et donne +20 % de dégâts", () => {
     ctx0 = ctx(1); const h = ctx0.party[0], hp = h.maxHp;

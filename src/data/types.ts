@@ -45,7 +45,9 @@ export interface ResDef { n: string; i: string }
 export type Mods = Record<string, number>;
 export interface ItemDef { id: string; slot: SlotId; i: string; n: string; d: string; mods: Mods; cost: Record<string, number>; sp?: Mods }
 export interface ConsDef { id: string; cost: Record<string, number>; costs?: Record<string, Record<string, number>> }
-export interface ItemInstance { uid: number; id?: string; rank?: number; slot: SlotId; i: string; mods: Mods; fused?: boolean; n?: string; parts?: string[] }
+/** broken : objet abîmé lors d'un évènement ; inutilisable tant qu'il n'est pas réparé à l'Armurerie. */
+export interface ItemInstance { uid: number; id?: string; rank?: number; slot: SlotId; i: string; mods: Mods; fused?: boolean; n?: string; parts?: string[]; broken?: boolean;
+  /** Confié au restaurateur du Musée le temps de l'expédition. */ away?: boolean }
 
 export interface DungeonTheme { gH: number; gS: number; gL: number; bg: string[]; fly: string; tree: string; water: number; skirt: number }
 export interface DungeonDef {

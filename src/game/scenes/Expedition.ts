@@ -7,7 +7,7 @@ import { PROJ_SHEETS, SPELL_FX, spriteOf, TS, UNITS } from '../sprites';
 import { kindOf, setAmbiance } from '../ambiance';
 import { Scene, type GameObjects } from 'phaser';
 import * as C from '../../core';
-import { CONS, DEFAULT_STANCE, DUNGEONS, FLOOR2_VOICE, KINDS, RES, RULES, SPELLS, STANCES } from '../../data';
+import { CONS, DEFAULT_STANCE, DUNGEONS, EVENTS, FLOOR2_VOICE, KINDS, RES, RULES, SPELLS, STANCES } from '../../data';
 const RULES_LIMITS = RULES.limits;
 import type { Battle, BattleEvent, Entity } from '../../core';
 import { depthOf, TH, TW, toCell, toScreen, type IsoView, PROJ } from '../iso';
@@ -32,7 +32,7 @@ interface Disp { x: number; y: number; hp: number; alive: boolean; alpha: number
   /** Pose en cours (attaque, coup reçu) jusqu'à `poseT`, et petit élan vers la cible. */
   pose?: 'attack' | 'hurt'; poseT?: number; lunge?: { x: number; y: number; t0: number; dur: number } }
 /** Action de jeu : tout ce qu'un joueur fait passe par là (solo, coop locale, coop en ligne). */
-type GameAct = ({ t: 'move'; x: number; y: number } | { t: 'cast'; sid: string; x: number; y: number } | { t: 'end' } | { t: 'lv' | 'door' | 'fire' | 'evt'; i: number }
+type GameAct = ({ t: 'move'; x: number; y: number } | { t: 'cast'; sid: string; x: number; y: number } | { t: 'end' } | { t: 'lv' | 'door' | 'fire' | 'evt'; i: number; k?: number }
   | { t: 'leave' | 'endless' | 'finish' | 'abandon' } | ForgeAction) & { pid?: number };
 /** Fenêtre d'information (clic droit), déplaçable, 4 au plus. */
 interface InfoWin { el: HTMLDivElement; kind: 'ent' | 'cell'; id?: number; x?: number; y?: number }
@@ -142,7 +142,7 @@ export class ExpeditionScene extends Scene {
     this.setFast(this.fast, true);
     setMenuButton('⏸', 'Pause et réglages', () => this.pause());
     setReportContext(() => this.reportContext(), () => { if (this.exp.phase === 'battle') hideScreen(); else this.renderPhase(); });
-    if (import.meta.env.DEV) (window as unknown as { scene: unknown }).scene = this;
+    if (import.meta.env.DEV) Object.assign(window, { scene: this, __EV: (id: string) => EVENTS.find(e => e.id === id) });
     this.newExpedition();
   }
 
@@ -979,6 +979,8 @@ export class ExpeditionScene extends Scene {
   /** Vie de l'équipe (feu de camp, portes) : pour savoir si un soin vaut le coup. */
   /** Carte du donjon (façon Slay the Spire) : salles passées, salle occupée, salles accessibles ; le boss en haut. */
   private mapSel = -1;
+  /** Choix d'évènement en attente : on désigne d'abord un héros ou un objet. */
+  private evtPick = -1;
   private mapHtml() {
     const x = this.exp, map = x.map, ROW = 62, W = 340, n = map.length, H = n * ROW + 30;
     if (!n) return '';
@@ -1034,7 +1036,7 @@ export class ExpeditionScene extends Scene {
         if (ph === 'doors') { this.onAct(`door:${Math.floor(Math.random() * this.exp.doors.length)}`); return; }
         const doors = document.querySelectorAll<HTMLElement>('#ui .door');
         const pick = doors.length ? doors[Math.floor(Math.random() * doors.length)]
-          : document.querySelector<HTMLElement>('#ui [data-act^="fire:"], #ui [data-act^="evt:"]:not([disabled]), #ui [data-default]');
+          : document.querySelector<HTMLElement>('#ui [data-act^="fire:"], #ui [data-act^="evtp:"], #ui [data-act^="evt:"]:not([disabled]), #ui [data-default]');
         pick?.click();
       });
     }
@@ -1073,6 +1075,12 @@ export class ExpeditionScene extends Scene {
       case 'event': {
         const ev = x.event!;
         if (x.roomResult) { showScreen(`<h1>${ev.i} ${esc(ev.t)}</h1><p class="sub">${esc(x.roomResult)}</p><div class="row"><button class="btn" data-default data-act="leave">Continuer ▶</button></div>`, on); return; }
+        if (this.evtPick >= 0 && ev.c[this.evtPick]?.pick) {
+          const c = ev.c[this.evtPick], opts = x.pickOptions(this.evtPick);
+          const q = c.pick === 'hero' ? 'Quel héros ?' : c.pick === 'worn' ? 'Quel objet porté ?' : 'Quel objet de la réserve ?';
+          showScreen(`<h1>${ev.i} ${esc(c.l)}</h1><p class="sub">${esc(c.d)}</p><h3>${q}</h3><div class="list">${opts.map((o, k) => `<button class="item card" style="width:auto" data-key data-act="evtp:${k}"><span class="grow"><b>${esc(o.label)}</b>${o.h && c.pick !== 'chest' ? `<small>❤️ ${o.h.hp}/${o.h.maxHp}</small>` : ''}</span></button>`).join('')}</div><div class="row"><button class="btn alt" data-act="evtback">◀ Retour</button></div>`, on);
+          return;
+        }
         showScreen(`<h1>${ev.i} ${esc(ev.t)}</h1><p class="sub">${esc(ev.x)}</p><div class="list">${ev.c.map((c, i) => `<button class="item card" style="width:auto" data-key data-act="evt:${i}" ${x.canChoose(i) ? '' : 'disabled'}><span class="grow"><b>${i + 1}. ${esc(c.l)}</b><small>${esc(c.d)}</small></span></button>`).join('')}</div>`, on);
         return;
       }
@@ -1158,7 +1166,10 @@ export class ExpeditionScene extends Scene {
     }
     switch (a) {
       case 'msel': this.mapSel = +b; this.renderPhase(); return;
-      case 'lv': case 'door': case 'fire': case 'evt': if (a === 'door') this.mapSel = -1; this.dispatch({ t: a, i: +b }); return;
+      case 'evt': if (x.event?.c[+b]?.pick) { this.evtPick = +b; this.renderPhase(); return; } this.dispatch({ t: 'evt', i: +b }); return;
+      case 'evtp': { const i = this.evtPick; this.evtPick = -1; this.dispatch({ t: 'evt', i, k: +b }); return; }
+      case 'evtback': this.evtPick = -1; this.renderPhase(); return;
+      case 'lv': case 'door': case 'fire': if (a === 'door') this.mapSel = -1; this.dispatch({ t: a, i: +b }); return;
       case 'endless': case 'leave': this.dispatch({ t: a }); return;
       case 'finishWin': this.dispatch({ t: 'finish' }); return;
       case 'equip': this.sub = 'equip'; this.forgeUi.reset(); break;
@@ -1189,7 +1200,7 @@ export class ExpeditionScene extends Scene {
       case 'lv': { const c = x.levelChoice(); if (x.phase !== 'levelup' || !c) return 'pas de choix en attente'; return coop && c.hero.owner !== pid ? `c'est au Joueur ${c.hero.owner + 1} de choisir` : null; }
       case 'door': return x.phase === 'doors' && x.doors[a.i] ? null : 'pas de porte';
       case 'fire': return x.phase === 'fire' && !x.roomResult ? null : 'pas de feu de camp';
-      case 'evt': return x.phase === 'event' && !x.roomResult && x.canChoose(a.i) ? null : 'choix impossible';
+      case 'evt': return x.phase === 'event' && !x.roomResult && x.canChoose(a.i) && (!x.event!.c[a.i].pick || !!x.pickOptions(a.i)[a.k ?? -1]) ? null : 'choix impossible';
       case 'leave': return ['smith', 'fire', 'event'].includes(x.phase) ? null : 'rien à quitter';
       case 'endless': case 'finish': return x.phase === 'won' && !this.recorded ? null : 'pas de victoire';
       case 'abandon': return x.phase === 'won' || x.phase === 'lost' ? 'partie terminée' : null;
@@ -1285,7 +1296,7 @@ export class ExpeditionScene extends Scene {
       case 'lv': { const c = x.levelChoice(), o = c?.list[a.i]; if (c && o && x.pickLevel(a.i)) this.rec?.pick(x.wave, c.hero, c.lvl, 'spell' in o ? o.spell : o.id); break; }
       case 'door': hideScreen(); this.sub = null; x.chooseDoor(a.i); this.forgeUi.reset(); break;
       case 'fire': x.fire(a.i); break;
-      case 'evt': x.choose(a.i); break;
+      case 'evt': x.choose(a.i, a.k ?? -1); break;
       case 'leave': x.leaveRoom(); this.forgeUi.reset(); break;
       case 'endless': x.continueEndless(); break;
       case 'finish': this.finalize('victoire'); break;

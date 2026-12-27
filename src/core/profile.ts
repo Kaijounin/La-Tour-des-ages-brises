@@ -237,6 +237,7 @@ export function endExpedition(p: Profile, o: { party: Entity[]; inv: Record<stri
   if (o.found) noteFound(p, o.found);
   p.inv = { ...o.inv };
   p.armory = structuredClone(o.armory);
+  for (const it of p.armory.chest) delete it.away;   // le restaurateur rend toujours l'objet
   let back = 0;
   for (const [k, n] of Object.entries(o.bag)) if (n > 0 && k in p.cons) { p.cons[k] = Math.min(STASH_MAX, p.cons[k] + n); back += n; }
   p.stats.runs++;

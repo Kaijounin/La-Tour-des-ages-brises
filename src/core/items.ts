@@ -69,7 +69,7 @@ export function unequip(h: Entity, slot: SlotId) {
 export function owned(a: Armory, h: Entity, id: string): { inst: ItemInstance; where: 'eq' | 'chest' } | null {
   const b = itemDef(id), e = h.equip[b.slot];
   if (e && !e.fused && e.id === id) return { inst: e, where: 'eq' };
-  const c = a.chest.find(x => !x.fused && x.id === id);
+  const c = a.chest.find(x => !x.fused && !x.broken && !x.away && x.id === id);
   return c ? { inst: c, where: 'chest' } : null;
 }
 

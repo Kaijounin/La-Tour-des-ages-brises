@@ -50,7 +50,7 @@ describe("expédition au Musée d'Histoire", () => {
           x.chooseDoor(rng.int(0, x.doors.length - 1));
         }
         else if (x.phase === 'fire') { x.fire(0); x.leaveRoom(); }
-        else if (x.phase === 'event') { const i = x.event!.c.findIndex((_, k) => x.canChoose(k)); x.choose(Math.max(0, i)); x.leaveRoom(); }
+        else if (x.phase === 'event') { const i = x.event!.c.findIndex((_, k) => x.canChoose(k)); x.choose(Math.max(0, i), 0); x.leaveRoom(); }
         else if (x.phase === 'smith') x.leaveRoom();
       }
       expect(['won', 'lost']).toContain(x.phase);
@@ -86,8 +86,8 @@ describe('Tour Ombretech', () => {
         } else if (x.phase === 'levelup') { const c = x.levelChoice()!; x.pickLevel(C.autoPickIdx(c.hero, c.list)); }
         else if (x.phase === 'doors') x.chooseDoor(x.doors.findIndex(d => d.type === 'event') >= 0 ? x.doors.findIndex(d => d.type === 'event') : 0);
         else if (x.phase === 'event') {
-          expect(x.event!.dg).toContain('ombretech'); if (seen.length < 3) expect(seen).not.toContain(x.event!.id); seen.push(x.event!.id);
-          const i = x.event!.c.findIndex((_, k) => x.canChoose(k)); x.choose(Math.max(0, i)); x.leaveRoom();
+          expect(x.event!.dg?.includes('ombretech') || x.event!.any).toBe(true); expect(seen).not.toContain(x.event!.id); seen.push(x.event!.id);
+          const i = x.event!.c.findIndex((_, k) => x.canChoose(k)); x.choose(Math.max(0, i), 0); x.leaveRoom();
         }
         else if (x.phase === 'fire') { x.fire(0); x.leaveRoom(); }
         else if (x.phase === 'smith') x.leaveRoom();
@@ -97,8 +97,8 @@ describe('Tour Ombretech', () => {
   });
   it('chaque sort et chaque robot existent ; trois évènements pour le Musée et pour la Tour', () => {
     for (const k of DUNGEONS.ombretech.mobs.concat('o_pdg')) for (const s of KINDS[k].spells) expect(SPELLS[s], s).toBeDefined();
-    expect(EVENTS.filter(e => e.dg?.includes('musee')).length).toBe(3);
-    expect(EVENTS.filter(e => e.dg?.includes('ombretech')).length).toBe(3);
+    expect(EVENTS.filter(e => e.dg?.includes('musee')).length).toBe(4);
+    expect(EVENTS.filter(e => e.dg?.includes('ombretech')).length).toBe(4);
   });
   it("s'ouvre quand le Dragon du Musée est battu, même après l'Ascension", () => {
     const o = { type: 'portal', dg: 'ombretech', x: 0, y: 0 } as C.WorldObj;

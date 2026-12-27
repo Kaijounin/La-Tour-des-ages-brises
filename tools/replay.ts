@@ -40,7 +40,7 @@ for (const a of g.actions as Any[]) {
     case 'lv': ok = x.pickLevel(a.i); break;
     case 'door': x.chooseDoor(a.i); break;
     case 'fire': x.fire(a.i); break;
-    case 'evt': x.choose(a.i); break;
+    case 'evt': x.choose(a.i, a.k ?? -1); break;
     case 'leave': x.leaveRoom(); break;
     case 'endless': x.continueEndless(); break;
     case 'abandon': x.phase = 'lost'; break;
