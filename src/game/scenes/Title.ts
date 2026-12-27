@@ -1,7 +1,7 @@
 // Accueil : « ▶ Jouer » et « ⚙️ Paramètres ».
 // Première partie : la voix du prologue, puis le choix du nom et de la classe du héros.
 import { setProjection } from '../iso';
-import { initSprites, preloadSprites } from '../sprites';
+import { initSprites, preloadSprites, TS } from '../sprites';
 import { applyFx, setAmbiance } from '../ambiance';
 import { Scene } from 'phaser';
 import * as C from '../../core';
@@ -53,6 +53,7 @@ export class TitleScene extends Scene {
     showScreen(`<h1>📜 Crédits</h1><p class="sub">Merci aux artistes qui partagent leur travail librement.</p><div class="list">
       ${row('⚔️', 'Vue de dessus : décors, héros et gobelins', `${L('Tiny Swords', 'https://pixelfrog-assets.itch.io/tiny-swords')}, par Pixel Frog`)}
       ${row('👹', 'Vue de dessus : monstres du Marais et de la Faille', `${L('Tiny Swords Enemy Pack', 'https://pixelfrog-assets.itch.io/')}, par Pixel Frog`)}
+      ${row('🧭', 'Héros : l\'aventurier et l\'aventurière', `${L('The Adventurer (Male, Female)', 'https://sscary.itch.io/the-adventurer-male')}, par Sscary`)}
       ${row('🏙️', 'Ville d\'Hautefaille (étage 2)', `${L('Modern Exteriors', 'https://limezu.itch.io/modernexteriors')}, par LimeZu`)}
       ${row('🏛️', 'Musée d\'Histoire : salles', `${L('Modern Interiors', 'https://limezu.itch.io/moderninteriors')}, par LimeZu`)}
       ${row('👻', 'Musée d\'Histoire : les Échappés', `${L('Gothicvania', 'https://ansimuz.itch.io/')}, par ansimuz (CC0)`)}
@@ -73,16 +74,19 @@ export class TitleScene extends Scene {
     playVoice(PROLOGUE, () => this.heroForm());
   }
 
-  private heroForm(name = '', pick: string | null = null) {
+  private heroForm(name = '', pick: string | null = null, skin = 'adv_m') {
+    const look = (s: string, n: string, e: string) => `<button class="card${skin === s ? ' on' : ''}" data-act="s:${s}" style="width:130px;text-align:center"><div class="ic" style="height:84px;display:flex;align-items:flex-end;justify-content:center">${TS[s] ? `<img src="assets/private/avatars/${s}.png" style="height:76px;image-rendering:pixelated">` : e}</div><b>${n}</b></button>`;
     showScreen(`<div class="voice"><p>Qui étais-tu ?</p></div>
       <input class="name" id="heroName" maxlength="16" placeholder="Ton nom" autocomplete="off" value="${esc(name)}">
+      <div class="cards" style="margin-top:12px">${look('adv_m', 'Un aventurier', '🧑')}${look('adv_f', 'Une aventurière', '👩')}</div>
       <div class="cards" style="margin-top:14px">${['tank', 'prie', 'lame', 'arc'].map(k => `<button class="card${pick === k ? ' on' : ''}" data-act="k:${k}" style="width:180px;text-align:center"><div class="ic">${KINDS[k].emoji}</div><b>${esc(KINDS[k].name)}</b></button>`).join('')}</div>
       <div class="row"><button class="btn" data-act="go" ${pick ? '' : 'disabled'}>Ouvrir les yeux</button></div>
-      <p class="sub" style="font-size:13px">La personnalisation complète du héros viendra plus tard.</p>`,
+      <p class="sub" style="font-size:13px">Ton apparence, puis ta façon de te battre.</p>`,
     act => {
       const input = document.getElementById('heroName') as HTMLInputElement;
-      if (act.startsWith('k:')) { this.heroForm(input.value, act.slice(2)); return; }
-      if (act === 'go' && pick) { saveProfile(C.newProfile(input.value, pick)); hideScreen(); this.scene.start('World'); }
+      if (act.startsWith('k:')) { this.heroForm(input.value, act.slice(2), skin); return; }
+      if (act.startsWith('s:')) { this.heroForm(input.value, pick, act.slice(2)); return; }
+      if (act === 'go' && pick) { saveProfile(C.newProfile(input.value, pick, skin)); hideScreen(); this.scene.start('World'); }
     });
     const input = document.getElementById('heroName') as HTMLInputElement;
     input.focus(); input.setSelectionRange(input.value.length, input.value.length);

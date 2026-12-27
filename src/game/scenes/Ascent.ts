@@ -42,7 +42,7 @@ export class AscentScene extends Scene {
     this.tilesL = new TileLayer(this);
     this.drawIslands();
     // héros : le même personnage animé que dans le hameau (émoji si les images manquent)
-    const hb = C.heroBuild(profile()), sk = spriteOf(hb.kind);
+    const hb = C.heroBuild(profile()), sk = spriteOf(hb.kind, hb.skin);
     if (sk && this.textures.exists(`u_${sk}`)) {
       this.heroKey = sk;
       this.hero = sk.startsWith('ts_')

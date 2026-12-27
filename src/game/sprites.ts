@@ -37,7 +37,8 @@ export const DECO: Record<string, DecoSheet> = {};
 /** Petits décors libres (CC0) toujours disponibles, en plus des 15 de la planche ts_deco (clés cc0 à cc14). */
 export const PUBLIC_PROPS = ['sign1', 'sign2', 'scarecrow'];
 /** Clé de texture du sprite d'un type de combattant (préfixe ts_ en vue de dessus), ou undefined. */
-export const spriteOf = (kind: string): string | undefined => (PROJ === 'top' && KIND_TS[kind] ? `ts_${KIND_TS[kind]}` : KIND_SPRITE[kind]);
+/** Image d'un personnage : l'apparence choisie (héros du joueur) si elle est chargée, sinon celle de sa classe. */
+export const spriteOf = (kind: string, skin?: string): string | undefined => (PROJ === 'top' && skin && TS[skin] ? `ts_${skin}` : PROJ === 'top' && KIND_TS[kind] ? `ts_${KIND_TS[kind]}` : KIND_SPRITE[kind]);
 
 /** Ville d'Hautefaille (étage 2, images privées LimeZu) : sol (cases de 64 px), bâtiments et décors, tailles en pixels. */
 export interface CityArt { ground: string[]; buildings: Record<string, { w: number; h: number }>; props: Record<string, { w: number; h: number }> }

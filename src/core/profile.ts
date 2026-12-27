@@ -21,6 +21,7 @@ export interface Build {
   /** Ancien réglage IA/Vous de la Caserne (remplacé par `ia`). */ ctrl?: 'ai' | 'human';
   /** IA du héros, réglée en combat : non, combat, ou combat + améliorations. */ ia?: IaMode;
   lvl: number; xp: number; pend: number; picks: string[]; equip: ItemInstance[];
+  /** Apparence du héros du joueur : « adv_m » (aventurier) ou « adv_f » (aventurière). */ skin?: string;
 }
 
 export interface Profile {
@@ -66,10 +67,10 @@ export function emptyProfile(): Profile {
 }
 
 /** Nouvelle aventure : le héros unique, niveau 1. */
-export function newProfile(name: string, kind: string): Profile {
+export function newProfile(name: string, kind: string, skin?: string): Profile {
   const p = emptyProfile();
   p.started = true;
-  p.roster = [{ rid: 'hero', hero: true, kind, name: name.trim().slice(0, 16) || 'Sans-Nom', title: 'Âme égarée', trait: 'tenace', ia: 'non', lvl: 1, xp: 0, pend: 0, picks: [], equip: [] }];
+  p.roster = [{ rid: 'hero', hero: true, kind, name: name.trim().slice(0, 16) || 'Sans-Nom', title: 'Âme égarée', trait: 'tenace', ia: 'non', lvl: 1, xp: 0, pend: 0, picks: [], equip: [], ...(skin ? { skin } : {}) }];
   p.team = ['hero'];
   return p;
 }
@@ -113,6 +114,7 @@ export function heroFromBuild(f: EntityFactory, b: Build): Entity {
   const h = makeEntity(f, b.kind, 0, 0, 'hero');
   h.rid = b.rid; h.name = b.name;
   if (b.emoji) h.emoji = b.emoji;
+  if (b.skin) h.skin = b.skin;
   replayPicks(h, b.picks || []);
   h.trait = b.trait ?? (b.hero ? 'tenace' : null);
   h.lvl = b.lvl || 1; h.xp = b.xp || 0; h.pend = b.pend || 0;

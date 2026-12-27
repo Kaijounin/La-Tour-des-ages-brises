@@ -84,7 +84,7 @@ export class WorldScene extends Scene {
     this.ground = this.add.graphics();
     this.fx = this.add.graphics().setDepth(1);
     const hb = C.heroBuild(p);
-    const sk = spriteOf(hb.kind);
+    const sk = spriteOf(hb.kind, hb.skin);
     this.avatar = sk && this.textures.exists(`u_${sk}`)
       ? (sk.startsWith('ts_')
         ? this.add.sprite(0, 0, `u_${sk}`, 0).setOrigin(0.5, TS[sk.slice(3)].foot / TS[sk.slice(3)].h).setScale(this.view.z).play(`a_${sk}_idle`)
