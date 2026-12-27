@@ -3,7 +3,8 @@
 // puis affiche l'écran de la phase en cours (niveau, portes, feu de camp, événement, forge…).
 import { drawArena } from '../arenaArt';
 import { TileLayer } from '../tiles';
-import { PROJ_SHEETS, SPELL_FX, spriteOf, TS, UNITS } from '../sprites';
+import { PROJ_SHEETS, SPELL_FX, TS, UNITS } from '../sprites';
+import { spriteFor } from '../looks';
 import { kindOf, setAmbiance } from '../ambiance';
 import { Scene, type GameObjects } from 'phaser';
 import * as C from '../../core';
@@ -324,7 +325,7 @@ export class ExpeditionScene extends Scene {
       intent: this.add.text(0, 0, '', { fontFamily: style.fontFamily, fontSize: '17px', fontStyle: 'bold', color: '#ffffff', backgroundColor: '#8a1c1ce6', stroke: '#000000', strokeThickness: 3, padding: { x: 5, y: 2 } }).setOrigin(0.5, 1),
       st: this.add.text(0, 0, '', { fontFamily: style.fontFamily, fontSize: '13px' }).setOrigin(0.5, 1)
     };
-    const sk = spriteOf(e.kind, e.skin);
+    const sk = spriteFor(this, e.kind, e.skin, e.look);
     if (sk && this.textures.exists(`u_${sk}`)) {
       d.sk = sk; d.spr = this.add.sprite(0, 0, `u_${sk}`, 0).setOrigin(0.5, 1);
       if (sk.startsWith('ts_')) { const id = TS[sk.slice(3)]?.anims.idle; d.spr.play({ key: `a_${sk}_idle`, startFrame: id ? e.id % (id[1] - id[0] + 1) : 0 }); }

@@ -416,3 +416,8 @@ button, .cb, .card { touch-action: manipulation; }
 .tcard .up { color: #8be37a; } .tcard .dn { color: #ff8a7a; } .tcard .z { opacity: .35; }
 .tcard ul.sp { list-style: none; padding: 0; margin: 4px 0; font-size: 13.5px; } .tcard ul.sp li { margin: 6px 0; }
 .tcard h3 { margin: 10px 0 2px; font-size: 14px; }
+.lk{display:flex;flex-direction:column;gap:5px;margin:8px auto 0;max-width:340px}
+.lkrow{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.lkrow span{width:62px;font-size:13px;opacity:.85;text-align:right;margin-right:4px}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0;cursor:pointer}
+.sw.on{border-color:#f3d27a;box-shadow:0 0 0 2px rgba(243,210,122,.45)}

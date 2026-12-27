@@ -4,7 +4,7 @@
 // Données simples (JSON) : la sauvegarde se fait avec `JSON.stringify(profile)`.
 import { noteFound, type Codex } from './codex';
 import { STAT_CHOICES } from '../data/progression';
-import { AUTO_STATS, BAG_MAX, DEFAULT_STANCE, KINDS, NODES, RECRUITS, RESPAWN, SPELL_EVERY, SPELL_POOL, STANCES, STASH_MAX, WCONS, WRES } from '../data';
+import { AUTO_STATS, BAG_MAX, DEFAULT_STANCE, KINDS, NODES, RECRUITS, RESPAWN, SPELL_EVERY, SPELL_POOL, STANCES, STASH_MAX, WCONS, WRES, ORIGINS, START_TRAITS, MARCHAND_START, type Look } from '../data';
 import type { ItemInstance, RecruitDef } from '../data/types';
 import { makeEntity, type EntityFactory } from './entity';
 import { equip, newArmory, type Armory } from './items';
@@ -21,7 +21,8 @@ export interface Build {
   /** Ancien réglage IA/Vous de la Caserne (remplacé par `ia`). */ ctrl?: 'ai' | 'human';
   /** IA du héros, réglée en combat : non, combat, ou combat + améliorations. */ ia?: IaMode;
   lvl: number; xp: number; pend: number; picks: string[]; equip: ItemInstance[];
-  /** Apparence du héros du joueur : « adv_m » (aventurier) ou « adv_f » (aventurière). */ skin?: string;
+  /** Apparence du héros du joueur : « adv_m » (aventurier) ou « adv_f » (aventurière), et ses couleurs. */ skin?: string; look?: Look;
+  /** Origine choisie à la création (petit bonus permanent). */ origin?: string;
 }
 
 export interface Profile {
@@ -67,10 +68,15 @@ export function emptyProfile(): Profile {
 }
 
 /** Nouvelle aventure : le héros unique, niveau 1. */
-export function newProfile(name: string, kind: string, skin?: string): Profile {
+export interface HeroChoice { skin?: string; look?: Look; origin?: string; trait?: string }
+export function newProfile(name: string, kind: string, c: HeroChoice = {}): Profile {
   const p = emptyProfile();
   p.started = true;
-  p.roster = [{ rid: 'hero', hero: true, kind, name: name.trim().slice(0, 16) || 'Sans-Nom', title: 'Âme égarée', trait: 'tenace', ia: 'non', lvl: 1, xp: 0, pend: 0, picks: [], equip: [], ...(skin ? { skin } : {}) }];
+  const o = c.origin ? ORIGINS[c.origin] : undefined;
+  const trait = c.trait && (START_TRAITS[kind] || []).includes(c.trait) ? c.trait : 'tenace';
+  p.roster = [{ rid: 'hero', hero: true, kind, name: name.trim().slice(0, 16) || 'Sans-Nom', title: o ? o.title[c.skin === 'adv_f' ? 1 : 0] : 'Âme égarée', trait, ia: 'non', lvl: 1, xp: 0, pend: 0, picks: [], equip: [],
+    ...(c.skin ? { skin: c.skin } : {}), ...(c.look ? { look: c.look } : {}), ...(o ? { origin: c.origin } : {}) }];
+  if (c.origin === 'marchand') for (const [k, n] of Object.entries(MARCHAND_START)) p.inv[k] = (p.inv[k] || 0) + n;
   p.team = ['hero'];
   return p;
 }
@@ -115,11 +121,15 @@ export function heroFromBuild(f: EntityFactory, b: Build): Entity {
   h.rid = b.rid; h.name = b.name;
   if (b.emoji) h.emoji = b.emoji;
   if (b.skin) h.skin = b.skin;
+  if (b.look) h.look = b.look;
   replayPicks(h, b.picks || []);
   h.trait = b.trait ?? (b.hero ? 'tenace' : null);
   h.lvl = b.lvl || 1; h.xp = b.xp || 0; h.pend = b.pend || 0;
   const scratch = newArmory();
   for (const it of b.equip || []) equip(scratch, h, structuredClone(it));
+  if (b.origin === 'soldat') h.maxHp += 10;
+  if (b.origin === 'erudit') h.openEn = (h.openEn || 0) + 1;
+  if (b.origin === 'braconnier') h.range += 1;
   h.hp = h.maxHp;
   h.ia = iaOf(b);
   if (h.ia !== 'non') {
@@ -231,6 +241,7 @@ export function packBag(p: Profile, want: Record<string, number>): Record<string
     const n = Math.max(0, Math.min(BAG_MAX, want[c.id] || 0, p.cons[c.id] || 0));
     bag[c.id] = n; p.cons[c.id] = (p.cons[c.id] || 0) - n;
   }
+  if (p.roster.find(b => b.hero)?.origin === 'herboriste') bag.potion = (bag.potion || 0) + 1;
   return bag;
 }
 

@@ -2,6 +2,7 @@
 // Cliquez une case pour marcher, un bâtiment ou un point de récolte pour vous en approcher et l'utiliser.
 import { buildingScale, placeKey } from '../placeArt';
 import { BUILDINGS, CITY, DECO, PLACE_BUILDING, PUBLIC_PROPS, spriteOf, TS, UNITS } from '../sprites';
+import { lookAct, lookHtml, NO_LOOK, spriteFor } from '../looks';
 import { TileLayer } from '../tiles';
 import { kindOf, setAmbiance } from '../ambiance';
 import { GameObjects, Scene } from 'phaser';
@@ -84,7 +85,7 @@ export class WorldScene extends Scene {
     this.ground = this.add.graphics();
     this.fx = this.add.graphics().setDepth(1);
     const hb = C.heroBuild(p);
-    const sk = spriteOf(hb.kind, hb.skin);
+    const sk = spriteFor(this, hb.kind, hb.skin, hb.look);
     this.avatar = sk && this.textures.exists(`u_${sk}`)
       ? (sk.startsWith('ts_')
         ? this.add.sprite(0, 0, `u_${sk}`, 0).setOrigin(0.5, TS[sk.slice(3)].foot / TS[sk.slice(3)].h).setScale(this.view.z).play(`a_${sk}_idle`)
@@ -542,10 +543,24 @@ export class WorldScene extends Scene {
   }
 
   /** Menu ☰ : guide, accueil. */
+  /** Miroir : changer l'apparence du héros (aventurier ou aventurière, couleurs). */
+  private mirror() {
+    const p = profile(), hb = C.heroBuild(p);
+    const st = { skin: hb.skin && TS[hb.skin] ? hb.skin : 'adv_m', look: { ...NO_LOOK, ...(hb.look || {}) } };
+    const draw = () => showScreen(`<h1>🪞 Miroir</h1><p class="sub">Ton reflet, tel que tu veux le voir.</p>${lookHtml(this, st.skin, st.look)}
+      <div class="row"><button class="btn alt" data-back data-act="back">↩ Annuler</button><button class="btn" data-default data-act="ok">✔ Garder</button></div>`,
+    act => {
+      if (lookAct(act, st)) { draw(); return; }
+      if (act === 'ok' && TS[st.skin]) { hb.skin = st.skin; hb.look = st.look; saveProfile(p); this.scene.restart(); hideScreen(); return; }
+      this.menu();
+    });
+    draw();
+  }
+
   private menu() {
     if (screenOpen()) return;
-    showScreen(`<h1>☰ Menu</h1><div class="menu"><button class="btn" data-act="team">👥 Équipe et compagnons</button><button class="btn" data-act="guide">📖 Guide du hameau</button><button class="btn alt" data-act="title">🏠 Accueil et paramètres</button><button class="btn alt" data-default data-back data-act="back">↩ Fermer</button></div>`,
-      act => { if (act === 'team') this.team(); else if (act === 'guide') this.guide(); else if (act === 'title') this.scene.start('Title'); else this.close(); });
+    showScreen(`<h1>☰ Menu</h1><div class="menu"><button class="btn" data-act="team">👥 Équipe et compagnons</button><button class="btn" data-act="mirror">🪞 Miroir : apparence</button><button class="btn" data-act="guide">📖 Guide du hameau</button><button class="btn alt" data-act="title">🏠 Accueil et paramètres</button><button class="btn alt" data-default data-back data-act="back">↩ Fermer</button></div>`,
+      act => { if (act === 'mirror') this.mirror(); else if (act === 'team') this.team(); else if (act === 'guide') this.guide(); else if (act === 'title') this.scene.start('Title'); else this.close(); });
   }
 
   /** Toute l'équipe : statistiques (classe, niveaux, équipement), passif, équipement et sorts. */

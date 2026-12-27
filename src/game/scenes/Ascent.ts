@@ -6,7 +6,8 @@ import * as C from '../../core';
 import { DUNGEONS, KINDS } from '../../data';
 import { diamond, diamondPath } from '../draw';
 import { PROJ, TH, TW, toCell, toScreen, type IsoView } from '../iso';
-import { spriteOf, TS, UNITS } from '../sprites';
+import { TS, UNITS } from '../sprites';
+import { spriteFor } from '../looks';
 import { TileLayer } from '../tiles';
 import { attachGestures } from '../gestures';
 import { profile, saveProfile } from '../save';
@@ -42,7 +43,7 @@ export class AscentScene extends Scene {
     this.tilesL = new TileLayer(this);
     this.drawIslands();
     // héros : le même personnage animé que dans le hameau (émoji si les images manquent)
-    const hb = C.heroBuild(profile()), sk = spriteOf(hb.kind, hb.skin);
+    const hb = C.heroBuild(profile()), sk = spriteFor(this, hb.kind, hb.skin, hb.look);
     if (sk && this.textures.exists(`u_${sk}`)) {
       this.heroKey = sk;
       this.hero = sk.startsWith('ts_')

@@ -2,10 +2,11 @@
 // Première partie : la voix du prologue, puis le choix du nom et de la classe du héros.
 import { setProjection } from '../iso';
 import { initSprites, preloadSprites, TS } from '../sprites';
+import { lookAct, lookHtml, NO_LOOK } from '../looks';
 import { applyFx, setAmbiance } from '../ambiance';
 import { Scene } from 'phaser';
 import * as C from '../../core';
-import { DUNGEONS, KINDS, PROLOGUE, RES, SPELLS } from '../../data';
+import { DUNGEONS, KINDS, ORIGINS, PROLOGUE, RES, SPELLS, START_TRAITS, TRAITS } from '../../data';
 import { bestScore, profile, saveProfile, settings, wipeProfile } from '../save';
 import { checkVersion, onVersionChange, updateNow, upToDate, versionLine } from '../version';
 import { showStats } from '../statsScreen';
@@ -74,22 +75,41 @@ export class TitleScene extends Scene {
     playVoice(PROLOGUE, () => this.heroForm());
   }
 
-  private heroForm(name = '', pick: string | null = null, skin = 'adv_m') {
-    const look = (s: string, n: string, e: string) => `<button class="card${skin === s ? ' on' : ''}" data-act="s:${s}" style="width:130px;text-align:center"><div class="ic" style="height:84px;display:flex;align-items:flex-end;justify-content:center">${TS[s] ? `<img src="assets/private/avatars/${s}.png" style="height:76px;image-rendering:pixelated">` : e}</div><b>${n}</b></button>`;
+  private hc = { name: '', kind: null as string | null, skin: 'adv_m', look: { ...NO_LOOK }, origin: null as string | null, trait: 'tenace' };
+  private heroForm() {
+    const h = this.hc;
     showScreen(`<div class="voice"><p>Qui étais-tu ?</p></div>
-      <input class="name" id="heroName" maxlength="16" placeholder="Ton nom" autocomplete="off" value="${esc(name)}">
-      <div class="cards" style="margin-top:12px">${look('adv_m', 'Un aventurier', '🧑')}${look('adv_f', 'Une aventurière', '👩')}</div>
-      <div class="cards" style="margin-top:14px">${['tank', 'prie', 'lame', 'arc'].map(k => `<button class="card${pick === k ? ' on' : ''}" data-act="k:${k}" style="width:180px;text-align:center"><div class="ic">${KINDS[k].emoji}</div><b>${esc(KINDS[k].name)}</b></button>`).join('')}</div>
-      <div class="row"><button class="btn" data-act="go" ${pick ? '' : 'disabled'}>Ouvrir les yeux</button></div>
-      <p class="sub" style="font-size:13px">Ton apparence, puis ta façon de te battre.</p>`,
+      <input class="name" id="heroName" maxlength="16" placeholder="Ton nom" autocomplete="off" value="${esc(h.name)}">
+      ${lookHtml(this, h.skin, h.look)}
+      <div class="cards" style="margin-top:12px">${['tank', 'prie', 'lame', 'arc'].map(k => `<button class="card${h.kind === k ? ' on' : ''}" data-act="k:${k}" style="width:150px;text-align:center"><div class="ic">${KINDS[k].emoji}</div><b>${esc(KINDS[k].name)}</b></button>`).join('')}</div>
+      <div class="row"><button class="btn" data-act="next" ${h.kind ? '' : 'disabled'}>Suivant ➜</button></div>`,
     act => {
-      const input = document.getElementById('heroName') as HTMLInputElement;
-      if (act.startsWith('k:')) { this.heroForm(input.value, act.slice(2), skin); return; }
-      if (act.startsWith('s:')) { this.heroForm(input.value, pick, act.slice(2)); return; }
-      if (act === 'go' && pick) { saveProfile(C.newProfile(input.value, pick, skin)); hideScreen(); this.scene.start('World'); }
+      h.name = (document.getElementById('heroName') as HTMLInputElement).value;
+      if (lookAct(act, h)) { this.heroForm(); return; }
+      if (act.startsWith('k:')) { h.kind = act.slice(2); if (!START_TRAITS[h.kind].includes(h.trait)) h.trait = 'tenace'; this.heroForm(); return; }
+      if (act === 'next' && h.kind) this.originForm();
     });
     const input = document.getElementById('heroName') as HTMLInputElement;
     input.focus(); input.setSelectionRange(input.value.length, input.value.length);
+  }
+
+  /** Deuxième étape : d'où vient le héros (petit bonus) et son trait de départ. */
+  private originForm() {
+    const h = this.hc, fem = h.skin === 'adv_f';
+    const og = Object.entries(ORIGINS).map(([k, o]) => `<button class="card${h.origin === k ? ' on' : ''}" data-act="o:${k}" style="width:160px"><div class="ic">${o.icon}</div><b>${esc(fem ? o.f : o.n)}</b><small>${esc(o.d)}</small></button>`).join('');
+    const tr = START_TRAITS[h.kind!].map(k => `<button class="card${h.trait === k ? ' on' : ''}" data-act="t:${k}" style="width:160px"><b>${esc(TRAITS[k].n)}</b><small>${esc(TRAITS[k].d)}</small></button>`).join('');
+    showScreen(`<div class="voice"><p>D'où venais-tu ?</p></div><div class="cards">${og}</div>
+      <div class="voice" style="margin-top:14px"><p>Et qu'est-ce qui te tenait debout ?</p></div><div class="cards">${tr}</div>
+      <div class="row"><button class="btn alt" data-act="back">↩ Retour</button><button class="btn" data-act="go" ${h.origin ? '' : 'disabled'}>Ouvrir les yeux</button></div>`,
+    act => {
+      if (act === 'back') { this.heroForm(); return; }
+      if (act.startsWith('o:')) { h.origin = act.slice(2); this.originForm(); return; }
+      if (act.startsWith('t:')) { h.trait = act.slice(2); this.originForm(); return; }
+      if (act === 'go' && h.kind && h.origin) {
+        saveProfile(C.newProfile(h.name, h.kind, { skin: TS[h.skin] ? h.skin : undefined, look: TS[h.skin] ? h.look : undefined, origin: h.origin, trait: h.trait }));
+        hideScreen(); this.scene.start('World');
+      }
+    });
   }
 
   /** Accès direct : la classe du héros (ou l'équipe de démonstration), puis le donjon. */

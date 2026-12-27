@@ -38,7 +38,7 @@ export interface Entity {
   /** Surcharge : ⚡ en moins au prochain tour. Court-circuit : saute son prochain tour. */ sapped?: number; stunned?: number;
   /** Anneau-circuit : ⚡ en plus au premier tour du combat (openUsed : déjà pris). */ openEn?: number; openUsed?: boolean;
   /** Balance du juge : bouclier reçu au début de chaque combat. */ startShield?: number;
-  /** Apparence choisie à la création (héros du joueur). */ skin?: string;
+  /** Apparence choisie à la création (héros du joueur). */ skin?: string; look?: { h: number; s: number; t: number; b: number };
   lvl: number; xp: number; pend: number; lvEn: number; picks?: string[];
   equip: Record<SlotId, ItemInstance | null>;
   owner: number; alive: boolean;
