@@ -4,7 +4,7 @@ import type { GameObjects, Scene } from 'phaser';
 import type { Cell } from '../core';
 import type { DungeonTheme } from '../data/types';
 import { depthOf, PROJ, toScreen, type IsoView } from './iso';
-import { tileFrame } from './sprites';
+import { CAVE, tileFrame } from './sprites';
 
 /** Teintes par ambiance : la forêt garde les couleurs d'origine, le marais s'assombrit, la Faille vire au violet. */
 function tints(th: DungeonTheme, marsh: boolean) {
@@ -97,6 +97,8 @@ TileLayer.prototype.drawTop = function (this: TileLayer, v: IsoView, grid: Cell[
   // grotte : tout le sol est de la terre battue (planche « sable », assombrie)
   const sand = (x: number, y: number) => { const c = at(x, y); return !!c && (c.t === 'd' || c.t === 'm' || (cave && c.t !== 'w' && c.t !== 'v')); };
   const tintOf = (c: Cell) => (neon ? 0xb7a2f0 : cave ? 0x9a8a7a : opts.marsh || opts.marshAt?.(c) ? 0x9aa87a : 0xffffff);
+  // Grotte du Minotaure : vraies tuiles (RPG Worlds Caves, objets CraftPix) quand le dépôt privé est là
+  if (cave && CAVE.floor && sc.textures.exists('cave_floor') && !opts.marshAt) return this.drawCave(v, grid, opts);
   // eau sur tout le plateau et une marge autour
   const mid = toScreen(v, (n - 1) / 2, (n - 1) / 2), span = (n + 6) * 64;
   const wat = sc.add.tileSprite(mid.sx, mid.sy, span, span, 'ts_water').setScale(z).setDepth(-14);
@@ -191,7 +193,40 @@ TileLayer.prototype.drawTop = function (this: TileLayer, v: IsoView, grid: Cell[
   void o; imgs.push(g);
   return true;
 };
-declare module './tiles' { interface TileLayer { drawTop(v: IsoView, grid: Cell[][], th: DungeonTheme, opts?: TopOpts): boolean } }
+declare module './tiles' { interface TileLayer { drawTop(v: IsoView, grid: Cell[][], th: DungeonTheme, opts?: TopOpts): boolean; drawCave(v: IsoView, grid: Cell[][], opts: TopOpts): boolean } }
+
+/** Sol de grotte : terre sombre, flaques, stalagmites et cristaux ; une paroi de rochers autour de la salle. */
+TileLayer.prototype.drawCave = function (this: TileLayer, v: IsoView, grid: Cell[][], opts: TopOpts) {
+  const sc = this.scene, imgs = this.imgs, n = grid.length, z = v.z;
+  const scr = (x: number, y: number) => toScreen(v, x, y);
+  const hash = (x: number, y: number, k = 0) => { let h = (x * 73856093) ^ (y * 19349663) ^ (k * 83492791); h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const at = (x: number, y: number) => grid[y]?.[x];
+  const C = 64 * z;
+  const base = opts.depthBase ?? 1000;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const c = at(x, y); if (!c || c.t === 'v') continue;
+    const p = scr(x, y);
+    if (c.t === 'w') { imgs.push(sc.add.image(p.sx, p.sy, 'cave_water', Math.floor(hash(x, y) * CAVE.water)).setScale(z).setDepth(-12)); continue; }
+    imgs.push(sc.add.image(p.sx, p.sy, 'cave_floor', Math.floor(hash(x, y) * CAVE.floor)).setScale(z).setDepth(-12));
+    // petits décors au sol, sans effet sur le combat
+    if (c.t !== 'r' && hash(x, y, 1) > 0.86) imgs.push(sc.add.image(p.sx + (hash(x, y, 2) - 0.5) * C * 0.5, p.sy + (hash(x, y, 3) - 0.5) * C * 0.4, 'cave_decos', Math.floor(hash(x, y, 4) * CAVE.decos)).setScale(z * 0.8).setDepth(-9));
+    if (opts.deco && c.t === 'r') {
+      const r = sc.add.image(p.sx, p.sy + C * 0.36, 'cave_rocks', Math.floor(hash(x, y, 5) * CAVE.rocks)).setOrigin(0.5, 1).setScale(z * 0.95).setDepth(base + depthOf(v, x, y) * 10 - 1);
+      imgs.push(r); this.occluders.push(r);
+    }
+  }
+  // paroi : stalagmites serrées tout autour de la salle (hors des cases de jeu)
+  for (let i = -1; i <= n; i++) for (const [x, y] of [[i, -1], [i, n], [-1, i], [n, i]] as [number, number][]) {
+    if (hash(x, y, 6) < 0.25) continue;
+    const p = scr(x, y);
+    imgs.push(sc.add.image(p.sx + (hash(x, y, 7) - 0.5) * C * 0.4, p.sy + C * 0.4, 'cave_rocks', Math.floor(hash(x, y, 8) * Math.min(CAVE.rocks, 10))).setOrigin(0.5, 1).setScale(z * (0.9 + hash(x, y, 9) * 0.35)).setDepth(depthOf(v, x, y) < 0 ? -10 : base + depthOf(v, x, y) * 10 - 1).setTint(0x9a9090));
+  }
+  // quadrillage discret
+  const g = sc.add.graphics().setDepth(-8); g.lineStyle(1, 0xffffff, 0.07);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const c = at(x, y); if (!c || c.t === 'v' || c.t === 'w') continue; const p = scr(x, y); g.strokeRect(p.sx - C / 2, p.sy - C / 2, C, C); }
+  imgs.push(g);
+  return true;
+};
 
 /** Assombrit ou éclaircit une teinte de quelques points. */
 function shade(c: number, d: number) {

@@ -43,13 +43,16 @@ export const spriteOf = (kind: string, skin?: string): string | undefined => (PR
 /** Ville d'Hautefaille (étage 2, images privées LimeZu) : sol (cases de 64 px), bâtiments et décors, tailles en pixels. */
 export interface CityArt { ground: string[]; buildings: Record<string, { w: number; h: number }>; props: Record<string, { w: number; h: number }> }
 export const CITY: CityArt = { ground: [], buildings: {}, props: {} };
-interface PrivateManifest { arena?: { floors: Record<string, number>; walls: Record<string, number>; props: Record<string, { w: number; h: number }> }; city?: CityArt; units?: Record<string, TsSheet>; kinds?: Record<string, string>; projectiles?: Record<string, ProjSheet>; spellFx?: Record<string, SpellFx>; deco?: Record<string, DecoSheet>; buildings?: Record<string, { w: number; h: number }>; places?: Record<string, string>; avatars?: Record<string, { w: number; h: number }> }
+interface PrivateManifest { cave?: typeof CAVE; arena?: { floors: Record<string, number>; walls: Record<string, number>; props: Record<string, { w: number; h: number }> }; city?: CityArt; units?: Record<string, TsSheet>; kinds?: Record<string, string>; projectiles?: Record<string, ProjSheet>; spellFx?: Record<string, SpellFx>; deco?: Record<string, DecoSheet>; buildings?: Record<string, { w: number; h: number }>; places?: Record<string, string>; avatars?: Record<string, { w: number; h: number }> }
 let privateManifest: PrivateManifest | null = null;
 /** Portrait d'un monstre pour l'encyclopédie (images privées), ou null : on garde alors son émoji. */
 export function avatarOf(kind: string): string | null {
   const u = privateManifest?.kinds?.[kind];
   return u && privateManifest?.avatars?.[u] ? `assets/private/avatars/${u}.png` : null;
 }
+/** Grotte du Minotaure (dépôt privé) : nombre d'images de sol, d'eau, de rochers et de petits décors. */
+export const CAVE: { floor: number; water: number; rocks: number; decos: number; rw: number; rh: number } = { floor: 0, water: 0, rocks: 0, decos: 0, rw: 96, rh: 112 };
+
 /** Cherche le manifeste des images privées avant le lancement du jeu (absent en local : rien ne change). */
 export async function loadPrivateManifest() {
   try {
@@ -77,6 +80,13 @@ export function preloadSprites(scene: Scene) {
       for (const k of Object.keys(data.arena.floors)) scene.load.image(`ar_f_${k}`, `assets/private/arena/f_${k}.png`);
       for (const k of Object.keys(data.arena.walls)) scene.load.image(`ar_w_${k}`, `assets/private/arena/w_${k}.png`);
       for (const k of Object.keys(data.arena.props)) scene.load.image(`ar_p_${k}`, `assets/private/arena/p_${k}.png`);
+    }
+    if (data.cave) {
+      Object.assign(CAVE, data.cave);
+      scene.load.spritesheet('cave_floor', 'assets/private/cave/floor.png', { frameWidth: 64, frameHeight: 64 });
+      scene.load.spritesheet('cave_water', 'assets/private/cave/water.png', { frameWidth: 64, frameHeight: 64 });
+      scene.load.spritesheet('cave_rocks', 'assets/private/cave/rocks.png', { frameWidth: data.cave.rw, frameHeight: data.cave.rh });
+      scene.load.spritesheet('cave_decos', 'assets/private/cave/decos.png', { frameWidth: 64, frameHeight: 64 });
     }
     if (data.city) {
       Object.assign(CITY, data.city);

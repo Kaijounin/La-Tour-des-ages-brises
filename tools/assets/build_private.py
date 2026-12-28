@@ -19,6 +19,7 @@ ENEMY = sys.argv[3] if len(sys.argv) > 3 else None
 LIMEZU = sys.argv[4] if len(sys.argv) > 4 else None   # dossier Modern_Exteriors_32x32 (ville d'Hautefaille)
 INTERIORS = sys.argv[5] if len(sys.argv) > 5 else None  # dossier 1_Interiors/32x32 de Modern Interiors (arènes du Musée)
 GOTHIC = sys.argv[6] if len(sys.argv) > 6 else None     # dossier Gothicvania/Characters de la Legacy Collection (Échappés)
+# 7e (facultatif) : dossier qui contient RPGW_Caves_v2.1, Free-Top-Down-Pixel-Art-Cave-Objects et Free-Cursed-Land-… (Grotte du Minotaure)
 DEST = os.path.join(OUT, 'public', 'assets', 'private')
 
 def strip(path, size):
@@ -228,6 +229,11 @@ os.makedirs(os.path.join(DEST, 'proj'), exist_ok=True)
 arrow = Image.open(os.path.join(SRC, 'Units/Blue Units/Archer/Arrow.png')).convert('RGBA'); arrow.save(os.path.join(DEST, 'proj', 'arrow.png'))
 projectiles['arrow'] = {'w': 64, 'h': 64, 'n': 1, 'fps': 1, 'scale': 0.8}
 spell_fx.update({'shoot': {'p': 'arrow', 'rot': 0}, 'volley': {'p': 'arrow', 'rot': 0, 'arc': 1}, 'flame': {'p': 'arrow', 'rot': 0}})
+cave = None
+if len(sys.argv) > 7 and os.path.isdir(sys.argv[7]):
+    from build_cave import build_cave
+    cc = sys.argv[7]
+    cave = build_cave(os.path.join(cc, 'RPGW_Caves_v2.1'), os.path.join(cc, 'Free-Top-Down-Pixel-Art-Cave-Objects'), os.path.join(cc, 'Free-Cursed-Land-Top-Down-Pixel-Art-Tileset'), DEST)
 city = None
 if LIMEZU:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -299,5 +305,5 @@ if INTERIORS and GOTHIC:
     au, aa = build_adventurers(os.environ.get('ADVENTURER', '/home/claude/adv'), DEST); units.update(au); avatars.update(aa)
     fu, fk, fa = build_folk(os.path.join(INTERIORS, '..', '..', '2_Characters', 'Character_Generator'), DEST); units.update(fu); kinds.update(fk); avatars.update(fa)
     arena = build_arena(INTERIORS, DEST)
-json.dump({'units': units, 'kinds': kinds, 'deco': deco, 'catalog': catalog, 'projectiles': projectiles, 'spellFx': spell_fx, 'buildings': buildings, 'places': places, 'avatars': avatars, 'credit': 'Tiny Swords (Pixel Frog) — version actuelle' + (' + Enemy Pack' if ENEMY else '') + (' + Modern Exteriors (LimeZu)' if LIMEZU else '') + (' + Modern Interiors (LimeZu) + Gothicvania (ansimuz)' if arena else ''), **({'city': city} if city else {}), **({'arena': arena} if arena else {})}, open(os.path.join(DEST, 'manifest.json'), 'w'), indent=1)
+json.dump({'units': units, 'kinds': kinds, 'deco': deco, 'catalog': catalog, 'projectiles': projectiles, 'spellFx': spell_fx, 'buildings': buildings, 'places': places, 'avatars': avatars, 'credit': 'Tiny Swords (Pixel Frog) — version actuelle' + (' + Enemy Pack' if ENEMY else '') + (' + Modern Exteriors (LimeZu)' if LIMEZU else '') + (' + Modern Interiors (LimeZu) + Gothicvania (ansimuz)' if arena else ''), **({'city': city} if city else {}), **({'cave': cave} if cave else {}), **({'arena': arena} if arena else {})}, open(os.path.join(DEST, 'manifest.json'), 'w'), indent=1)
 print('ok :', len(units), 'personnages ->', DEST)

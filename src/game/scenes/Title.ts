@@ -54,6 +54,7 @@ export class TitleScene extends Scene {
     showScreen(`<h1>📜 Crédits</h1><p class="sub">Merci aux artistes qui partagent leur travail librement.</p><div class="list">
       ${row('⚔️', 'Vue de dessus : décors, héros et gobelins', `${L('Tiny Swords', 'https://pixelfrog-assets.itch.io/tiny-swords')}, par Pixel Frog`)}
       ${row('👹', 'Vue de dessus : monstres du Marais et de la Faille', `${L('Tiny Swords Enemy Pack', 'https://pixelfrog-assets.itch.io/')}, par Pixel Frog`)}
+      ${row('🐂', 'Grotte du Minotaure', `${L('RPG Worlds Caves', 'https://szadiart.itch.io/rpg-worlds-ca')} par Szadi art · ${L('Cave Objects', 'https://free-game-assets.itch.io/free-top-down-pixel-art-cave-objects')} et Cursed Land par CraftPix`)}
       ${row('🧭', 'Héros : l\'aventurier et l\'aventurière', `${L('The Adventurer (Male, Female)', 'https://sscary.itch.io/the-adventurer-male')}, par Sscary`)}
       ${row('🏙️', 'Ville d\'Hautefaille (étage 2)', `${L('Modern Exteriors', 'https://limezu.itch.io/modernexteriors')}, par LimeZu`)}
       ${row('🏛️', 'Musée d\'Histoire : salles', `${L('Modern Interiors', 'https://limezu.itch.io/moderninteriors')}, par LimeZu`)}
