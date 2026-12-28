@@ -57,20 +57,21 @@ def build_gothic(chars, dest):
     return units, dict(KIND_OF), avatars
 
 # ------------------------------------------------------------------ robots de la Tour Ombretech (ansimuz, CC0)
-# anim -> (fichier, largeur d'une image ou None pour une image seule, fps, boucle) ; k : agrandissement ; flip : regarde à gauche à l'origine
+# anim -> (fichier, largeur d'une image ou None pour une image seule, fps, boucle[, nombre d'images gardées]) ;
+# ces planches n'ont qu'une marche : à l'arrêt, on garde sa première image (sinon le robot « marche sur place ») ; k : agrandissement ; flip : regarde à gauche à l'origine
 ROBOTS = {
-    'entretien': ({'idle': ('TinyRPG/Characters/top-down-dungeon-enemy-robot/Spritesheets/robot-walk-side.png', 20, 6, True),
+    'entretien': ({'idle': ('TinyRPG/Characters/top-down-dungeon-enemy-robot/Spritesheets/robot-walk-side.png', 20, 1, True, 1),
                    'run': ('TinyRPG/Characters/top-down-dungeon-enemy-robot/Spritesheets/robot-walk-side.png', 20, 12, True),
                    'attack': ('TinyRPG/Characters/top-down-dungeon-enemy-robot/Spritesheets/robot-walk-front.png', 20, 12, False)}, 4, False),
-    'agent': ({'idle': ('Warped/Characters/bipedal-Unit/spritesheet.png', 80, 8, True), 'run': ('Warped/Characters/bipedal-Unit/spritesheet.png', 80, 12, True),
+    'agent': ({'idle': ('Warped/Characters/bipedal-Unit/spritesheet.png', 80, 1, True, 1), 'run': ('Warped/Characters/bipedal-Unit/spritesheet.png', 80, 12, True),
                'attack': ('Warped/Characters/bipedal-Unit/spritesheet.png', 80, 16, False)}, 2, False),
     'drone': ({'idle': ('TinyRPG/Characters/Battle Sprites/Mechanic/Drone.png', None, 1, True)}, 1, False),
     'oeil': ({'idle': ('TinyRPG/Characters/Battle Sprites/Mechanic/observer.png', None, 1, True)}, 1, False),
     'sentinelle': ({'idle': ('TinyRPG/Characters/Battle Sprites/Mechanic/Sentinel.png', None, 1, True)}, 1, False),
-    'char': ({'idle': ('Warped/Characters/tank-unit/Spritesheet.png', 128, 8, True), 'run': ('Warped/Characters/tank-unit/Spritesheet.png', 128, 12, True),
+    'char': ({'idle': ('Warped/Characters/tank-unit/Spritesheet.png', 128, 1, True, 1), 'run': ('Warped/Characters/tank-unit/Spritesheet.png', 128, 12, True),
               'attack': ('Warped/Characters/tank-unit/Spritesheet.png', 128, 16, False)}, 2, False),
     'proto': ({'idle': ('TinyRPG/Characters/Battle Sprites/Mechanic/Metal-Slug.png', None, 1, True)}, 1, False),
-    'meca': ({'idle': ('Warped/Characters/mech-unit/spritesheet/mech-unit.png', 96, 8, True), 'run': ('Warped/Characters/mech-unit/spritesheet/mech-unit.png', 96, 12, True),
+    'meca': ({'idle': ('Warped/Characters/mech-unit/spritesheet/mech-unit.png', 96, 1, True, 1), 'run': ('Warped/Characters/mech-unit/spritesheet/mech-unit.png', 96, 12, True),
               'attack': ('Warped/Characters/mech-unit/spritesheet/mech-unit.png', 96, 16, False)}, 2, False),
     'aigle': ({'idle': ('TinyRPG/Characters/Battle Sprites/Mechanic/steel-eagle.png', None, 1, True)}, 1, False),
     'pdg': ({'idle': ('Warped/Characters/top-down-boss/PNG/spritesheets/boss.png', 192, 8, True), 'run': ('Warped/Characters/top-down-boss/PNG/spritesheets/boss.png', 192, 8, True),
@@ -84,9 +85,10 @@ def build_robots(legacy, dest):
     units, avatars = {}, {}
     for name, (anims, k, flip) in ROBOTS.items():
         raw = {}
-        for a, (f, w, fps, loop) in anims.items():
+        for a, (f, w, fps, loop, *keep) in anims.items():
             im = Image.open(os.path.join(legacy, f)).convert('RGBA')
             raw[a] = [im] if w is None else [im.crop((i * w, 0, i * w + w, im.height)) for i in range(im.width // w)]
+            if keep: raw[a] = raw[a][:keep[0]]
         for a in ('run', 'attack'):            # images seules : le même dessin pour tout
             if a not in raw: raw[a] = raw['idle']; anims = {**anims, a: (None, None, 1, a != 'attack')}
         W0 = max(f.width for fs in raw.values() for f in fs); H0 = max(f.height for fs in raw.values() for f in fs)

@@ -1500,7 +1500,8 @@ export class ExpeditionScene extends Scene {
       return;
     }
     const a = d.alive ? 1 : d.alpha, depth = depthOf(this.view, d.x, d.y);
-    if (this.battle?.cur === e && d.alive) { g.lineStyle(3, 0xffe27a, 0.9); g.strokeEllipse(sx, sy, 44 * s, 22 * s); }
+    // anneau du personnage qui joue : au sol, sous ses pieds (au centre de la case, il passait au milieu des petits sprites)
+    if (this.battle?.cur === e && d.alive) { g.lineStyle(3, 0xffe27a, 0.9); g.strokeEllipse(sx, sy + (PROJ === 'top' ? 17 * s : 0), 48 * s, 20 * s); }
     if (this.pinId === e.id && d.alive) {
       const k = 0.5 + 0.5 * Math.sin(this.time.now / 180), ay = sy - 70 * s - 6 * k * s;
       g.lineStyle(3, 0xffffff, 0.5 + 0.5 * k); g.strokeEllipse(sx, sy + (PROJ === 'top' ? 17 * s : 2), (50 + 8 * k) * s, (24 + 4 * k) * s);

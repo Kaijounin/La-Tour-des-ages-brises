@@ -73,11 +73,11 @@ export class TitleScene extends Scene {
   private play() {
     if (profile().started) { hideScreen(); this.scene.start('World'); return; }
     this.page = 'prologue';
-    playVoice(PROLOGUE, () => this.heroForm());
+    playVoice(PROLOGUE, () => this.heroForm(true));
   }
 
   private hc = { name: '', kind: null as string | null, skin: 'adv_m', look: { ...NO_LOOK }, origin: null as string | null, trait: 'tenace' };
-  private heroForm() {
+  private heroForm(first = false) {
     const h = this.hc;
     showScreen(`<div class="voice"><p>Qui étais-tu ?</p></div>
       <input class="name" id="heroName" maxlength="16" placeholder="Ton nom" autocomplete="off" value="${esc(h.name)}">
@@ -90,8 +90,8 @@ export class TitleScene extends Scene {
       if (act.startsWith('k:')) { h.kind = act.slice(2); if (!START_TRAITS[h.kind].includes(h.trait)) h.trait = 'tenace'; this.heroForm(); return; }
       if (act === 'next' && h.kind) this.originForm();
     });
-    const input = document.getElementById('heroName') as HTMLInputElement;
-    input.focus(); input.setSelectionRange(input.value.length, input.value.length);
+    // curseur dans le nom seulement à l'arrivée et sur ordinateur : sur téléphone, le clavier cacherait les choix
+    if (first && !matchMedia('(pointer: coarse)').matches) { const input = document.getElementById('heroName') as HTMLInputElement; input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
   }
 
   /** Deuxième étape : d'où vient le héros (petit bonus) et son trait de départ. */
