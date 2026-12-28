@@ -42,6 +42,26 @@ export class Forge {
     if (!it?.broken || !this.canPay(this.repairCost(it))) return false;
     this.pay(this.repairCost(it)); it.broken = false; return true;
   }
+  /** Démonter un objet de la réserve rend la moitié des matériaux qu'il a coûtés (fabrication et améliorations),
+   *  un quart s'il est abîmé, au moins un du matériau principal ; un objet fusionné rend un éclat. */
+  salvageGain(it: ItemInstance): Cost {
+    const def = ITEMS.find(x => x.id === it.id);
+    if (it.fused || !def) return { eclat: 1 };
+    const total: Cost = { ...def.cost };
+    for (let r = 2; r <= (it.rank ?? 1); r++) for (const [k, v] of Object.entries(upCost(def, r))) total[k] = (total[k] || 0) + v;
+    const f = it.broken ? 0.25 : 0.5, out: Cost = {};
+    for (const [k, v] of Object.entries(total)) { const n = Math.floor(v * f); if (n > 0) out[k] = n; }
+    if (!Object.keys(out).length) { const main = Object.entries(total).sort((a, b) => b[1] - a[1])[0]; if (main) out[main[0]] = 1; }
+    return out;
+  }
+  salvage(uid: number) {
+    const i = this.armory.chest.findIndex(x => x.uid === uid);
+    if (i < 0 || this.armory.chest[i].away) return false;
+    const gain = this.salvageGain(this.armory.chest[i]);
+    this.armory.chest.splice(i, 1);
+    for (const [k, v] of Object.entries(gain)) this.inv[k] = (this.inv[k] || 0) + v;
+    return true;
+  }
   /** Retire l'objet porté à cet emplacement et le range dans la réserve (gratuit). */
   unequipToChest(h: Entity, slot: ItemInstance['slot']) {
     const it = unequip(h, slot);
