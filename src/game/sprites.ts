@@ -19,6 +19,8 @@ const KIND_SPRITE: Record<string, string> = {
 /** Vue de dessus : personnages Tiny Swords (Pixel Frog). Ceux qui manquent gardent leur image isométrique. */
 export interface TsSheet { w: number; h: number; n: number; foot: number; top: number; scale: number; anims: Record<string, [number, number, number, boolean]> }
 export const TS = tsManifest.units as unknown as Record<string, TsSheet>;
+/** Planches publiques (avant l'ajout des images privées) : elles ont un portrait dans assets/ts/avatars. */
+const TS_PUBLIC = new Set(Object.keys(tsManifest.units));
 /** Bâtiments (image fixe) et bâtiment de chaque lieu du hameau ; le pack privé peut les remplacer. */
 export const BUILDINGS: Record<string, { w: number; h: number }> = { ...(tsManifest as unknown as { buildings: Record<string, { w: number; h: number }> }).buildings };
 export const PLACE_BUILDING: Record<string, string> = { ...PLACE_DEFAULT };
@@ -48,7 +50,10 @@ let privateManifest: PrivateManifest | null = null;
 /** Portrait d'un monstre pour l'encyclopédie (images privées), ou null : on garde alors son émoji. */
 export function avatarOf(kind: string): string | null {
   const u = privateManifest?.kinds?.[kind];
-  return u && privateManifest?.avatars?.[u] ? `assets/private/avatars/${u}.png` : null;
+  if (u && privateManifest?.avatars?.[u]) return `assets/private/avatars/${u}.png`;
+  // sinon, le personnage Tiny Swords public (CC0) qui le représente en combat, s'il y en a un
+  const t = KIND_TS[kind];
+  return t && TS_PUBLIC.has(t) ? `assets/ts/avatars/${t}.png` : null;
 }
 /** Grotte du Minotaure (dépôt privé) : nombre d'images de sol, d'eau, de rochers et de petits décors. */
 export const CAVE: { floor: number; water: number; rocks: number; decos: number; rw: number; rh: number } = { floor: 0, water: 0, rocks: 0, decos: 0, rw: 96, rh: 112 };
