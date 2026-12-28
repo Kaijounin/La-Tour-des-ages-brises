@@ -416,7 +416,7 @@ export class ExpeditionScene extends Scene {
       case 'kill': { const d = D(ev.e), { sx, sy } = toScreen(this.view, d.x, d.y); d.alive = false; this.tweens.add({ targets: d, alpha: 0, duration: 260 }); this.burst(sx, sy - 14, 14, ev.e.team === 'hero' ? [0x8fd8ff, 0xffffff] : [0xff6a5a, 0x5a2a2a, 0xffd0c0], 130); return 280; }
       case 'summon': case 'regrow': {
         const e = ev.e, d = D(e); d.x = e.x; d.y = e.y; d.alive = true; d.alpha = 1; d.hp = ev.type === 'regrow' ? Math.round(e.maxHp * 0.6) : e.maxHp;
-        this.floatOn(e, ev.type === 'regrow' ? '🐍 Repousse !' : e.emoji, '#9be36a', 15); return 220;
+        this.floatOn(e, ev.type === 'regrow' ? (e.kind === 'hydra' ? '🐍 Repousse !' : '💀 Se relève !') : e.emoji, '#9be36a', 15); return 220;
       }
       case 'revive': { const e = ev.e, d = D(e); d.alive = true; d.alpha = 1; d.hp = e.hp; this.floatOn(e, '❤️‍🩹 Réanimé !', '#6bff7a', 18); return 400; }
       case 'morph': { const d = D(ev.to); d.alive = true; d.hp = ev.to.maxHp; this.floatOn(ev.to, '🌀 Nouvelle forme !', '#c9a0ff', 18); return 400; }
@@ -1489,7 +1489,10 @@ export class ExpeditionScene extends Scene {
     const show = d.alive || d.alpha > 0.01;
     d.emoji.setVisible(show && !d.spr && !d.img); d.spr?.setVisible(show); d.img?.setVisible(show); d.intent.setVisible(false); d.st.setVisible(false);
     if (!show) {
-      if (!e.alive && e.regrow > 0) {           // moignon d'Hydre
+      if (!e.alive && e.regrow > 0 && e.kind !== 'hydra') {   // ossements d'un crâne qui va se relever
+        g.fillStyle(0xd8d2c0, 0.9); g.fillEllipse(sx, sy - 4 * s, 22 * s, 9 * s);
+        d.st.setText(`💀 ${e.regrow}`).setOrigin(0.5, 1).setPosition(sx, sy - 14 * s).setVisible(true).setDepth(2000);
+      } else if (!e.alive && e.regrow > 0) {           // moignon d'Hydre
         g.fillStyle(0x3f7a4a, 1); g.fillEllipse(sx, sy - 8 * s, 18 * s, 20 * s);
         g.fillStyle(0xb0303a, 1); g.fillEllipse(sx, sy - 17 * s, 12 * s, 5 * s);
         d.st.setText(`🐍 ${e.regrow}`).setOrigin(0.5, 1).setPosition(sx, sy - 26 * s).setVisible(true).setDepth(2000);

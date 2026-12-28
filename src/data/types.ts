@@ -39,6 +39,8 @@ export interface KindDef {
   /** Forme suivante à la mort (Gardien). */ next?: string;
   summon?: string[]; explode?: { r: number; dmg: Range2 };
   leech?: boolean; anchored?: boolean;
+  /** À sa mort, se divise en deux monstres de ce type. */ split?: string;
+  /** Se relève une fois, au tour suivant sa première mort (sauf achevé au feu). */ undying?: boolean;
   /** Construction (barricade) : ne joue pas, ne compte ni pour la victoire ni pour la défaite. */ construct?: boolean;
 }
 

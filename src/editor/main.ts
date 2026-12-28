@@ -44,14 +44,14 @@ async function loadPrivate() {
 const TERRAIN: [string, string, string][] = [
   ['g', 'Herbe', '#6f9c3e'], ['d', 'Chemin', '#d9b56a'], ['w', 'Eau', '#3f9bb5'], ['m', 'Marais', '#5d6b35'],
   ['p', 'Flaque de poison', '#7a3f8f'], ['t', 'Arbre', '#2f6b3a'], ['X', 'Arbre mort', '#4b4030'], ['r', 'Rocher', '#8a9aa0'],
-  ['s', 'Escalier', '#8a7a68']
+  ['s', 'Escalier', '#8a7a68'], ['b', 'Pont de bois', '#9a6a3a']
 ];
 const PLACES: [string, string, string][] = [
   ['alch', "Alchimiste", '⚗️'], ['smith', 'Armurerie', '🔨'], ['chest', 'Coffre', '📦'], ['board', 'Tableau des exploits', '📜'], ['altar', 'Autel des Échos', '✨'],
-  ['dummy', 'Mannequin', '🎯'], ['pigeon', 'Pigeonnier', '🕊️'], ['portal:foret', 'Portail : Forêt', '🌲'], ['portal:marais', 'Portail : Marais', '🐸'], ['rift', 'La Faille', '🌀'],
+  ['dummy', 'Mannequin', '🎯'], ['pigeon', 'Pigeonnier', '🕊️'], ['portal:foret', 'Portail : Forêt', '🌲'], ['portal:marais', 'Portail : Marais', '🐸'], ['portal:grotte', 'Entrée : Grotte du Minotaure', '🐂'], ['rift', 'La Faille', '🌀'],
   ['house:a', 'Maison 1', '🏠'], ['house:b', 'Maison 2', '🏠'], ['house:c', 'Maison 3', '🏠'], ['house:d', 'Maison 4', '🏠'], ['house:e', 'Maison 5', '🏠'], ['house:f', 'Maison 6', '🏠']
 ];
-const UNIQUE = new Set(['alch', 'smith', 'barracks', 'chest', 'board', 'altar', 'dummy', 'pigeon', 'portal:foret', 'portal:marais', 'rift']);
+const UNIQUE = new Set(['alch', 'smith', 'barracks', 'chest', 'board', 'altar', 'dummy', 'pigeon', 'portal:foret', 'portal:marais', 'portal:grotte', 'rift']);
 const UNIT_NAME: Record<string, string> = {
   sheep: 'Mouton', pig: 'Cochon', pawn_plain: 'Villageois', pawn_hammer: 'Forgeron (marteau)', pawn_axe: 'Bûcheron (hache)', pawn_pick: 'Mineur (pioche)',
   pawn_wood: 'Porteur de bois', pawn_meat: 'Porteur de viande', pawn_gold: "Porteur d'or", pawn_blue: 'Paysan', warrior_blue: 'Soldat bleu', warrior_yellow: 'Soldat jaune',

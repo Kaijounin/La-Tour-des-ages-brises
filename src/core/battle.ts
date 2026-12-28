@@ -238,6 +238,9 @@ export class Battle {
     if (K.anchored && e.kind === 'hydra') { e.regrows = (e.regrows || 0) + 1; e.regrow = e._fire || e.regrows > HYDRA_REGROWS ? 0 : 2; }
     if (K.explode) this.explode(e);
     if (K.next && e.team === 'mob') this.wardenMorph(e);
+    if (K.split && e.team === 'mob') this.splitInto(e, K.split);
+    // un crâne hanté se relève une fois : ni butin ni expérience avant sa vraie mort
+    if (K.undying && !e.regrows && !e._fire) { e.regrows = 1; e.regrow = 1; return; }
     if (e.team === 'mob') {
       this.dropLoot(e);
       const xp = xpFor(e.kind, this.wave);
@@ -249,6 +252,16 @@ export class Battle {
       }
       this.kills++;
       this.score += (e.boss ? 600 : 120) * this.wave;
+    }
+  }
+
+  /** Un slime se divise : deux petits slimes sur les cases libres les plus proches. */
+  private splitInto(e: Entity, kind: string) {
+    if (this.result !== 'play') return;
+    const cells = this.walkCells(() => true).sort((a, b) => manh(a.x, a.y, e.x, e.y) - manh(b.x, b.y, e.x, e.y)).slice(0, 2);
+    for (const c of cells) {
+      const m = makeEntity(this.factory, kind, c.x, c.y, 'mob', e.lvl);
+      this.ents.push(m); this.order.push(m); this.emit({ type: 'summon', e: m });
     }
   }
 
@@ -480,7 +493,7 @@ export class Battle {
         if (sp.target === 'self') cands = [[cx, cy]];
         else if (sp.target === 'ally' && e.team === 'hero' && ['rage', 'guard', 'swap', 'recall'].includes(sp.effect ?? '')) cands = allies.filter(a => !KINDS[a.kind]?.construct).map(a => (a === e ? [cx, cy] : [a.x, a.y]) as P);
         else if (sp.target === 'ally') cands = allies.filter(a => a.hp < a.maxHp * 0.75).map(a => (a === e ? [cx, cy] : [a.x, a.y]) as P);
-        else if (sp.target === 'empty' && e.team === 'hero' && sp.maxR > 1) {
+        else if (sp.target === 'empty' && (e.team === 'hero' || sp.fx === 'leap') && sp.maxR > 1) {
           // bonds, charges et replis : toutes les cases libres à portée
           cands = [];
           for (let y = cy - sp.maxR; y <= cy + sp.maxR; y++) for (let x = cx - sp.maxR; x <= cx + sp.maxR; x++) { const dd = manh(x, y, cx, cy); if (dd >= sp.minR && dd <= sp.maxR) cands.push([x, y]); }

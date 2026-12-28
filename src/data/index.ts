@@ -16,3 +16,4 @@ export * from './etage2';
 export * from './rings';
 export * from './tuning';
 export * from './origins';
+export * from './grotte';

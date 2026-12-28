@@ -19,14 +19,14 @@ export type WorldDeco =
 /** Carte de l'étage 1 telle que l'éditeur l'écrit (src/data/monde1.json). Terrain : une lettre par case. */
 export interface WorldData {
   version: number; name?: string; size: number; spawn: [number, number];
-  /** g herbe · d chemin · w eau · m marais · p flaque de poison · t arbre · X arbre mort · r rocher · s escalier */
+  /** g herbe · d chemin · w eau · m marais · p flaque de poison · t arbre · X arbre mort · r rocher · s escalier · b pont */
   rows: string[];
   /** Relief (facultatif) : un chiffre par case, 0 = sol, 1 et 2 = plateaux. Falaise sous chaque bord sud ; on monte par un escalier. */
   height?: string[];
   objs: { type: WorldObjType; x: number; y: number; dg?: string; kind?: string; id?: string; fl?: number }[];
   deco: WorldDeco[];
 }
-export const TERRAIN_CHARS = 'gdwmptXrs';
+export const TERRAIN_CHARS = 'gdwmptXrsb';
 
 /** Décors qui bloquent le passage sans qu'on le demande (barrières, enclos…). */
 export const SOLID_DECO = ['fence'];
@@ -108,7 +108,7 @@ export function checkWorld(d: WorldData): { level: 'bloquant' | 'conseil'; msg: 
   const w = buildWorld(d), sp = cell(w.board, d.spawn[0], d.spawn[1]);
   if (!sp || !walkable(w.board, d.spawn[0], d.spawn[1])) bad('Le point de départ doit être sur une case où l\'on peut marcher (herbe, chemin, marais), sans objet.');
   const need: [WorldObjType, string, string?][] = [['alch', "l'Alchimiste"], ['smith', "l'Armurerie"], ['chest', 'le Coffre'], ['board', 'le Tableau des exploits'], ['altar', "l'Autel des Échos"],
-    ['dummy', 'le Mannequin'], ['pigeon', 'le Pigeonnier'], ['portal', 'le portail de la Forêt', 'foret'], ['portal', 'le portail du Marais', 'marais'], ['rift', 'la Faille']];
+    ['dummy', 'le Mannequin'], ['pigeon', 'le Pigeonnier'], ['portal', 'le portail de la Forêt', 'foret'], ['portal', 'le portail du Marais', 'marais'], ['portal', 'l\'entrée de la Grotte du Minotaure', 'grotte'], ['rift', 'la Faille']];
   for (const [t, name, dg] of need) {
     const n = d.objs.filter(o => o.type === t && (!dg || o.dg === dg)).length;
     if (n === 0) bad(`Il manque ${name}.`); else if (n > 1) tip(`${name[0].toUpperCase() + name.slice(1)} est placé ${n} fois : seul le premier compte vraiment.`);
@@ -169,6 +169,8 @@ export function genWorld(floor = 1): World {
 export function lockedReason(best: Record<string, number>, asc: Record<number, boolean>, o: WorldObj): string | null {
   // étage 2 : la Tour Ombretech s'ouvre quand le Dragon du Musée est battu
   if (o.type === 'portal' && o.dg === 'ombretech' && (best.musee ?? 0) < 10 && (best.ombretech ?? 0) === 0) return "Battez d'abord le Dragon de la Rotonde (salle 10) du Musée d'Histoire.";
+  // étage 1 : la Grotte du Minotaure (Île aux Naufrageurs) s'ouvre quand la Tortue géante du Marais est battue
+  if (o.type === 'portal' && o.dg === 'grotte' && (best.marais ?? 0) < 10 && (best.grotte ?? 0) === 0) return "Battez d'abord la Tortue géante (salle 10) du Marais Putride.";
   if (asc[1]) return null;                       // déjà passé par la Faille : tout reste ouvert
   if (o.type === 'portal' && o.dg === 'marais' && (best.foret ?? 0) < 5 && (best.marais ?? 0) === 0) return 'Battez d\'abord le Golem ancien (salle 5) de la Forêt d\'Ombrebois.';
   if (o.type === 'rift' && o.fl === 1 && (best.marais ?? 0) < 5) return 'Battez d\'abord le Troll des marais (salle 5) du Marais Putride.';

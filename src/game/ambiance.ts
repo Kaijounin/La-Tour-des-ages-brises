@@ -20,7 +20,7 @@ function layer(id: string, before: HTMLElement | null) {
 
 /** Choisit le genre d'ambiance d'un thème de donjon. */
 export function kindOf(th: DungeonTheme): AmbKind {
-  return th.tree === 'neon' ? 'neon' : th.tree === 'dead' ? 'marais' : 'foret';
+  return th.tree === 'neon' ? 'neon' : th.tree === 'dead' || th.tree === 'cave' ? 'marais' : 'foret';
 }
 
 /** Installe l'ambiance d'un lieu. Les couleurs viennent du thème (ciel en 3 tons et couleur des particules). */

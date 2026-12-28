@@ -11,7 +11,8 @@ export interface EventCtx {
   party: Entity[];
   hero: Entity;
   bag: Record<string, number>;
-  flags: { revealNext: boolean; pendFaille: boolean; bossCurse?: boolean; wolves?: boolean; winded?: boolean };
+  flags: { revealNext: boolean; pendFaille: boolean; bossCurse?: boolean; wolves?: boolean; winded?: boolean;
+    /** Embuscade : en quittant l'évènement, la salle devient un combat d'élite contre ces monstres. */ ambush?: string[]; ambushHp?: number };
   /** Ressources de l'expédition. */
   inv: Record<string, number>;
   /** L'objet porté à cet emplacement est abîmé (rangé dans la réserve, à réparer à l'Armurerie) ; renvoie son nom. */
@@ -221,5 +222,43 @@ export const EVENTS: EventDef[] = [
       f: (_c, p) => { p.h.maxEn += 2; p.h.maxHp = Math.round(p.h.maxHp * 0.85); p.h.hp = Math.min(p.h.hp, p.h.maxHp); return `${p.h.name} se relève, une lueur bleue au fond des yeux.`; } },
     { l: 'Recycler un objet porté', d: "Choisissez l'objet (abîmé, à réparer) : +2 💎.", pick: 'worn',
       f: (c, p) => { const n = c.breakWorn(p.h, p.slot!); c.gainRes('cristal', 2); return `La machine broie ${n} et recrache deux gemmes.`; } },
-    pass('La table se rendort.')] }
+    pass('La table se rendort.')] },
+  // ------------------------------------------------------------ coffres et Grotte du Minotaure
+  { id: 'mimique', any: true, i: '🎁', t: 'Le coffre trop accueillant', x: "Un coffre cerclé de fer trône au milieu de la salle, couvercle entrouvert. Il ne demande qu'à être ouvert. Un peu trop, peut-être. On jurerait l'entendre respirer.", c: [
+    { l: 'Ouvrir le coffre', d: "Une chance sur deux : un objet ★★ et 2 💎. Sinon… il mord (combat d'élite contre une Mimique, avec la récompense d'une élite).",
+      f: c => {
+        if (c.rng.next() < 0.5) { c.gainRes('cristal', 2); return `Le couvercle grince : ${c.addRandomItem(2)} et deux gemmes ! Ce n'était qu'un coffre.`; }
+        c.flags.ambush = ['g_mimique']; return 'Le couvercle claque, une langue violette jaillit : le coffre a des dents ! Préparez-vous au combat.';
+      } },
+    { l: "Le frapper d'abord", d: "Si c'est une Mimique, elle commence le combat à 60 % de ses PV. Si c'est un vrai coffre, le contenu se brise : seulement 3 matériaux.",
+      f: c => {
+        if (c.rng.next() < 0.5) { for (let k = 0; k < 3; k++) c.gainRes(c.randRes(), 1); return "Craac ! Ce n'était qu'un coffre… Vous récupérez quelques matériaux parmi les débris."; }
+        c.flags.ambush = ['g_mimique']; c.flags.ambushHp = 0.6; return 'Le coffre hurle et se dresse sur des pattes griffues ! Vous avez frappé le premier.';
+      } },
+    pass('Vous contournez le coffre sans le quitter des yeux. Il vous semble entendre un soupir déçu.')] },
+  { id: 'eboulement', dg: ['grotte'], i: '🪨', t: "L'éboulement", x: 'La galerie est à moitié effondrée. Un passage étroit reste ouvert sous des blocs qui tiennent à peine.', c: [
+    { l: 'Passer en force', d: "Toute l'équipe : −15 % de PV. Dans les gravats : 2 💎.",
+      f: c => { for (const h of c.party) if (h.alive) h.hp = Math.max(1, h.hp - Math.round(h.maxHp * 0.15)); c.gainRes('cristal', 2); return 'Quelques pierres vous tombent dessus, mais vous passez, les poches pleines de gemmes.'; } },
+    { l: 'Déblayer prudemment', d: 'Épuisant : toute l\'équipe aura −1 ⚡ au premier tour du prochain combat.',
+      f: c => { c.flags.winded = true; return 'Vous dégagez le passage pierre par pierre. Les bras vous brûlent.'; } }] },
+  { id: 'lac', dg: ['grotte'], i: '💧', t: 'Le lac souterrain', x: "Une eau noire et immobile s'étend sous la voûte. Tout au fond, quelque chose brille.", c: [
+    { l: 'Plonger', d: "Choisissez le héros. Une chance sur deux : il remonte un objet ★★. Sinon, l'eau glacée lui coûte 30 % de ses PV.", pick: 'hero',
+      f: (c, p) => {
+        if (c.rng.next() < 0.5) return `${p.h.name} remonte, à bout de souffle, avec ${c.addRandomItem(2)}.`;
+        p.h.hp = Math.max(1, p.h.hp - Math.round(p.h.maxHp * 0.3)); return `${p.h.name} remonte bredouille, transi de froid.`;
+      } },
+    { l: "Boire et se reposer", d: "Toute l'équipe récupère 25 % de ses PV.",
+      f: c => { for (const h of c.party) if (h.alive) h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp * 0.25)); return "L'eau est froide et pure. Vous repartez reposés."; } }] },
+  { id: 'epave', dg: ['grotte'], i: '⚓', t: "L'épave des naufrageurs", x: "Une barque éventrée gît dans une crique souterraine, chargée de caisses. Des traces de pas gobelines partout.", c: [
+    { l: 'Fouiller les caisses', d: '+4 matériaux. Mais une fois sur trois, les pilleurs reviennent (combat d\'élite contre des gobelins).',
+      f: c => {
+        for (let k = 0; k < 4; k++) c.gainRes(c.randRes(), 1);
+        if (c.rng.next() < 1 / 3) { c.flags.ambush = ['g_lancier', 'g_voleur', 'g_voleur']; return 'Vous remplissez vos sacs… quand des cris éclatent : les naufrageurs sont de retour !'; }
+        return 'Vous remplissez vos sacs en silence, et filez avant le retour des propriétaires.';
+      } },
+    pass('Mieux vaut ne pas traîner ici.')] },
+  { id: 'veine', dg: ['grotte'], i: '💎', t: 'La veine de cristal', x: 'Une veine de cristal bleu court le long de la paroi. La roche est dure, mais le filon est riche.', c: [
+    { l: 'Miner', d: 'Choisissez le héros : −20 % de ses PV, +3 💎.', pick: 'hero',
+      f: (c, p) => { p.h.hp = Math.max(1, p.h.hp - Math.round(p.h.maxHp * 0.2)); c.gainRes('cristal', 3); return `${p.h.name} frappe la roche jusqu'à en avoir mal aux mains. Trois beaux cristaux.`; } },
+    pass('Vous laissez la veine aux suivants.')] }
 ];

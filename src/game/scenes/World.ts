@@ -210,7 +210,7 @@ export class WorldScene extends Scene {
         const name = o.type === 'portal' ? '' : PLACE_NAME[o.type] ?? '';
         if (name) this.tag(sx, sy + 28 * this.view.z, esc(name));   // écriteau net (texte HTML), jamais caché par le bâtiment voisin
         if (o.type === 'portal') {
-          const step = o.dg === 'foret' ? '① ' : o.dg === 'marais' ? '② ' : '', locked = !!this.lockOf(o);
+          const step = o.dg === 'foret' ? '① ' : o.dg === 'marais' ? '② ' : o.dg === 'grotte' ? '④ ' : '', locked = !!this.lockOf(o);
           this.tag(sx, sy + 26 * this.view.z - B.h * k - 4, `${step}${esc(DUNGEONS[o.dg!].name)}${locked ? ' 🔒' : ''}`, locked ? 'big off' : 'big', true);
         }
         continue;
@@ -231,7 +231,7 @@ export class WorldScene extends Scene {
       if (o.type === 'portal' || o.type === 'rift') {
         this.tweens.add({ targets: t, y: sy - 4, yoyo: true, repeat: -1, duration: 900, ease: 'Sine.easeInOut' });
         // panneau : ordre de la route et verrou éventuel
-        const step = o.type === 'rift' ? (o.fl === 1 ? '③ ' : '') : o.dg === 'foret' ? '① ' : o.dg === 'marais' ? '② ' : '';
+        const step = o.type === 'rift' ? (o.fl === 1 ? '③ ' : '') : o.dg === 'foret' ? '① ' : o.dg === 'marais' ? '② ' : o.dg === 'grotte' ? '④ ' : '';
         const name = o.type === 'rift' ? (o.fl === 2 ? 'Faille descendante' : 'La Faille') : DUNGEONS[o.dg!].name;
         const locked = !!this.lockOf(o);
         this.tag(sx, sy - 40, `${step}${esc(name)}${locked ? ' 🔒' : ''}`, locked ? 'big off' : 'big', true);

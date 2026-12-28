@@ -1,6 +1,6 @@
 // Génération d'une salle de donjon : carte, placement de l'équipe, monstres et ordre de jeu.
 // Même enchaînement de tirages que le prototype (genMap puis startWave).
-import { ARENAS, DUNGEONS, KINDS } from '../data';
+import { ARENAS, DUNGEONS, grotteComp, KINDS } from '../data';
 import { makeEntity, type EntityFactory } from './entity';
 import { bfs, cell, DIRS, free, manh, walkable } from './grid';
 import type { Rng } from './rng';
@@ -21,9 +21,9 @@ export function genMap(rng: Rng, dungeon: string, n = ROOM_SIZE): Cell[][] {
       }
       b.grid.push(row);
     }
-    const nObs = rng.int(9, 14);
+    const cave = dungeon === 'grotte', nObs = cave ? rng.int(13, 18) : rng.int(9, 14);
     for (let i = 0; i < nObs; i++) {
-      const x = rng.int(1, n - 2), y = rng.int(0, n - 1), t = rng.next() < 0.5 ? 'r' : 't';
+      const x = rng.int(1, n - 2), y = rng.int(0, n - 1), t = cave || rng.next() < 0.5 ? 'r' : 't';
       b.grid[y][x].t = t;
       if (rng.next() < 0.35) { const [dx, dy] = rng.choice(DIRS); const c = cell(b, x + dx, y + dy); if (c) c.t = t; }
     }
@@ -96,6 +96,7 @@ function arenaComp(rng: Rng, dungeon: string, arena: string, w: number, rooms: n
 
 /** Monstres de la salle `w` (boss en salle 5 et en dernière salle). */
 export function waveComp(rng: Rng, dungeon: string, w: number, rooms = 10, endless = false): string[] {
+  if (dungeon === 'grotte') return grotteComp(a => rng.choice(a), w, rooms, endless);
   if (dungeon === 'marais') {
     const fixed: Record<number, string[]> = {
       1: ['toad', 'leech'], 2: ['toad', 'leech', 'shark'], 3: ['toad', 'leech', 'witch'], 4: ['toad', 'leech', 'shark', 'gnoll'],
@@ -122,6 +123,7 @@ export interface RoomOptions {
   /** Bonus de niveau des monstres face à une équipe en avance. */ levelBonus?: number;
   /** Multiplicateur de PV (faille temporelle). */ hpMul?: number;
   elite?: boolean;
+  /** Monstres imposés (embuscade d'un évènement), à la place de ceux de la salle. */ comp?: string[];
 }
 
 /** Prépare une salle : carte, héros à gauche, monstres à droite, ordre de jeu. */
@@ -154,8 +156,8 @@ export function createRoom(o: RoomOptions): { board: Board; order: Entity[] } {
   }
   const spots = rng.shuffle(walkCells((x, y) => x >= n - 4 && board.grid[y][x].t !== 'p'));
   const compOf = () => arena ? arenaComp(rng, dungeon, arena, wave, rooms, o.endless) : waveComp(rng, dungeon, wave, rooms, o.endless);
-  let comp = dungeon === 'gardien' ? ['w_golem', 'bouf', 'arch'] : compOf();
-  if (party.length > 1 && dungeon !== 'gardien') {
+  let comp = o.comp ? o.comp.slice() : dungeon === 'gardien' ? ['w_golem', 'bouf', 'arch'] : compOf();
+  if (party.length > 1 && dungeon !== 'gardien' && !o.comp) {
     const extra = compOf().filter(k => !KINDS[k].boss);
     comp = comp.concat(extra.slice(0, Math.ceil(extra.length * (party.length >= 3 ? 0.8 : 0.45)))).slice(0, 10);
   }

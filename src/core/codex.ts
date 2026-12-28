@@ -20,6 +20,7 @@ export interface Codex {
 export const BESTIARY: { id: string; name: string; icon: string; kinds: string[] }[] = [
   { id: 'foret', name: "Forêt d'Ombrebois", icon: '🌲', kinds: ['bouf', 'arch', 'gnome', 'sham', 'spider', 'golem', 'golem2'] },
   { id: 'marais', name: 'Marais Putride', icon: '🐸', kinds: ['toad', 'leech', 'tadpole', 'shark', 'gnoll', 'witch', 'toadking', 'turtle'] },
+  { id: 'grotte', name: 'Grotte du Minotaure', icon: '🐂', kinds: ['g_bat', 'g_slime', 'g_slimelet', 'g_crane', 'g_voleur', 'g_lancier', 'g_torche', 'g_frondeur', 'g_diablotin', 'g_capitaine', 'g_minotaure', 'g_mimique'] },
   { id: 'gardien', name: 'Antre du Gardien', icon: '🌀', kinds: ['w_golem', 'w_toad', 'w_turtle'] },
   { id: 'musee', name: "Musée d'Histoire", icon: '🏛️', kinds: ['m_chevalier', 'm_corbeau', 'm_spectre', 'm_faucheur', 'm_oeil', 'm_molosse', 'm_garou', 'm_dragon'] },
   { id: 'ombretech', name: 'Tour Ombretech', icon: '🏢', kinds: ['o_entretien', 'o_agent', 'o_drone', 'o_oeil', 'o_sentinelle', 'o_char', 'o_proto', 'o_meca', 'o_aigle', 'o_pdg'] }

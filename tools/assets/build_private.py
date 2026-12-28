@@ -77,16 +77,52 @@ if ENEMY:
         'turtle': (320, {'idle': (E('Turtle', 'Turtle_Idle.png'), 9, True), 'run': (E('Turtle', 'Turtle_Walk.png'), 10, True), 'attack': (E('Turtle', 'Turtle_Attack.png'), 14, False)}, 0.9),
         'gnoll': (192, {'idle': (E('Gnoll', 'Gnoll_Idle.png'), 9, True), 'run': (E('Gnoll', 'Gnoll_Walk.png'), 12, True), 'attack': (E('Gnoll', 'Gnoll_Throw.png'), 16, False)}, 1.0),
     }
+    # Grotte du Minotaure (Île aux Naufrageurs)
+    enemies.update({
+        'bat': (192, {'idle': (E('Giant Bat', 'Giant Bat_Idle.png'), 10, True), 'run': (E('Giant Bat', 'Giant Bat_Move.png'), 12, True), 'attack': (E('Giant Bat', 'Giant Bat_Attack.png'), 16, False)}, 0.9),
+        'skull': (192, {'idle': (E('Skull', 'Skull_Idle.png'), 10, True), 'run': (E('Skull', 'Skull_Run.png'), 12, True), 'attack': (E('Skull', 'Skull_Attack.png'), 16, False)}, 0.95),
+        'thief': (192, {'idle': (E('Thief', 'Thief_Idle.png'), 9, True), 'run': (E('Thief', 'Thief_Run.png'), 14, True), 'attack': (E('Thief', 'Thief_Attack.png'), 16, False)}, 1.0),
+        'spear': (256, {'idle': (E('Spear Goblin', 'Spear Goblin_Idle.png'), 10, True), 'run': (E('Spear Goblin', 'Spear Goblin_Run.png'), 12, True), 'attack': (E('Spear Goblin', 'Spear Goblin_Attack Fast.png'), 16, False)}, 0.8),
+        'torchgob': (192, {'idle': (E('Torch Goblin', 'Torch Goblin_Idle.png'), 9, True), 'run': (E('Torch Goblin', 'Torch Goblin_Run.png'), 12, True), 'attack': (E('Torch Goblin', 'Torch Goblin_Attack.png'), 16, False)}, 1.0),
+        'imp': (192, {'idle': (E('Imp', 'Imp_Idle.png'), 10, True), 'run': (E('Imp', 'Imp_Move.png'), 12, True), 'attack': ([E('Imp', 'Imp_Attack_Start.png'), E('Imp', 'Imp_Attack_Loop.png'), E('Imp', 'Imp_Attack_End.png')], 18, False)}, 1.0),
+        'paddleshark': (192, {'idle': (E('Paddle Shark', 'Paddle Shark_Idle.png'), 9, True), 'run': (E('Paddle Shark', 'Paddle Shark_Run.png'), 12, True), 'attack': (E('Paddle Shark', 'Paddle Shark_Attack.png'), 16, False)}, 1.0),
+        'minotaur': (320, {'idle': (E('Minotaur', 'Minotaur_Idle.png'), 10, True), 'run': (E('Minotaur', 'Minotaur_Walk.png'), 10, True), 'attack': (E('Minotaur', 'Minotaur_Attack.png'), 16, False)}, 0.75),
+    })
+    # Slime (une seule image, dans le fichier Aseprite) et Mimique (seulement un portrait) : on les fait rebondir
+    import tempfile
+    from ase import read_ase
+    gen = tempfile.mkdtemp()
+    def bounce(img, size, name):
+        base = Image.new('RGBA', (size, size)); base.alpha_composite(img.resize((size, size)) if img.size != (size, size) else img)
+        b = base.getbbox(); body = base.crop(b)
+        def squash(fy, fx=1.0, dy=0):
+            fr = Image.new('RGBA', (size, size)); w, h = max(1, round(body.width * fx)), max(1, round(body.height * fy))
+            fr.alpha_composite(body.resize((w, h), Image.NEAREST), (b[0] + (body.width - w) // 2, b[3] - h - dy)); return fr
+        out = {}
+        for a, seq in {'idle': [(1, 1), (0.96, 1.02), (0.92, 1.04), (0.96, 1.02)], 'run': [(1, 1), (1.06, 0.95, 6), (1.08, 0.94, 10), (1.04, 0.97, 4), (0.9, 1.06)],
+                       'attack': [(0.85, 1.1), (1.12, 0.92, 8), (1.15, 0.9, 14), (1.0, 1.0, 4), (0.92, 1.05)]}.items():
+            strip_im = Image.new('RGBA', (size * len(seq), size))
+            for i, t in enumerate(seq): strip_im.alpha_composite(squash(t[0], t[1], t[2] if len(t) > 2 else 0), (i * size, 0))
+            f = os.path.join(gen, f'{name}_{a}.png'); strip_im.save(f); out[a] = f
+        return out
+    sl = bounce(read_ase(E('Slime', 'Slime.aseprite'))[0][0][0], 192, 'slime')
+    mm = bounce(Image.open(E('Mimic', 'Mimic_Avatar.png')).convert('RGBA'), 256, 'mimic')
+    enemies['slime'] = (192, {'idle': (sl['idle'], 6, True), 'run': (sl['run'], 10, True), 'attack': (sl['attack'], 12, False)}, 0.9)
+    enemies['mimic'] = (256, {'idle': (mm['idle'], 5, True), 'run': (mm['run'], 10, True), 'attack': (mm['attack'], 12, False)}, 0.55)
     for k, (size, anims, sc) in enemies.items(): unit(k, size, anims, sc, units)
     # portraits des monstres (bestiaire de l'encyclopédie)
     os.makedirs(os.path.join(DEST, 'avatars'), exist_ok=True)
     for k, folder in {'golem': 'Golem', 'troll': 'Troll', 'bombfish': 'Bomb Fish', 'bee': 'Bumblebee', 'lizard': 'Lizard', 'hexshaman': 'Hex Shaman',
-                      'snake': 'Snake', 'bear': 'Bear', 'gnome': 'Slingshot Gnome', 'spider': 'Spider', 'shark': 'Harpoon Shark', 'gnoll': 'Gnoll', 'turtle': 'Turtle'}.items():
-        im = Image.open(E(folder, folder + '_Avatar.png')).convert('RGBA'); im = im.crop(im.getbbox())
+                      'snake': 'Snake', 'bear': 'Bear', 'gnome': 'Slingshot Gnome', 'spider': 'Spider', 'shark': 'Harpoon Shark', 'gnoll': 'Gnoll', 'turtle': 'Turtle',
+                      'bat': 'Giant Bat', 'slime': 'Slime', 'skull': 'Skull', 'thief': 'Thief', 'spear': 'Spear Goblin', 'torchgob': 'Torch Goblin', 'imp': 'Imp',
+                      'paddleshark': 'Paddle Shark', 'minotaur': 'Minotaur_', 'mimic': 'Mimic'}.items():
+        im = Image.open(E(folder.rstrip('_'), folder + '_Avatar.png')).convert('RGBA'); im = im.crop(im.getbbox())
         im.save(os.path.join(DEST, 'avatars', k + '.png')); avatars[k] = {'w': im.width, 'h': im.height}
     enemy_kinds = {'golem': 'golem', 'golem2': 'golem', 'w_golem': 'golem', 'toadking': 'troll', 'w_toad': 'troll',
                    'toad': 'bombfish', 'tadpole': 'bee', 'leech': 'lizard', 'witch': 'hexshaman', 'hydra': 'snake', 'w_turtle': 'turtle',
-                   'gnome': 'gnome', 'spider': 'spider', 'shark': 'shark', 'gnoll': 'gnoll', 'bouf': 'bear', 'turtle': 'turtle'}
+                   'gnome': 'gnome', 'spider': 'spider', 'shark': 'shark', 'gnoll': 'gnoll', 'bouf': 'bear', 'turtle': 'turtle',
+                   'g_bat': 'bat', 'g_slime': 'slime', 'g_slimelet': 'slime', 'g_crane': 'skull', 'g_voleur': 'thief', 'g_lancier': 'spear', 'g_torche': 'torchgob',
+                   'g_frondeur': 'gnome', 'g_diablotin': 'imp', 'g_capitaine': 'paddleshark', 'g_minotaure': 'minotaur', 'g_mimique': 'mimic'}
     # projectiles et explosions des sorts (planche horizontale, cases carrées, sans recadrage)
     os.makedirs(os.path.join(DEST, 'proj'), exist_ok=True)
     for k, (path, fps, sc) in {'acorn': (E('Slingshot Gnome', 'Acorn_Projectile.png'), 14, 0.7), 'bone': (E('Gnoll', 'Gnoll_Bone.png'), 16, 0.8),

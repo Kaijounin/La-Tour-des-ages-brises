@@ -23,6 +23,27 @@ function autoForge(p: C.Profile) {
   C.writeBuilds(p, party);
 }
 
+let lastWave = 0;
+function runOnce(p: C.Profile, rng: C.Rng, DG: string) {
+  if (!NU) { autoForge(p); for (let i = 0; i < 3; i++) C.brew(p, 'potion'); }
+  const f = C.newFactory(), party = C.teamOf(p, f);
+  party[0].controller = 'ai'; party[0].stance = 'agressif'; party[0].ai = 'melee';
+  const x = new C.Expedition({ rng, factory: f, dungeon: DG, party, inv: { ...p.inv }, armory: structuredClone(p.armory), bag: C.packBag(p, C.defaultBag(p)), scaleToParty: true });
+  x.start();
+  let guard = 0;
+  while (x.phase !== 'won' && x.phase !== 'lost' && guard++ < 400) {
+    if (x.phase === 'levelup') { const c = x.levelChoice()!; x.pickLevel(C.autoPickIdx(c.hero, c.list)); }
+    else if (x.phase === 'doors') x.chooseDoor(rng.int(0, x.doors.length - 1));
+    else if (x.phase === 'fire') { x.fire(0); x.leaveRoom(); }
+    else if (x.phase === 'event') { const i = x.event!.c.findIndex((_, k) => x.canChoose(k)); x.choose(Math.max(0, i), 0); x.leaveRoom(); }
+    else if (x.phase === 'smith') x.leaveRoom();
+    else if (x.phase === 'battle') { if (x.battle!.result === 'play') x.battle!.advance(); x.afterBattleStep(); }
+  }
+  C.endExpedition(p, { party: x.party, inv: x.inv, armory: x.armory, bag: x.bag, dungeon: DG, wave: x.wave, won: x.phase === 'won' });
+  lastWave = x.wave;
+  return x.phase;
+}
+
 const deaths: Record<number, number> = {}, perRun: number[][] = [];
 let wins = 0;
 for (let a = 0; a < N; a++) {
@@ -30,22 +51,10 @@ for (let a = 0; a < N; a++) {
   p.roster[0].ctrl = 'ai';
   Object.assign(p.res, { w_bois: 40, w_eau: 40, w_fleur: 40, w_champi: 40, w_herbe: 40 });
   for (const r of RECRUITS[1].slice(0, 2)) C.recruit(p, r.rid);
+  // PRE=foret,marais : ces donjons d'abord (jusqu'à la victoire), pour arriver avec une équipe de la bonne force
+  for (const pre of (process.env.PRE || '').split(',').filter(Boolean)) for (let r = 0; r < 12; r++) if (runOnce(p, rng, pre) === 'won') break;
   for (let r = 0; r < RUNS; r++) {
-    if (!NU) { autoForge(p); for (let i = 0; i < 3; i++) C.brew(p, 'potion'); }
-    const f = C.newFactory(), party = C.teamOf(p, f);
-    party[0].controller = 'ai'; party[0].stance = 'agressif'; party[0].ai = 'melee';
-    const x = new C.Expedition({ rng, factory: f, dungeon: DG, party, inv: { ...p.inv }, armory: structuredClone(p.armory), bag: C.packBag(p, C.defaultBag(p)), scaleToParty: true });
-    x.start();
-    let guard = 0;
-    while (x.phase !== 'won' && x.phase !== 'lost' && guard++ < 400) {
-      if (x.phase === 'levelup') { const c = x.levelChoice()!; x.pickLevel(C.autoPickIdx(c.hero, c.list)); }
-      else if (x.phase === 'doors') x.chooseDoor(rng.int(0, x.doors.length - 1));
-      else if (x.phase === 'fire') { x.fire(0); x.leaveRoom(); }
-      else if (x.phase === 'event') { const i = x.event!.c.findIndex((_, k) => x.canChoose(k)); x.choose(Math.max(0, i), 0); x.leaveRoom(); }
-      else if (x.phase === 'smith') x.leaveRoom();
-      else if (x.phase === 'battle') { if (x.battle!.result === 'play') x.battle!.advance(); x.afterBattleStep(); }
-    }
-    C.endExpedition(p, { party: x.party, inv: x.inv, armory: x.armory, bag: x.bag, dungeon: DG, wave: x.wave, won: x.phase === 'won' });
+    const x = { phase: runOnce(p, rng, DG), wave: lastWave };
     (perRun[r] ??= []).push(x.phase === 'won' ? 11 : x.wave);
     if (x.phase === 'won') { wins++; break; }
     deaths[x.wave] = (deaths[x.wave] || 0) + 1;

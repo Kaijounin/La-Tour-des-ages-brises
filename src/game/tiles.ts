@@ -9,6 +9,7 @@ import { tileFrame } from './sprites';
 /** Teintes par ambiance : la forêt garde les couleurs d'origine, le marais s'assombrit, la Faille vire au violet. */
 function tints(th: DungeonTheme, marsh: boolean) {
   if (th.tree === 'neon') return { ground: 0x9a86e0, water: 0xb08cff, deco: 0x8c7ad8 };
+  if (th.tree === 'cave') return { ground: 0x9a8a78, water: 0x5a6a86, deco: 0xa89880 };
   if (marsh) return { ground: 0x7d9268, water: 0x6f8f74, deco: 0x93a684 };
   return { ground: 0xffffff, water: 0xffffff, deco: 0xffffff };
 }
@@ -92,13 +93,14 @@ TileLayer.prototype.drawTop = function (this: TileLayer, v: IsoView, grid: Cell[
   const n = grid.length, z = v.z, C = 64 * z;
   const at = (x: number, y: number) => (x >= 0 && y >= 0 && y < n && x < n ? grid[y][x] : null);
   const land = (x: number, y: number) => { const c = at(x, y); return !!c && c.t !== 'w' && c.t !== 'v'; };   // l'escalier 's' compte comme terre
-  const sand = (x: number, y: number) => { const c = at(x, y); return !!c && (c.t === 'd' || c.t === 'm'); };
-  const neon = th.tree === 'neon';
-  const tintOf = (c: Cell) => (neon ? 0xb7a2f0 : opts.marsh || opts.marshAt?.(c) ? 0x9aa87a : 0xffffff);
+  const neon = th.tree === 'neon', cave = th.tree === 'cave';
+  // grotte : tout le sol est de la terre battue (planche « sable », assombrie)
+  const sand = (x: number, y: number) => { const c = at(x, y); return !!c && (c.t === 'd' || c.t === 'm' || (cave && c.t !== 'w' && c.t !== 'v')); };
+  const tintOf = (c: Cell) => (neon ? 0xb7a2f0 : cave ? 0x9a8a7a : opts.marsh || opts.marshAt?.(c) ? 0x9aa87a : 0xffffff);
   // eau sur tout le plateau et une marge autour
   const mid = toScreen(v, (n - 1) / 2, (n - 1) / 2), span = (n + 6) * 64;
   const wat = sc.add.tileSprite(mid.sx, mid.sy, span, span, 'ts_water').setScale(z).setDepth(-14);
-  if (neon) wat.setTint(0x6a58b0); else if (opts.marsh) wat.setTint(0x7f9e8a);
+  if (neon) wat.setTint(0x6a58b0); else if (cave) wat.setTint(0x46506a); else if (opts.marsh) wat.setTint(0x7f9e8a);
   imgs.push(wat);
   // auto-tuile 3×3 : colonne et ligne selon les voisins (3 = bande d'une seule case)
   const frameFor = (x: number, y: number, isIn: (x: number, y: number) => boolean, base: number) => {
@@ -128,13 +130,13 @@ TileLayer.prototype.drawTop = function (this: TileLayer, v: IsoView, grid: Cell[
     // écume sous les bords de l'île
     if (!land(x + 1, y) || !land(x - 1, y) || !land(x, y + 1) || !land(x, y - 1)) {
       const f = sc.add.sprite(p.sx, p.sy, 'ts_foam', 0).setScale(z).setDepth(-13).play({ key: 'a_ts_foam', startFrame: (x * 3 + y) % 8 });
-      if (neon) f.setTint(0xc8b8ff);
+      if (neon) f.setTint(0xc8b8ff); else if (cave) f.setTint(0x9aa8c0);
       imgs.push(f);
     }
     imgs.push(sc.add.image(p.sx, p.sy, 'ts_flat', frameView(x, y, land, 0)).setScale(z).setDepth(-12).setTint(c.t === 'p' ? 0xc080e0 : tintOf(c)));
-    if (sand(x, y)) imgs.push(sc.add.image(p.sx, p.sy, 'ts_flat', frameView(x, y, sand, 5)).setScale(z).setDepth(-11).setTint(c.t === 'm' ? 0xa07a58 : neon ? 0x9a8ad0 : 0xffffff));
+    if (sand(x, y)) imgs.push(sc.add.image(p.sx, p.sy, 'ts_flat', frameView(x, y, sand, 5)).setScale(z).setDepth(-11).setTint(c.t === 'm' ? 0xa07a58 : neon ? 0x9a8ad0 : cave ? 0x8c7e72 : 0xffffff));
     const val = (c.v as number) ?? 0.5;
-    if (c.t === 'g' && !neon && val > 0.84) imgs.push(sc.add.image(p.sx + (val - 0.9) * 200 * z, p.sy, 'ts_deco', val > 0.95 ? 6 : val > 0.9 ? 0 : 9).setScale(z * 0.8).setDepth(-9).setTint(tintOf(c)));
+    if (c.t === 'g' && !neon && !cave && val > 0.84) imgs.push(sc.add.image(p.sx + (val - 0.9) * 200 * z, p.sy, 'ts_deco', val > 0.95 ? 6 : val > 0.9 ? 0 : 9).setScale(z * 0.8).setDepth(-9).setTint(tintOf(c)));
     if (opts.deco && (c.t === 't' || c.t === 'r')) {
       const d = (opts.depthBase ?? 1000) + depthOf(v, x, y) * 10 - 1;
       if (c.t === 't' && !neon) {
@@ -142,10 +144,19 @@ TileLayer.prototype.drawTop = function (this: TileLayer, v: IsoView, grid: Cell[
         if (opts.marsh || opts.marshAt?.(c)) t.setTint(0x7d8a6a);
         imgs.push(t); this.occluders.push(t);
       } else {
-        const r = sc.add.image(p.sx, p.sy + 14 * z, 'ts_deco', c.t === 't' ? 8 : val > 0.6 ? 5 : 4).setOrigin(0.5, 0.8).setScale(z * (c.t === 't' ? 1.3 : 1.5)).setDepth(d).setTint(neon ? 0xb39aff : 0xffffff);
+        const r = sc.add.image(p.sx, p.sy + 14 * z, 'ts_deco', c.t === 't' ? 8 : val > 0.6 ? 5 : 4).setOrigin(0.5, 0.8).setScale(z * (c.t === 't' ? 1.3 : 1.5)).setDepth(d).setTint(neon ? 0xb39aff : cave ? 0xb8a890 : 0xffffff);
         imgs.push(r); this.occluders.push(r);
       }
     }
+  }
+  // ponts de bois sur l'eau : sens et extrémités selon les voisins à l'écran (planche ×3 : gauche, milieu, droite ; ou haut, milieu, bas)
+  if (sc.textures.exists('ts_bridge')) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    if (at(x, y)?.t !== 'b') continue;
+    const p = scr(x, y), m = viewMask(x, y, (a, b) => !!at(a, b) && at(a, b)!.t !== 'w' && at(a, b)!.t !== 'v');
+    const isB = viewMask(x, y, (a, b) => at(a, b)?.t === 'b');
+    const horiz = (m(-1, 0) || m(1, 0)) && !(m(0, -1) && m(0, 1) && !(m(-1, 0) && m(1, 0)));
+    const fr = horiz ? (isB(-1, 0) && isB(1, 0) ? 1 : isB(1, 0) ? 0 : isB(-1, 0) ? 2 : 1) : (isB(0, -1) && isB(0, 1) ? 6 : isB(0, 1) ? 3 : isB(0, -1) ? 9 : 6);
+    imgs.push(sc.add.image(p.sx, p.sy, 'ts_bridge', fr).setScale(z).setDepth(-11.5));
   }
   // relief (carte du monde) : plateaux de pierre recouverts d'herbe, falaise sous chaque bord sud, escaliers
   const hOf = (x: number, y: number) => (at(x, y)?.h as number | undefined) ?? 0;

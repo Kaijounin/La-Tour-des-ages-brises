@@ -106,8 +106,8 @@ export class Expedition extends Forge {
     }
   }
 
-  private startBattle() {
-    const { board, order } = createRoom({
+  private startBattle(comp?: string[]) {
+    const { board, order } = createRoom({ comp,
       rng: this.rng, factory: this.factory, dungeon: this.dungeon, wave: this.wave, party: this.party,
       rooms: this.rooms, hpMul: this.flags.pendFaille ? 1.4 : 1, elite: this.roomType === 'elite', endless: this.endless,
       levelBonus: this.scaleToParty ? partyLevelBonus(this.party, this.wave) : 0
@@ -117,6 +117,7 @@ export class Expedition extends Forge {
     const mobs = board.ents.filter(e => e.team === 'mob');
     if (this.flags.wolves) { this.flags.wolves = false; for (const m of mobs) m.hp = Math.max(1, m.hp - 10); }
     if (this.flags.bossCurse && mobs.some(m => m.boss)) { this.flags.bossCurse = false; for (const m of mobs) if (m.boss) m.hp = Math.round(m.hp * 0.8); }
+    if (this.flags.ambushHp) { for (const m of mobs) m.hp = Math.round(m.maxHp * this.flags.ambushHp); this.flags.ambushHp = undefined; }
     if (this.flags.winded) { this.flags.winded = false; for (const h of this.party) if (h.alive) h.sapped = (h.sapped || 0) + 1; }
     for (const h of this.party) if (h.alive && h.startShield) h.shield += h.startShield;
     for (const e of board.ents) if (e.team === 'mob') this.found.met[e.kind] = true;
@@ -291,6 +292,11 @@ export class Expedition extends Forge {
 
   /** Quitter le feu de camp, l'événement ou le forgeron. */
   leaveRoom() {
+    if (this.phase === 'event' && this.roomResult && this.flags.ambush) {
+      // le coffre avait des dents : la salle devient un combat d'élite
+      const comp = this.flags.ambush; this.flags.ambush = undefined;
+      this.roomType = 'elite'; this.startBattle(comp); return true;
+    }
     if (this.phase === 'smith' || ((this.phase === 'fire' || this.phase === 'event') && this.roomResult)) { this.roomDone(); return true; }
     return false;
   }
